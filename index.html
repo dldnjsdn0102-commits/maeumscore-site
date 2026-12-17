@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마음 점수 — 대화 캡처로 보는 관심 지수</title>
+<meta name="description" content="대화 캡처를 올리면 폰 안에서 읽어 관심 지수·신호·다음 답장을 보여 주는 재미·참고용 서비스. 대화는 폰 밖으로 안 나가요.">
+<link rel="canonical" href="https://maeumscore.com/">
+<meta name="claude:search" content="대화 캡처 한 장을 올리면 폰 안에서 글자를 읽어 관심 지수와 신호, 다음 답장 예시를 보여 주는 화면. 보라색 바탕에 점수 링과 막대 도표, 9:16 공유 카드가 있습니다. 연애 대화 분석, 카톡 분석기.">
+<style>
+:root{--bg:#1d1336;--ink:#fff;--sub:#d9cff3;--card:rgba(255,255,255,.09);--line:rgba(255,255,255,.16);--pink:#ff8fb1;--gold:#ffc27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#5b3fa8 0%,#2b1d4a 50%,#170f2b 100%) no-repeat #170f2b;color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-x:clip;min-height:100vh}
+main{max-width:560px;margin:0 auto;padding:22px 18px 60px}
+.brand{font-weight:800;display:flex;gap:8px;align-items:center}
+.brand i{width:24px;height:24px;border-radius:8px;background:linear-gradient(135deg,var(--pink),var(--gold));box-shadow:0 3px 10px rgba(255,120,160,.45)}
+h1{font-size:32px;line-height:1.22;margin:22px 0 10px}
+h1 b{background:linear-gradient(90deg,#ff9cc0,#ffcf8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--sub);margin:0 0 18px}
+.drop{display:block;border:2px dashed rgba(255,255,255,.35);border-radius:22px;padding:26px 18px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));box-shadow:0 14px 36px rgba(0,0,0,.35);cursor:pointer}
+.drop strong{display:block;font-size:19px;margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 22px;border-radius:999px;border:0;font:inherit;font-weight:800;color:#2b1d4a;background:linear-gradient(90deg,var(--pink),var(--gold));box-shadow:0 8px 20px rgba(255,140,170,.35);cursor:pointer;text-decoration:none}
+.btn:active{transform:translateY(2px);box-shadow:0 3px 8px rgba(255,140,170,.3)}
+.btn.ghost{background:rgba(255,255,255,.12);color:#fff;box-shadow:none;border:1px solid var(--line)}
+.btn:focus-visible,.drop:focus-within{outline:3px solid #fff;outline-offset:3px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.safe{font-size:16px;color:var(--sub);margin-top:14px}
+.safe li{margin:4px 0}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid var(--line);border-top-color:rgba(255,255,255,.32);border-radius:20px;padding:18px;margin-top:16px;box-shadow:0 18px 40px rgba(8,3,24,.45),inset 0 1px 0 rgba(255,255,255,.18)}
+.steps{list-style:none;padding:0;margin:0}
+.steps li{padding:8px 0;color:var(--sub)}
+.steps li.on{color:#fff;font-weight:700}.steps li.ok::before{content:"✓ ";color:var(--gold)}
+.hero{display:flex;gap:16px;align-items:center}
+.ring{width:140px;height:140px;flex:none;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(255,255,255,.06),0 12px 34px rgba(255,120,170,.45),0 0 60px rgba(255,143,177,.25)}
+.ring>span{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#3d2a66,#211538 70%);box-shadow:inset 0 3px 6px rgba(255,255,255,.18),inset 0 -6px 12px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:40px;font-weight:800;line-height:1}
+.ring small{display:block;font-size:16px;font-weight:600;color:var(--sub);margin-top:4px}
+.one{font-size:21px;font-weight:800;line-height:1.35}
+.bars{display:grid;gap:10px;margin-top:6px}
+.bar{display:grid;grid-template-columns:7.2em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:16px}
+.track{height:14px;border-radius:7px;background:rgba(0,0,0,.28);box-shadow:inset 0 2px 4px rgba(0,0,0,.45);position:relative}
+.track b{box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.track b{position:absolute;top:0;bottom:0;border-radius:7px}
+.track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:rgba(255,255,255,.35)}
+.sig{display:grid;gap:10px;padding:0;list-style:none;margin:0}
+.sig li{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px}
+.reply{display:grid;gap:10px}
+.reply button{text-align:left;background:#fff;color:#2b1d4a;border:0;border-radius:16px 16px 4px 16px;padding:12px 14px;font:inherit;font-size:17px;min-height:48px;cursor:pointer;justify-self:end;max-width:92%}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+h2{font-size:19px;margin:0 0 10px}
+.note{font-size:16px;color:var(--sub)}
+.err{background:rgba(255,120,120,.15);border-color:rgba(255,150,150,.5)}
+img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;border-radius:14px;margin-top:10px}
+.guide{display:flex;gap:10px;align-items:flex-end;margin-top:16px}
+.guide .av{width:44px;height:44px;flex:none;border-radius:14px;background:linear-gradient(135deg,var(--pink),var(--gold));box-shadow:0 6px 14px rgba(255,120,160,.45),inset 0 2px 0 rgba(255,255,255,.5);display:grid;place-items:center;font-weight:800;color:#2b1d4a}
+.guide .bub{flex:1;background:#fff;color:#2b1d4a;border-radius:18px 18px 18px 4px;padding:12px 14px;box-shadow:0 10px 24px rgba(0,0,0,.35);min-height:52px}
+.guide .bub p{margin:0 0 6px}.guide .bub p:last-child{margin:0}
+.guide .ctl{display:flex;gap:8px;margin-top:8px;justify-content:flex-end}
+.guide .ctl button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:16px;cursor:pointer}
+.typing{display:inline-flex;gap:4px}.typing i{width:7px;height:7px;border-radius:50%;background:#b9a8e6;animation:tp 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,100%{opacity:.3}50%{opacity:1}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.ring{transition:background .6s}}
+@media(min-width:900px){main{max-width:640px;padding-top:44px}h1{font-size:42px}}
+.lk{filter:blur(6px);pointer-events:none;user-select:none}
+.pay{border:1px solid rgba(255,194,122,.5);background:linear-gradient(180deg,rgba(255,194,122,.16),rgba(255,255,255,.05))}
+.plans{display:grid;gap:10px;margin:12px 0}.plans label{display:flex;gap:10px;align-items:center;min-height:56px;padding:10px 14px;border-radius:16px;border:2px solid var(--line);cursor:pointer}
+.plans input{width:22px;height:22px;accent-color:var(--gold)}.plans label:has(input:checked){border-color:var(--gold)}
+.pay input[type=tel]{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:#fff;font:inherit;padding:0 14px}
+/* pw1-pay */
+.biz{max-width:560px;margin:8px auto 0;padding:20px 18px 40px;color:#cfc4ea;font-size:16px;line-height:1.7;border-top:1px solid rgba(255,255,255,.14)}.biz a{color:#ffd9a8;display:inline-block;min-height:44px;line-height:44px}.biz nav{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><i aria-hidden="true"></i>마음 점수</div>
+
+  <section id="start">
+    <h1>“이 답장, 나 좋아한다는 걸까?”<br><b>점수로 보면 보여요</b></h1>
+    <p class="sub">카톡 대화 캡처 한 장이면 30초. 관심 지수와 눈여겨볼 신호, 다음 답장 예시를 알려 드려요.</p>
+    <label class="drop" for="file">
+      <strong>대화 캡처 올리기</strong>
+      <span class="note">노란 말풍선이 나, 흰 말풍선이 상대예요</span><br><br>
+      <span class="btn">사진 고르기</span>
+      <input id="file" type="file" accept="image/*">
+    </label>
+    <ul class="safe">
+      <li>사진은 이 폰 안에서만 읽어요. 서버로 보내지 않아요.</li>
+      <li>상대 이름·프로필 사진·전화번호는 자동으로 가려요.</li>
+      <li>점수는 확률이 아니라 대화 모양을 셈한 지수예요. 재미·참고용이에요.</li>
+    </ul>
+  </section>
+
+  <section id="work" class="card" hidden aria-live="polite">
+    <h2>폰 안에서 읽는 중…</h2>
+    <ol class="steps" id="steps"></ol>
+  </section>
+
+  <section id="fail" class="card err" hidden>
+    <h2 id="failT">말풍선을 찾지 못했어요</h2>
+    <p class="note" id="failD">카카오톡 대화 화면을 그대로 캡처해 주세요(밝은·다크 모드 모두 돼요). 채팅방 배경을 사진으로 바꿨다면 기본 배경으로 바꾼 뒤 다시 찍어 주세요.</p>
+    <div class="row"><button class="btn" id="again1">다른 캡처 올리기</button></div>
+  </section>
+
+  <section id="result" hidden>
+    <div class="card">
+      <div class="hero">
+        <div class="ring" id="ring"><span><span id="score">0</span><small>/ 100</small></span></div>
+        <div><div class="note">관심 지수</div><div class="one" id="one"></div></div>
+      </div>
+    </div>
+    <div class="guide"><div class="av" aria-hidden="true">♥</div><div style="flex:1"><div class="bub" id="bub" aria-live="polite"></div>
+      <div class="ctl"><button type="button" id="gNext">다음</button><button type="button" id="gSkip">한 번에 보기</button></div></div></div>
+    <div class="card">
+      <h2>무엇이 점수를 움직였나</h2>
+      <div class="bars" id="bars"></div>
+      <p class="note" style="margin-top:10px">가운데 선보다 오른쪽은 점수를 올린 것, 왼쪽은 내린 것이에요.</p>
+    </div>
+    <div class="card pay" id="paybox" hidden>
+      <h2>신호 3개·답장 3개 전체 보기</h2>
+      <p class="note">지수는 그대로 무료예요. 전체 신호와 답장 예시는 결제 후 바로 열려요.</p>
+      <div class="plans"><label><input type="radio" name="plan" value="once" checked> 이번 대화 1회 · 4,900원</label><label><input type="radio" name="plan" value="month"> 한 달 무제한 · 9,900원(매달 자동 결제)</label></div>
+      <label class="note" for="phone">결제 안내를 받을 휴대폰 번호</label>
+      <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01012345678">
+      <label class="note" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;min-height:44px"><input type="checkbox" id="agree" style="width:22px;height:22px;flex:0 0 22px;margin-top:3px;accent-color:var(--gold)"> <span>결제 즉시 전체 결과가 열리는 디지털 콘텐츠라 열린 뒤에는 청약철회가 제한돼요(무료 지수·신호 1개·답장 1개로 미리 확인). <a href="/refund/" style="color:#ffd9a8">환불 규정</a>·<a href="/terms/" style="color:#ffd9a8">이용약관</a>에 동의합니다.</span></label>
+      <button class="btn" id="paygo" type="button" style="width:100%;margin-top:12px">결제하고 전체 보기</button>
+      <p class="note" id="paymsg" role="status">결제는 페이앱 창에서 진행돼요. 대화 내용은 결제에 쓰이지 않아요.</p>
+    </div>
+    <div class="card pay" id="subbox" hidden><p class="note" style="margin:0">한 달 무제한 이용 중이에요.</p><button class="btn ghost" id="unsub" type="button" style="width:100%;margin-top:10px">다음 달 자동 결제 해지</button><p class="note" id="submsg" role="status"></p></div>
+    <div class="card"><h2>눈여겨볼 신호 3개</h2><ul class="sig" id="sig"></ul></div>
+    <div class="card">
+      <h2>다음에 보낼 답장 예시</h2>
+      <div class="reply" id="reply"></div>
+      <p class="note" id="copied" style="margin-top:8px">누르면 복사돼요.</p>
+    </div>
+    <div class="card">
+      <h2>공유 카드</h2>
+      <p class="note">이름·대화 내용 없이 점수만 담긴 카드예요.</p>
+      <div class="row"><button class="btn" id="share">카드 만들기</button><button class="btn ghost" id="link">링크 복사</button><button class="btn ghost" id="again2">다른 대화 보기</button></div>
+      <img id="cardImg" alt="관심 지수 공유 카드" hidden style="width:60%;margin-top:12px;border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.45)">
+      <div class="row" id="cardAct" hidden><button class="btn" id="save">이미지 저장</button><button class="btn ghost" id="send">바로 공유</button></div>
+      <details style="margin-top:12px"><summary class="note" style="min-height:44px;display:flex;align-items:center;cursor:pointer">가려진 캡처 확인</summary><img class="masked" id="masked" alt="이름과 프로필을 가린 캡처"></details>
+      <details><summary class="note" style="min-height:44px;display:flex;align-items:center;cursor:pointer">읽은 글자 확인</summary><ol class="note" id="readList"></ol></details>
+    </div>
+    <p class="note" style="margin-top:16px">이 지수는 대화의 길이·질문·웃음·답장 간격 같은 모양을 센 것이에요. 상대의 마음을 단정하지 않아요. 분석한 글은 저장하지 않아요.</p>
+  </section>
+</main>
+<footer class="biz"><!-- s1-biz -->
+<nav><a href="/terms/">이용약관</a> · <a href="/refund/">환불 규정</a> · <a href="/privacy/"><b>개인정보처리방침</b></a></nav>
+<p>상호 DELO(델로) · 대표 이원우 · 사업자등록번호 814-17-02064<br>통신판매업 신고 제2026-성남분당A-0348호<br>주소 경기도 성남시 분당구 매화로 51, 302-317<br>전화 070-8065-7025 · 이메일 <a href="mailto:deloshopdelo@gmail.com">deloshopdelo@gmail.com</a><br>호스팅 GitHub Pages(GitHub, Inc.) · 결제대행 페이앱</p>
+<p>관심 지수는 대화 모양을 센 재미·참고용 지수이며 상대의 마음을 단정하지 않습니다. 만 14세 이상 이용.</p>
+</footer>
+<script>window.MS_PAY={worker:'https://maeumscore-pay.deloshopdelo.workers.dev'}</script>
+<script src="vendor/tesseract.min.js"></script>
+<script src="score.js"></script><script src="extract.js"></script><script src="pipeline.js"></script><script src="replies.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const STEPS=['말풍선 찾기','이름·프로필 가리기','글자 읽기 (보통 10초, 처음·느린 망은 더 걸려요)','관심 지수 계산'];
+const REF=(new URLSearchParams(location.search).get('ref')||'direct').slice(0,30);
+let workers=null,last=null;
+const PAY=Object.assign({worker:''},window.MS_PAY||{});let paidNow=false;
+function access(){if(paidNow)return true;try{const s=JSON.parse(localStorage.getItem('ms_pay')||'null');return !!(s&&s.plan==='month'&&s.until>Date.now())}catch(_){return false}}
+function sub(){try{const s=JSON.parse(localStorage.getItem('ms_pay')||'null');return s&&s.plan==='month'&&s.until>Date.now()?s:null}catch(_){return null}}
+async function unsub(){const s=sub();if(!s)return;$('submsg').textContent='해지하는 중…';try{const j=await (await fetch(PAY.worker+'/pay/cancel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({o:s.o,token:s.token})})).json();
+ if(!j.ok)throw 0;$('submsg').textContent='해지했어요. 이번 달은 끝까지 열려 있어요.';$('unsub').hidden=true}catch(_){$('submsg').textContent='해지하지 못했어요. 잠시 뒤 다시 눌러 주세요.'}}
+function applyLock(){const on=!!PAY.worker&&!access();$('paybox').hidden=!on;$('subbox').hidden=!(PAY.worker&&sub());
+ [...$('sig').children].forEach((li,k)=>li.classList.toggle('lk',on&&k>0));[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0})}
+async function payStart(){const plan=document.querySelector('input[name=plan]:checked').value,phone=$('phone').value.replace(/\D/g,'');
+ if(!$('agree').checked){$('paymsg').textContent='환불 규정·이용약관 동의에 체크해 주세요.';$('agree').focus();return}
+ if(!/^01\d{8,9}$/.test(phone)){$('paymsg').textContent='휴대폰 번호를 확인해 주세요(숫자만).';$('phone').focus();return}
+ const w=window.open('about:blank','_blank');$('paymsg').textContent='결제 창을 여는 중…';
+ try{const r=await fetch(PAY.worker+'/pay/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({plan,phone})});const j=await r.json();
+  if(!j.ok)throw new Error(j.err||'x');if(w)w.location=j.payurl;else location.assign(j.payurl);$('paymsg').textContent='결제 창에서 결제를 마치면 여기서 자동으로 열려요.';poll(j.order,plan,0)}
+ catch(e){if(w)w.close();$('paymsg').textContent='결제 창을 열지 못했어요. 잠시 뒤 다시 눌러 주세요.'}}
+async function poll(o,plan,n){if(n>200){$('paymsg').textContent='결제 확인이 늦어지고 있어요. 결제했다면 이 화면을 닫지 말고 잠시 뒤 다시 확인해 주세요.';return}
+ try{const j=await (await fetch(PAY.worker+'/pay/status?o='+encodeURIComponent(o))).json();
+  if(j.paid){paidNow=true;if(plan==='month'){try{localStorage.setItem('ms_pay',JSON.stringify({plan,until:Date.now()+31*864e5,o,token:j.token}))}catch(_){}}applyLock();$('paymsg').textContent='결제됐어요. 전체가 열렸어요.';return}}catch(_){}
+ setTimeout(()=>poll(o,plan,n+1),PAY.pollMs||3000)}
+function show(id){for(const s of ['start','work','fail','result'])$(s).hidden=s!==id;scrollTo(0,0)}
+function step(n){$('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<n?'ok':i===n?'on':''}">${s}</li>`).join('')}
+// o1: 글자 읽기 엔진 2개(말·시각, 둘 다 한국어 — 영어 파일 3MB 뺌)를 화면이 뜬 뒤 미리 받아 둔다(사진 고르는 동안). 한 엔진을 같이 쓰면 점수가 흔들려(91→87) 따로 둠. 사진은 여전히 폰 밖으로 안 나감.
+function getWorkers(){if(!workers){const o={workerPath:'vendor/worker.min.js',corePath:'vendor/core',langPath:'lang',gzip:true}; // 언어 파일(사진·대화 아님)만 폰에 보관 → 다시 올 때 바로 시작
+  workers=Promise.all([Tesseract.createWorker('kor',1,o),Tesseract.createWorker('kor',1,o)]).catch(e=>{workers=null;throw e})}return workers}
+addEventListener('load',()=>setTimeout(()=>{if(window.Tesseract&&Tesseract.createWorker)getWorkers().catch(()=>{})},1200));
+const BAND=s=>s>=75?['대화를 이어 가려는 신호가 많아요','#ff8fb1']:s>=55?['관심은 보이지만 아직 조심스러워요','#ffc27a']:s>=35?['반응이 짧고 미지근한 편이에요','#9fb4ff']:['지금은 대화에 힘이 덜 실려 있어요','#8fa0c8'];
+const EXPL={'답장 비율':['상대가 말을 자주 보태요','상대 말수가 적은 편이에요'],'답장 길이':['답장이 길고 성의 있어요','답장이 짧은 편이에요'],'나에게 질문':['나에 대해 되묻고 있어요','되묻는 말이 거의 없어요'],'웃음':['ㅋㅋ·ㅎㅎ로 분위기를 살려요','웃음 표현이 적어요'],'적극 표현':['만나자·같이·궁금 같은 말이 보여요','적극적인 말이 적어요'],'단답·미루기':['단답·미루는 말이 거의 없어요','“나중에·글쎄” 같은 단답이 보여요'],'답장 속도':['답장이 빨리 와요','답장 사이 간격이 길어요'],'먼저 말 걸기':['상대가 먼저 말을 걸었어요','내가 먼저 말을 걸었어요'],'답장 없음':['','상대 말풍선이 보이지 않아요']};
+const REPLIES={hi:['주말에 시간 되면 그 카페 같이 가 볼래?','너 얘기 듣는 거 재밌다 ㅋㅋ 다음엔 직접 들려줘','그럼 다음 주에 날 잡자!'],mid:['오늘 하루는 어땠어?','요즘 빠져 있는 거 있어? 궁금하다','바쁜 거 끝나면 편할 때 얘기해 ㅎㅎ'],lo:['요즘 많이 바쁘구나, 무리하지 마!','편할 때 답해 줘 ㅎㅎ','다음에 시간 맞으면 밥 한번 먹자']};
+function render(r,msgs,masked){
+  const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
+  $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;
+  const parts=Object.entries(r.parts);
+  $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
+    return `<div class="bar"><span>${k}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
+  $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${k}</b><br><span class="note">${EXPL[k]?EXPL[k][v>0?0:1]:''}</span></li>`).join('');
+  const rp=window.MaeumReplies?MaeumReplies.suggest(msgs,r):REPLIES[s>=70?'hi':s>=40?'mid':'lo'];
+  $('reply').innerHTML=rp.map(t=>`<button type="button">${t}</button>`).join('');
+  paidNow=false;applyLock();
+  $('masked').src=masked.toDataURL('image/jpeg',.8);
+  const ol=$('readList');ol.textContent='';for(const m of msgs){const li=document.createElement('li');li.textContent=(m.who==='me'?'나: ':'상대: ')+m.text;ol.appendChild(li)}
+  last={s,one,col,parts};$('cardImg').hidden=true;$('cardAct').hidden=true;show('result');
+  countUp(s);guide(lines(s,parts))}
+function countUp(s){const el=$('score');if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=s;return}
+  const t0=performance.now();const f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/900));el.textContent=Math.round(s*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function lines(s,parts){const top=parts.filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1])[0],low=parts.filter(([k,v])=>v<0).sort((a,b)=>a[1]-b[1])[0];
+  const L=[`관심 지수는 ${s}점이에요. 100점에 가까울수록 대화를 이어 가려는 모양이 많다는 뜻이에요.`];
+  if(top)L.push(`가장 크게 올린 건 '${top[0]}'(+${Math.round(top[1])})이에요. ${EXPL[top[0]]?EXPL[top[0]][0]:''}`);
+  if(low)L.push(`조금 내린 건 '${low[0]}'(${Math.round(low[1])})이에요. ${EXPL[low[0]]?EXPL[low[0]][1]:''}`);
+  L.push('아래 답장 예시는 누르면 복사돼요. 점수는 마음을 단정하지 않으니 참고만 해 주세요.');return L}
+let gq=[],gt=null;
+function guide(L){gq=L.slice();$('bub').innerHTML='';$('gNext').hidden=false;$('gSkip').hidden=false;nextLine()}
+function nextLine(){clearTimeout(gt);if(!gq.length){$('gNext').hidden=true;$('gSkip').hidden=true;return}
+  const b=$('bub'),t=document.createElement('span');t.className='typing';t.innerHTML='<i></i><i></i><i></i>';b.appendChild(t);
+  gt=setTimeout(()=>{t.remove();const p=document.createElement('p');p.textContent=gq.shift();b.appendChild(p);if(!gq.length){$('gNext').hidden=true;$('gSkip').hidden=true}},450)}
+function skipAll(){clearTimeout(gt);const b=$('bub');b.querySelectorAll('.typing').forEach(x=>x.remove());for(const l of gq){const p=document.createElement('p');p.textContent=l;b.appendChild(p)}gq=[];$('gNext').hidden=true;$('gSkip').hidden=true}
+async function go(file){
+  if(!file)return;show('work');step(0);
+  try{const bmp=await createImageBitmap(file);step(1);const [w,tw]=await getWorkers();step(2);
+    const out=await MaeumPipeline.analyze(w,tw,bmp);step(3);
+    if(out.msgs.length<2){show('fail');return}
+    render(out.result,out.msgs,out.masked)}
+  catch(e){$('failT').textContent='읽는 중 문제가 생겼어요';$('failD').textContent='사진을 다시 골라 주세요. 계속되면 다른 브라우저로 열어 주세요.';show('fail')}
+  finally{$('file').value=''}}
+function card(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#5b3fa8');g.addColorStop(1,'#170f2b');x.fillStyle=g;x.fillRect(0,0,1080,1920);
+  x.textAlign='center';x.fillStyle='#d9cff3';x.font='600 54px sans-serif';x.fillText('마음 점수 · 관심 지수',540,330);
+  x.lineWidth=60;x.strokeStyle='rgba(255,255,255,.15)';x.beginPath();x.arc(540,820,300,0,Math.PI*2);x.stroke();
+  x.strokeStyle=last.col;x.lineCap='round';x.beginPath();x.arc(540,820,300,-Math.PI/2,-Math.PI/2+Math.PI*2*last.s/100);x.stroke();
+  x.fillStyle='#fff';x.font='800 220px sans-serif';x.fillText(String(last.s),540,895);
+  x.font='800 60px sans-serif';x.fillText(last.one,540,1290);
+  const top=last.parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
+  x.textAlign='left';top.forEach(([k,v],i)=>{const y=1390+i*78;x.fillStyle='#d9cff3';x.font='600 40px sans-serif';x.fillText(k,170,y+14);
+    x.fillStyle='rgba(255,255,255,.14)';x.fillRect(470,y-12,440,28);x.fillStyle=v>0?'#ff8fb1':'#9fb4ff';x.fillRect(v>0?690:690-Math.min(220,Math.abs(v)/15*220),y-12,Math.min(220,Math.abs(v)/15*220),28);
+    x.fillStyle='#fff';x.fillRect(689,y-20,2,44)});x.textAlign='center';
+  x.fillStyle='#d9cff3';x.font='500 40px sans-serif';x.fillText('확률이 아닌 재미·참고용 지수예요',540,1640);
+  x.fillStyle='#ffc27a';x.font='700 52px sans-serif';x.fillText('maeumscore.com',540,1750);x.fillStyle='#d9cff3';x.font='500 40px sans-serif';x.fillText('내 대화도 점수로 보기',540,1815);
+  lastCanvas=c;$('cardImg').src=c.toDataURL('image/png');$('cardImg').hidden=false;$('cardAct').hidden=false}
+let lastCanvas=null;const CARD_URL='https://maeumscore.com/?ref=card';
+function saveCard(){if(!lastCanvas)return;const a=document.createElement('a');a.download='maeumscore-'+last.s+'.png';a.href=lastCanvas.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();$('save').textContent='저장했어요'}
+async function sendCard(){if(!lastCanvas)return;try{const b=await new Promise(r=>lastCanvas.toBlob(r,'image/png'));const f=new File([b],'maeumscore.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'내 대화 관심 지수 '+last.s+'점 · '+CARD_URL});return}
+  if(navigator.share){await navigator.share({text:'내 대화 관심 지수 '+last.s+'점',url:CARD_URL});return}
+  await navigator.clipboard.writeText(CARD_URL);$('send').textContent='링크를 복사했어요'}catch(_){$('send').textContent='이미지 저장 후 올려 주세요'}}
+$('file').addEventListener('change',e=>go(e.target.files[0]));
+$('again1').onclick=$('again2').onclick=()=>show('start');
+$('share').onclick=card;$('save').onclick=saveCard;$('send').onclick=sendCard;$('gNext').onclick=nextLine;$('gSkip').onclick=skipAll;
+$('link').onclick=async()=>{const u='https://maeumscore.com/?ref=share-copy';try{await navigator.clipboard.writeText(u);$('link').textContent='복사했어요'}catch(_){$('link').textContent=u}};
+$('paygo').onclick=payStart;$('unsub').onclick=unsub;
+$('reply').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(b.textContent);$('copied').textContent='복사했어요: '+b.textContent}catch(_){$('copied').textContent='길게 눌러 복사해 주세요'}});
+window.__maeum={go,render,ref:REF,card,skipAll};
+}
+</script>
+</body>
+</html>

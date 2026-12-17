@@ -1,0 +1,47 @@
+// 관심 지수(0~100) — score.py와 같은 규칙(결정적). 브라우저·Node 공용.
+(function(root){
+const POS=['궁금','같이','언제','보고 싶','보고싶','만나','좋다','좋아','재밌','대박','어땠','사진','주말','꼭','헐'];
+const NEG=['바빠','나중에','글쎄','몰라','수고'];
+const SHORT=new Set(['ㅇㅇ','응','그래','ㅇㅋ','ㅇ','웅','네']);
+// 파이썬 round()와 같은 반올림(짝수 쪽) — 같은 대화면 파이썬판과 같은 점수
+function pyround(x,n=0){const a=Math.abs(x),e=a.toFixed(60),i=e.indexOf('.'),tail=e.slice(i+1+n);
+ let r=Number(a.toFixed(n));
+ if(/^50*$/.test(tail)){const f=10**n,lo=Math.floor(a*f);r=(lo%2===0?lo:lo+1)/f}
+ return x<0?-r:r}
+const clamp=(lo,hi,v)=>Math.max(lo,Math.min(hi,v));
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+const len=s=>[...s].length;
+function normTimes(msgs){let prev=null;const out=[];for(const m of msgs){let t=m.min??null;
+ if(t!==null&&prev!==null){const c=[((t%720)+720)%720,((t%720)+720)%720+720].filter(c=>c>=prev-2);
+  t=c.length?c.reduce((a,b)=>(b-prev<a-prev?b:a)):null; if(t!==null&&t-prev>360)t=null;}
+ out.push(t); if(t!==null)prev=t;} return out}
+// 글자 오독 보정(o1): 낱말 하나가 통째로 핵심 낱말과 '자주 헷갈리는 자모'만 다를 때 그 낱말로 본다(예: 글써→글쎄, 얼→헐).
+// 낱말 안 부분 일치는 보정하지 않는다(얼마·얼굴은 그대로). 정답 글에는 아무 변화가 없어야 한다(test_o1).
+const FUZZ=['글쎄','헐','몰라','대박','궁금','바빠','수고','좋아','좋다','만나','같이','언제'];
+const CI={'ㅎ':'ㅇ','ㅆ':'ㅅ','ㄸ':'ㄷ','ㅃ':'ㅂ','ㅉ':'ㅈ','ㄲ':'ㄱ','ㅊ':'ㅈ'},CM={'ㅔ':'ㅓ','ㅐ':'ㅓ','ㅕ':'ㅓ','ㅖ':'ㅓ','ㅒ':'ㅓ','ㅠ':'ㅜ','ㅛ':'ㅗ'};
+const I='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',M='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+function sig(w){let o='';for(const ch of w){const c=ch.charCodeAt(0)-0xAC00;if(c<0||c>11171){o+=ch;continue}
+ const i=I[Math.floor(c/588)],m=M[Math.floor(c%588/28)],f=c%28;o+=(CI[i]||i)+(CM[m]||m)+(f===20?19:f)+'|'}return o}
+const FSIG=new Map(FUZZ.map(w=>[sig(w),w]));
+function canon(t){return t.split(' ').map(tok=>{const m=tok.match(/^([가-힣]+)([^가-힣]*)$/);if(!m||FUZZ.includes(m[1]))return tok;
+ const hit=FSIG.get(sig(m[1]));return hit?hit+m[2]:tok}).join(' ')}
+function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=normTimes(msgs),them=msgs.filter(m=>m.who==='them'),me=msgs.filter(m=>m.who==='me');
+ if(!them.length)return {score:5,parts:{'답장 없음':-45}};
+ const p={};const ratio=them.length/Math.max(1,me.length);p['답장 비율']=clamp(-15,12,(ratio-0.8)*20);
+ const lt=mean(them.map(m=>len(m.text))),lm=me.length?mean(me.map(m=>len(m.text))):lt;
+ p['답장 길이']=clamp(-12,10,(lt/lm-0.7)*14);
+ const q=them.filter(m=>m.text.includes('?')||m.text.includes('어땠')||m.text.includes('궁금')).length/them.length;p['나에게 질문']=Math.min(12,q*30);
+ const lol=them.reduce((s,m)=>s+(m.text.match(/[ㅋㅎ]{2,}/g)||[]).length,0)/them.length;p['웃음']=Math.min(8,lol*10);
+ const pos=them.filter(m=>POS.some(w=>m.text.includes(w))).length/them.length;
+ const neg=them.filter(m=>NEG.some(w=>m.text.includes(w))||SHORT.has(m.text.replace(/ /g,''))).length/them.length;
+ p['적극 표현']=Math.min(14,pos*24);p['단답·미루기']=-Math.min(20,neg*30);
+ const lags=[];for(let i=1;i<msgs.length;i++)if(msgs[i].who==='them'&&msgs[i-1].who==='me'&&ts[i]!==null&&ts[i-1]!==null)lags.push(Math.max(0,ts[i]-ts[i-1]));
+ if(lags.length){const md=median(lags);p['답장 속도']=md<=5?10:md<=20?4:md<=60?-4:-12}
+ p['먼저 말 걸기']=msgs[0].who==='them'?6:0;
+ const raw=Object.values(p).reduce((a,b)=>a+b,0),s=50+48*Math.tanh(raw/45);
+ const parts={};for(const k in p)parts[k]=pyround(p[k],1);
+ return {score:Math.trunc(pyround(clamp(1,99,s))),parts}}
+const api={interest,normTimes,pyround,canon};
+if(typeof module!=='undefined')module.exports=api;else root.MaeumScore=api;
+})(this);

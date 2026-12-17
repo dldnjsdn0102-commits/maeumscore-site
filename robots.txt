@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /paid/
+Sitemap: https://maeumscore.com/sitemap.xml

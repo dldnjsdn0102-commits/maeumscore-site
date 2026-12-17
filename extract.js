@@ -1,0 +1,42 @@
+// 대화 캡처 → 말풍선 찾기·가림·글자 읽기 (브라우저 안에서만 처리, extract.py 이식)
+// img: {data:Uint8ClampedArray RGBA, width, height}
+(function(root){
+const PHONE=/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, EMAIL=/[\w.+-]+@[\w-]+\.[\w.]+/g;
+function rgb2hsv(r,g,b){ // OpenCV 8bit 규칙: H 0~180, S·V 0~255
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx,s=mx?255*(mx-mn)/mx:0;let h=0;
+  if(mx!==mn){if(mx===r)h=60*(g-b)/(mx-mn);else if(mx===g)h=120+60*(b-r)/(mx-mn);else h=240+60*(r-g)/(mx-mn)}
+  if(h<0)h+=360;return [h/2,s,v]}
+// 다크모드 판정: 화면 평균 밝기가 낮으면 상대 말풍선 = 짙은 회색(밝은 모드는 흰색)
+function isDark(img){const {data,width:W,height:H}=img;let s=0,n=0;for(let i=0;i<W*H;i+=7){s+=0.299*data[4*i]+0.587*data[4*i+1]+0.114*data[4*i+2];n++}return s/n<90}
+function masks(img){const {data,width:W,height:H}=img,y=new Uint8Array(W*H),w=new Uint8Array(W*H),dark=isDark(img);
+  for(let i=0;i<W*H;i++){const r=data[4*i],g=data[4*i+1],b=data[4*i+2];
+    if(dark){const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn<=10&&mn>=44&&mx<=78)w[i]=1}
+    else if(r>=245&&g>=245&&b>=245)w[i]=1;const [h,s,v]=rgb2hsv(r,g,b);if(h>=20&&h<=35&&s>=150&&v>=200)y[i]=1}
+  return {y,w,dark}}
+function morph(m,W,H,r,dil){const o=new Uint8Array(W*H),t=new Uint8Array(W*H); // 분리형 사각 커널
+  for(let yy=0;yy<H;yy++)for(let x=0;x<W;x++){let a=dil?0:1;for(let k=-r;k<=r;k++){const xx=x+k;const v=xx<0||xx>=W?(dil?0:1):m[yy*W+xx];if(dil?v:!v){a=dil?1:0;break}}t[yy*W+x]=a}
+  for(let yy=0;yy<H;yy++)for(let x=0;x<W;x++){let a=dil?0:1;for(let k=-r;k<=r;k++){const y2=yy+k;const v=y2<0||y2>=H?(dil?0:1):t[y2*W+x];if(dil?v:!v){a=dil?1:0;break}}o[yy*W+x]=a}
+  return o}
+const close=(m,W,H)=>morph(morph(m,W,H,2,true),W,H,2,false);
+function comps(m,W,H,minA){const lab=new Int32Array(W*H),out=[],st=[];let n=0;
+  for(let i=0;i<W*H;i++){if(!m[i]||lab[i])continue;n++;let x0=1e9,y0=1e9,x1=-1,y1=-1,a=0;st.push(i);lab[i]=n;
+    while(st.length){const p=st.pop(),x=p%W,y=(p-x)/W;a++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const q=yy*W+xx;if(m[q]&&!lab[q]){lab[q]=n;st.push(q)}}}
+    if(a>minA)out.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1})}
+  return out}
+function bubbles(img){const W=img.width,H=img.height,{y,w}=masks(img),minA=(W/750)**2*1500;
+  const b=[...comps(close(y,W,H),W,H,minA).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.08).map(r=>({...r,who:'them'}))];
+  return b.sort((a,c)=>a.y-c.y||a.x-c.x)}
+// 가림 상자(상대 이름 머리 띠·프로필 원·이름표) — 분석 전에 이미지에서 지운다
+function maskRects(img,bub){const W=img.width,r=[[0,0,W,Math.round(W*0.11)]];let prev=null;
+  for(const b of bub){if(b.who==='them'&&!(prev&&prev.who==='them'&&b.y-prev.bottom<W*0.04)){
+      r.push([0,Math.max(0,b.y-Math.trunc(W*0.05)),b.x-4,b.y+b.h]);r.push([b.x,Math.max(0,b.y-Math.trunc(W*0.045)),b.x+Math.trunc(W*0.3),b.y-2])}
+    prev={who:b.who,bottom:b.y+b.h}}
+  return r}
+function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/^[.,_·\-'`~"“”]+|[.,_·\-'`~"“”]+$/g,'').trim();const c=t.replace(/ /g,'');
+  if(/^[ㅇo0O○◦]{2,}$/.test(c))return 'ㅇㅇ';if(/^[ㅋㅌ=]{2,}$/.test(c))return 'ㅋ'.repeat(c.length);return t}
+function parseTime(s){const m=s.match(/(오전|오후)?\s*(\d{1,2})[:.;](\d{2})/);if(!m)return null;return (parseInt(m[2])%12+(m[1]==='오후'?12:0))*60+parseInt(m[3])}
+const hide=t=>t.replace(PHONE,'[번호 가림]').replace(EMAIL,'[메일 가림]');
+const api={isDark,bubbles,maskRects,tidy,parseTime,hide,PHONE};
+if(typeof module!=='undefined')module.exports=api;else root.MaeumExtract=api;
+})(this);
