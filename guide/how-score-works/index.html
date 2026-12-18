@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마음 점수(관심 지수)는 이렇게 계산해요 — 마음 점수</title><meta name="description" content="마음 점수가 대화 캡처에서 보는 8가지 요소와 점수 범위, 그리고 이 지수가 확률이 아닌 이유.">
+<link rel="canonical" href="https://maeumscore.com/guide/how-score-works/">
+<meta property="og:title" content="마음 점수(관심 지수)는 이렇게 계산해요 — 마음 점수"><meta property="og:description" content="마음 점수가 대화 캡처에서 보는 8가지 요소와 점수 범위, 그리고 이 지수가 확률이 아닌 이유."><meta property="og:type" content="article">
+<style>:root{--ink:#fff;--sub:#d9cff3;--line:rgba(255,255,255,.16);--pink:#ff8fb1;--gold:#ffc27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#5b3fa8 0%,#2b1d4a 50%,#170f2b 100%) no-repeat #170f2b;color:var(--ink);font:17px/1.7 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-x:clip;min-height:100vh}
+main{max-width:640px;margin:0 auto;padding:18px 18px 56px}
+.home{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:800;color:#fff;text-decoration:none}
+.home i{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--pink),var(--gold));box-shadow:0 3px 10px rgba(255,120,160,.45)}
+.kick{display:block;font-size:15px;font-weight:700;color:var(--gold);margin-top:8px}
+h1{font-size:30px;line-height:1.28;margin:6px 0 10px}
+h1 b{background:linear-gradient(90deg,#ff9cc0,#ffcf8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--sub);margin:0 0 16px;font-size:18px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 22px;border-radius:999px;font-weight:800;color:#2b1d4a;background:linear-gradient(90deg,var(--pink),var(--gold));box-shadow:0 8px 20px rgba(255,140,170,.35);text-decoration:none;font-size:17px}
+.btnnote{font-size:15px;color:var(--sub);text-align:center;margin:8px 0 6px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid var(--line);border-top-color:rgba(255,255,255,.32);border-radius:20px;padding:18px;margin-top:16px;box-shadow:0 18px 40px rgba(0,0,0,.32)}
+h2{font-size:21px;line-height:1.35;margin:0 0 8px}
+p{margin:0 0 12px}p:last-child{margin-bottom:0}
+ol,ul{padding-left:22px;margin:0}li{margin:0 0 8px}
+.note{font-size:16px;color:var(--sub)}
+.bars{display:flex;flex-direction:column;gap:9px;margin:10px 0 4px}
+.bar{display:grid;grid-template-columns:96px 1fr 72px;align-items:center;gap:8px;font-size:16px}
+.track{position:relative;height:12px;border-radius:999px;background:rgba(255,255,255,.1)}
+.track span{position:absolute;top:0;bottom:0;border-radius:999px}
+.track .p{left:50%;background:linear-gradient(90deg,var(--pink),var(--gold))}
+.track .n{right:50%;background:rgba(170,160,210,.7)}
+.track:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:rgba(255,255,255,.5)}
+.bar b{text-align:right;font-weight:700;font-size:15px;white-space:nowrap}
+.chat{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.chat div{max-width:80%;padding:9px 13px;border-radius:16px;font-size:16px;line-height:1.45;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.chat .t{align-self:flex-start;background:rgba(255,255,255,.16)}
+.chat .m{align-self:flex-end;background:linear-gradient(90deg,#ffb0c8,#ffd59a);color:#2b1d4a}
+.more{display:flex;flex-direction:column;gap:8px}
+.more a{display:flex;align-items:center;min-height:48px;padding:0 16px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid var(--line);color:#fff;text-decoration:none;font-weight:700}
+.foot{font-size:15px;color:var(--sub);text-align:center;padding:20px 8px 0}
+.foot a{color:#fff;display:inline-flex;align-items:center;min-height:44px}
+@media(min-width:900px){h1{font-size:38px}main{padding-top:34px}}</style></head><body><main>
+<a class="home" href="/"><i></i>마음 점수</a>
+<span class="kick">설명 · 3분</span>
+<h1>마음 점수는 <b>이렇게</b> 계산해요</h1>
+<p class="lead">마음 점수는 AI가 마음을 맞히는 게 아니에요. 대화의 겉모습 8가지를 정해진 규칙으로 더하고 빼서 1~99 사이 지수로 보여 줘요.</p>
+<a class="btn" href="/?ref=guide_how">대화 캡처로 마음 점수 보기 (무료)</a><p class="btnnote">대화는 폰 밖으로 안 나가요 · 재미·참고용 지수예요</p>
+<section class="card"><h2>보는 요소 8가지와 범위</h2><p class="note">가운데 선이 0점. 분홍은 올리는 쪽, 보라는 내리는 쪽의 최대 폭이에요.</p><div class="bars"><div class="bar"><span>답장 비율</span><div class="track"><span class="n" style="width:37.5%"></span><span class="p" style="width:30.0%"></span></div><b>+12 / -15</b></div><div class="bar"><span>답장 길이</span><div class="track"><span class="n" style="width:30.0%"></span><span class="p" style="width:25.0%"></span></div><b>+10 / -12</b></div><div class="bar"><span>나에게 질문</span><div class="track"><span class="p" style="width:30.0%"></span></div><b>+12</b></div><div class="bar"><span>웃음</span><div class="track"><span class="p" style="width:20.0%"></span></div><b>+8</b></div><div class="bar"><span>적극 표현</span><div class="track"><span class="p" style="width:35.0%"></span></div><b>+14</b></div><div class="bar"><span>단답·미루기</span><div class="track"><span class="n" style="width:50.0%"></span></div><b>-20</b></div><div class="bar"><span>답장 속도</span><div class="track"><span class="n" style="width:30.0%"></span><span class="p" style="width:25.0%"></span></div><b>+10 / -12</b></div><div class="bar"><span>먼저 말 걸기</span><div class="track"><span class="p" style="width:15.0%"></span></div><b>+6</b></div></div>
+<p class="note">요소를 더한 값을 1~99 지수로 바꿔요. 같은 대화를 다시 넣으면 같은 점수가 나와요.</p></section>
+<section class="card"><h2>확률이 아닌 이유</h2><p>'관심 있을 확률 80%' 같은 말은 하지 않아요. 상대의 상황·성격·말투는 캡처에 담기지 않기 때문이에요. 지수는 이 대화가 겉으로 어떤 모습인지를 숫자로 정리한 것뿐이에요.</p></section>
+<section class="card"><h2>대화는 어디로 가나요?</h2><p>캡처는 폰 브라우저 안에서 읽고, 화면에서 이름과 프로필 사진을 가려요. 대화 글은 서버로 보내거나 저장하지 않아요. 자세한 내용은 <a href="/privacy/" style="color:#fff">개인정보처리방침</a>에 있어요.</p></section>
+<section class="card"><h2>내 대화로 직접 보기</h2><p>캡처를 올리면 폰 안에서 글자를 읽어 관심 지수, 눈에 띄는 신호 3개, 다음 답장 3개를 보여 줘요. 이름·사진은 자동으로 가리고, 글은 저장하지 않아요.</p><a class="btn" href="/?ref=guide_how">대화 캡처로 마음 점수 보기 (무료)</a><p class="btnnote">대화는 폰 밖으로 안 나가요 · 재미·참고용 지수예요</p></section>
+<section class="card"><h2>다른 글</h2><div class="more"><a href="/guide/short-replies/">단답이 계속될 때 알아둘 것 →</a><a href="/guide/reply-speed/">답장 속도, 얼마나 중요할까? →</a><a href="/guide/keep-chat-going/">대화가 끊길 때 이어 가는 법 4가지 →</a><a href="/guide/screenshot-privacy/">대화 캡처를 올리기 전 개인정보 지키기 →</a></div></section>
+<p class="foot">마음 점수는 대화의 겉모습으로 낸 재미·참고용 지수예요. 사람의 마음이나 관계를 단정하지 않아요.<br><a href="/privacy/">개인정보처리방침</a> · <a href="/terms/">이용약관</a></p>
+</main></body></html>
