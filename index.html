@@ -158,7 +158,9 @@ const $=id=>document.getElementById(id);
 const STEPS=['말풍선 찾기','이름·프로필 가리기','글자 읽기 (보통 10초, 처음·느린 망은 더 걸려요)','관심 지수 계산'];
 const REF=(new URLSearchParams(location.search).get('ref')||'direct').slice(0,30);
 let workers=null,last=null;
-const PAY=Object.assign({worker:''},window.MS_PAY||{});let paidNow=false;
+const PAY=Object.assign({worker:''},window.MS_PAY||{});let paidNow=false;/* r1-ref */
+function beacon(ev){if(!PAY.worker)return;try{fetch(PAY.worker+'/v',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({ref:REF,ev}),keepalive:true}).catch(()=>{})}catch(_){}}
+try{if(!sessionStorage.getItem('ms_v')){sessionStorage.setItem('ms_v','1');beacon('visit')}}catch(_){beacon('visit')}
 function access(){if(paidNow)return true;try{const s=JSON.parse(localStorage.getItem('ms_pay')||'null');return !!(s&&s.plan==='month'&&s.until>Date.now())}catch(_){return false}}
 function sub(){try{const s=JSON.parse(localStorage.getItem('ms_pay')||'null');return s&&s.plan==='month'&&s.until>Date.now()?s:null}catch(_){return null}}
 async function unsub(){const s=sub();if(!s)return;$('submsg').textContent='해지하는 중…';try{const j=await (await fetch(PAY.worker+'/pay/cancel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({o:s.o,token:s.token})})).json();
@@ -169,7 +171,7 @@ async function payStart(){const plan=document.querySelector('input[name=plan]:ch
  if(!$('agree').checked){$('paymsg').textContent='환불 규정·이용약관 동의에 체크해 주세요.';$('agree').focus();return}
  if(!/^01\d{8,9}$/.test(phone)){$('paymsg').textContent='휴대폰 번호를 확인해 주세요(숫자만).';$('phone').focus();return}
  const w=window.open('about:blank','_blank');$('paymsg').textContent='결제 창을 여는 중…';
- try{const r=await fetch(PAY.worker+'/pay/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({plan,phone})});const j=await r.json();
+ try{const r=await fetch(PAY.worker+'/pay/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({plan,phone,ref:REF})});const j=await r.json();
   if(!j.ok)throw new Error(j.err||'x');if(w)w.location=j.payurl;else location.assign(j.payurl);$('paymsg').textContent='결제 창에서 결제를 마치면 여기서 자동으로 열려요.';poll(j.order,plan,0)}
  catch(e){if(w)w.close();$('paymsg').textContent='결제 창을 열지 못했어요. 잠시 뒤 다시 눌러 주세요.'}}
 async function poll(o,plan,n){if(n>200){$('paymsg').textContent='결제 확인이 늦어지고 있어요. 결제했다면 이 화면을 닫지 말고 잠시 뒤 다시 확인해 주세요.';return}
@@ -185,7 +187,7 @@ addEventListener('load',()=>setTimeout(()=>{if(window.Tesseract&&Tesseract.creat
 const BAND=s=>s>=75?['대화를 이어 가려는 신호가 많아요','#ff8fb1']:s>=55?['관심은 보이지만 아직 조심스러워요','#ffc27a']:s>=35?['반응이 짧고 미지근한 편이에요','#9fb4ff']:['지금은 대화에 힘이 덜 실려 있어요','#8fa0c8'];
 const EXPL={'답장 비율':['상대가 말을 자주 보태요','상대 말수가 적은 편이에요'],'답장 길이':['답장이 길고 성의 있어요','답장이 짧은 편이에요'],'나에게 질문':['나에 대해 되묻고 있어요','되묻는 말이 거의 없어요'],'웃음':['ㅋㅋ·ㅎㅎ로 분위기를 살려요','웃음 표현이 적어요'],'적극 표현':['만나자·같이·궁금 같은 말이 보여요','적극적인 말이 적어요'],'단답·미루기':['단답·미루는 말이 거의 없어요','“나중에·글쎄” 같은 단답이 보여요'],'답장 속도':['답장이 빨리 와요','답장 사이 간격이 길어요'],'먼저 말 걸기':['상대가 먼저 말을 걸었어요','내가 먼저 말을 걸었어요'],'답장 없음':['','상대 말풍선이 보이지 않아요']};
 const REPLIES={hi:['주말에 시간 되면 그 카페 같이 가 볼래?','너 얘기 듣는 거 재밌다 ㅋㅋ 다음엔 직접 들려줘','그럼 다음 주에 날 잡자!'],mid:['오늘 하루는 어땠어?','요즘 빠져 있는 거 있어? 궁금하다','바쁜 거 끝나면 편할 때 얘기해 ㅎㅎ'],lo:['요즘 많이 바쁘구나, 무리하지 마!','편할 때 답해 줘 ㅎㅎ','다음에 시간 맞으면 밥 한번 먹자']};
-function render(r,msgs,masked){
+function render(r,msgs,masked){beacon('result');
   const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;
   const parts=Object.entries(r.parts);
