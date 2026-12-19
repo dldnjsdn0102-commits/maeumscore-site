@@ -1,0 +1,46 @@
+// EN edition: iMessage(blue/green = me, gray = them) + WhatsApp(green = me, white = them), light & dark. Browser only.
+// img: {data:Uint8ClampedArray RGBA, width, height}
+(function(root){
+const PHONE=/(\+?1[-\s.]?)?\(?\d{3}\)?[-\s.]?\d{3}[-\s.]?\d{4}/g, EMAIL=/[\w.+-]+@[\w-]+\.[\w.]+/g;
+function rgb2hsv(r,g,b){ // OpenCV 8bit 규칙: H 0~180, S·V 0~255
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx,s=mx?255*(mx-mn)/mx:0;let h=0;
+  if(mx!==mn){if(mx===r)h=60*(g-b)/(mx-mn);else if(mx===g)h=120+60*(b-r)/(mx-mn);else h=240+60*(r-g)/(mx-mn)}
+  if(h<0)h+=360;return [h/2,s,v]}
+// 다크모드 판정: 화면 평균 밝기가 낮으면 상대 말풍선 = 짙은 회색(밝은 모드는 흰색)
+function isDark(img){const {data,width:W,height:H}=img;let s=0,n=0;for(let i=0;i<W*H;i+=7){s+=0.299*data[4*i]+0.587*data[4*i+1]+0.114*data[4*i+2];n++}return s/n<90}
+// app: 'imessage' | 'whatsapp' | 'auto'(count pixels of each "me" color)
+function cls(r,g,b,dark){const [h,s,v]=rgb2hsv(r,g,b),mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+  const imBlue=h>=100&&h<=112&&s>=170&&v>=200, imGreen=h>=62&&h<=74&&s>=150&&v>=150, waLight=!dark&&h>=50&&h<=62&&s>=25&&s<=70&&v>=240, waDark=dark&&h>=82&&h<=88&&s>=200&&v>=80&&v<=110;
+  const grayL=!dark&&mx-mn<=6&&mn>=225&&mx<=240, white=!dark&&r>=250&&g>=250&&b>=250, grayD=dark&&mx-mn<=6&&mn>=30&&mx<=46, waThemD=dark&&h>=95&&h<=105&&s>=60&&s<=110&&v>=40&&v<=60;
+  return {imMe:imBlue||imGreen,waMe:waLight||waDark,imThem:grayL||grayD,waThem:white||waThemD}}
+function masks(img,app='auto'){const {data,width:W,height:H}=img,dark=isDark(img),N=W*H,a={imMe:new Uint8Array(N),waMe:new Uint8Array(N),imThem:new Uint8Array(N),waThem:new Uint8Array(N)},cnt={imMe:0,waMe:0};
+  for(let i=0;i<N;i++){const c=cls(data[4*i],data[4*i+1],data[4*i+2],dark);for(const k in a)if(c[k]){a[k][i]=1;if(k in cnt)cnt[k]++}}
+  if(app==='auto')app=cnt.waMe>cnt.imMe?'whatsapp':'imessage';
+  return app==='whatsapp'?{y:a.waMe,w:a.waThem,dark,app}:{y:a.imMe,w:a.imThem,dark,app}}
+function morph(m,W,H,r,dil){const o=new Uint8Array(W*H),t=new Uint8Array(W*H); // 분리형 사각 커널
+  for(let yy=0;yy<H;yy++)for(let x=0;x<W;x++){let a=dil?0:1;for(let k=-r;k<=r;k++){const xx=x+k;const v=xx<0||xx>=W?(dil?0:1):m[yy*W+xx];if(dil?v:!v){a=dil?1:0;break}}t[yy*W+x]=a}
+  for(let yy=0;yy<H;yy++)for(let x=0;x<W;x++){let a=dil?0:1;for(let k=-r;k<=r;k++){const y2=yy+k;const v=y2<0||y2>=H?(dil?0:1):t[y2*W+x];if(dil?v:!v){a=dil?1:0;break}}o[yy*W+x]=a}
+  return o}
+const close=(m,W,H)=>morph(morph(m,W,H,2,true),W,H,2,false);
+function comps(m,W,H,minA){const lab=new Int32Array(W*H),out=[],st=[];let n=0;
+  for(let i=0;i<W*H;i++){if(!m[i]||lab[i])continue;n++;let x0=1e9,y0=1e9,x1=-1,y1=-1,a=0;st.push(i);lab[i]=n;
+    while(st.length){const p=st.pop(),x=p%W,y=(p-x)/W;a++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const q=yy*W+xx;if(m[q]&&!lab[q]){lab[q]=n;st.push(q)}}}
+    if(a>minA)out.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1})}
+  return out}
+function bubbles(img,app){const W=img.width,H=img.height,{y,w}=masks(img,app),minA=(W/750)**2*1500;
+  const b=[...comps(close(y,W,H),W,H,minA).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.02&&r.x<W*0.2).map(r=>({...r,who:'them'}))];
+  return b.sort((a,c)=>a.y-c.y||a.x-c.x)}
+// 가림 상자(상대 이름 머리 띠·프로필 원·이름표) — 분석 전에 이미지에서 지운다
+function maskRects(img,bub){const W=img.width,r=[[0,0,W,Math.round(W*0.30)]];let prev=null;
+  for(const b of bub){if(b.who==='them'&&!(prev&&prev.who==='them'&&b.y-prev.bottom<W*0.04)){
+      r.push([0,Math.max(0,b.y-Math.trunc(W*0.05)),b.x-4,b.y+b.h]);r.push([b.x,Math.max(0,b.y-Math.trunc(W*0.045)),b.x+Math.trunc(W*0.3),b.y-2])}
+    prev={who:b.who,bottom:b.y+b.h}}
+  return r}
+function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/^[.,_·\-'`~"“”]+|[.,_·\-'`~"“”]+$/g,'').trim();const c=t.replace(/ /g,'');
+  if(/^(ha){2,}h?$/i.test(c))return 'haha';return t}
+function parseTime(s){const m=s.match(/(\d{1,2})[:.;](\d{2})\s*(AM|PM|am|pm)?/);if(!m)return null;const pm=/pm/i.test(m[3]||'');return (parseInt(m[1])%12+(pm?12:0))*60+parseInt(m[2])}
+const hide=t=>t.replace(PHONE,'[number hidden]').replace(EMAIL,'[email hidden]');
+const api={isDark,bubbles,maskRects,tidy,parseTime,hide,PHONE};
+if(typeof module!=='undefined')module.exports=api;else root.MaeumExtractEN=api;
+})(this);

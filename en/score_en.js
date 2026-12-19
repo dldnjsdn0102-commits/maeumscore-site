@@ -1,0 +1,38 @@
+// Interest index (0-100) — English edition of score.js (same weights, English cues). Browser + Node.
+(function(root){
+const POS=['curious','together','when ','miss you','see you','meet','love','like that','fun','amazing','how was','pic','photo','weekend','definitely','omg','wow','tell me','can\'t wait','sounds good'];
+const NEG=['busy','later','not sure','idk','dunno','maybe another','gotta go','good night','tired'];
+const SHORT=new Set(['k','ok','okay','sure','yeah','yep','ya','fine','cool','mhm','np','alright','yes']);
+const clamp=(lo,hi,v)=>Math.max(lo,Math.min(hi,v));
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+function r1(x){return Math.round(x*10)/10}
+function normTimes(msgs){let prev=null;const out=[];for(const m of msgs){let t=m.min??null;
+ if(t!==null&&prev!==null){const c=[((t%720)+720)%720,((t%720)+720)%720+720].filter(c=>c>=prev-2);
+  t=c.length?c.reduce((a,b)=>(b-prev<a-prev?b:a)):null; if(t!==null&&t-prev>360)t=null;}
+ out.push(t); if(t!==null)prev=t;} return out}
+// OCR fix-ups: common misreads of cue words (whole word only)
+const FIX={'0k':'ok','okey':'ok','lmfao':'lmao','hahah':'haha','w0w':'wow','bussy':'busy','1dk':'idk','idc':'idk'};
+function canon(t){return t.toLowerCase().replace(/[’`]/g,"'").split(' ').map(w=>{const m=w.match(/^([a-z0-9']+)([^a-z0-9']*)$/);return m&&FIX[m[1]]?FIX[m[1]]+m[2]:w}).join(' ')}
+// word count is the English "length" (characters over-reward long words)
+const wlen=s=>s.split(/\s+/).filter(Boolean).length;
+const words=s=>s.replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(Boolean);
+function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=normTimes(msgs),them=msgs.filter(m=>m.who==='them'),me=msgs.filter(m=>m.who==='me');
+ if(!them.length)return {score:5,parts:{'No replies':-45}};
+ const p={};const ratio=them.length/Math.max(1,me.length);p['Reply ratio']=clamp(-15,12,(ratio-0.8)*20);
+ const lt=mean(them.map(m=>wlen(m.text))),lm=me.length?mean(me.map(m=>wlen(m.text))):lt;
+ p['Reply length']=clamp(-12,10,(lt/Math.max(1,lm)-0.7)*14);
+ const q=them.filter(m=>m.text.includes('?')||/\b(how was|what about|tell me|wbu|hbu)\b/.test(m.text)).length/them.length;p['Questions to you']=Math.min(12,q*30);
+ const lol=them.reduce((s,m)=>s+(m.text.match(/\b(ha){2,}h?\b|\blol\b|\blmao\b|😂|🤣/g)||[]).length,0)/them.length;p['Laughter']=Math.min(8,lol*10);
+ const pos=them.filter(m=>POS.some(w=>(' '+m.text+' ').includes(w))).length/them.length;
+ const neg=them.filter(m=>NEG.some(w=>m.text.includes(w))||(words(m.text).length<=2&&words(m.text).every(w=>SHORT.has(w)))).length/them.length;
+ p['Warm words']=Math.min(14,pos*24);p['Short / putting off']=-Math.min(20,neg*30);
+ const lags=[];for(let i=1;i<msgs.length;i++)if(msgs[i].who==='them'&&msgs[i-1].who==='me'&&ts[i]!==null&&ts[i-1]!==null)lags.push(Math.max(0,ts[i]-ts[i-1]));
+ if(lags.length){const md=median(lags);p['Reply speed']=md<=5?10:md<=20?4:md<=60?-4:-12}
+ p['Texts first']=msgs[0].who==='them'?6:0;
+ const raw=Object.values(p).reduce((a,b)=>a+b,0),s=50+48*Math.tanh(raw/45);
+ const parts={};for(const k in p)parts[k]=r1(p[k]);
+ return {score:Math.trunc(Math.round(clamp(1,99,s))),parts}}
+const api={interest,normTimes,canon};
+if(typeof module!=='undefined')module.exports=api;else root.MaeumScoreEN=api;
+})(this);

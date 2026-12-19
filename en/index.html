@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maeum Score — Do they like me? Chat screenshot interest index</title>
+<meta name="description" content="Upload a chat screenshot and get an interest index, key signals and next reply ideas — read on your phone, never uploaded. For fun and reference.">
+<link rel="canonical" href="https://maeumscore.com/en/">
+<link rel="alternate" hreflang="ko" href="https://maeumscore.com/"><link rel="alternate" hreflang="en" href="https://maeumscore.com/en/">
+<style>
+:root{--bg:#1d1336;--ink:#fff;--sub:#d9cff3;--card:rgba(255,255,255,.09);--line:rgba(255,255,255,.16);--pink:#ff8fb1;--gold:#ffc27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#5b3fa8 0%,#2b1d4a 50%,#170f2b 100%) no-repeat #170f2b;color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:560px;margin:0 auto;padding:22px 18px 60px}
+.brand{font-weight:800;display:flex;gap:8px;align-items:center}
+.brand i{width:24px;height:24px;border-radius:8px;background:linear-gradient(135deg,var(--pink),var(--gold));box-shadow:0 3px 10px rgba(255,120,160,.45)}
+h1{font-size:32px;line-height:1.22;margin:22px 0 10px}
+h1 b{background:linear-gradient(90deg,#ff9cc0,#ffcf8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--sub);margin:0 0 18px}
+.drop{display:block;border:2px dashed rgba(255,255,255,.35);border-radius:22px;padding:26px 18px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));box-shadow:0 14px 36px rgba(0,0,0,.35);cursor:pointer}
+.drop strong{display:block;font-size:19px;margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 22px;border-radius:999px;border:0;font:inherit;font-weight:800;color:#2b1d4a;background:linear-gradient(90deg,var(--pink),var(--gold));box-shadow:0 8px 20px rgba(255,140,170,.35);cursor:pointer;text-decoration:none}
+.btn:active{transform:translateY(2px);box-shadow:0 3px 8px rgba(255,140,170,.3)}
+.btn.ghost{background:rgba(255,255,255,.12);color:#fff;box-shadow:none;border:1px solid var(--line)}
+.btn:focus-visible,.drop:focus-within{outline:3px solid #fff;outline-offset:3px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.safe{font-size:16px;color:var(--sub);margin-top:14px}
+.safe li{margin:4px 0}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid var(--line);border-top-color:rgba(255,255,255,.32);border-radius:20px;padding:18px;margin-top:16px;box-shadow:0 18px 40px rgba(8,3,24,.45),inset 0 1px 0 rgba(255,255,255,.18)}
+.steps{list-style:none;padding:0;margin:0}
+.steps li{padding:8px 0;color:var(--sub)}
+.steps li.on{color:#fff;font-weight:700}.steps li.ok::before{content:"✓ ";color:var(--gold)}
+.hero{display:flex;gap:16px;align-items:center}
+.ring{width:140px;height:140px;flex:none;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(255,255,255,.06),0 12px 34px rgba(255,120,170,.45),0 0 60px rgba(255,143,177,.25)}
+.ring>span{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#3d2a66,#211538 70%);box-shadow:inset 0 3px 6px rgba(255,255,255,.18),inset 0 -6px 12px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:40px;font-weight:800;line-height:1}
+.ring small{display:block;font-size:16px;font-weight:600;color:var(--sub);margin-top:4px}
+.one{font-size:21px;font-weight:800;line-height:1.35}
+.bars{display:grid;gap:10px;margin-top:6px}
+.bar{display:grid;grid-template-columns:9.4em minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:16px}
+.track{height:14px;border-radius:7px;background:rgba(0,0,0,.28);box-shadow:inset 0 2px 4px rgba(0,0,0,.45);position:relative}
+.track b{box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.track b{position:absolute;top:0;bottom:0;border-radius:7px}
+.track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:rgba(255,255,255,.35)}
+.sig{display:grid;gap:10px;padding:0;list-style:none;margin:0}
+.sig li{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px}
+.reply{display:grid;gap:10px}
+.reply button{text-align:left;background:#fff;color:#2b1d4a;border:0;border-radius:16px 16px 4px 16px;padding:12px 14px;font:inherit;font-size:17px;min-height:48px;cursor:pointer;justify-self:end;max-width:92%}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+h2{font-size:19px;margin:0 0 10px}
+.note{font-size:16px;color:var(--sub)}
+.err{background:rgba(255,120,120,.15);border-color:rgba(255,150,150,.5)}
+img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;border-radius:14px;margin-top:10px}
+.guide{display:flex;gap:10px;align-items:flex-end;margin-top:16px}
+.guide .av{width:44px;height:44px;flex:none;border-radius:14px;background:linear-gradient(135deg,var(--pink),var(--gold));box-shadow:0 6px 14px rgba(255,120,160,.45),inset 0 2px 0 rgba(255,255,255,.5);display:grid;place-items:center;font-weight:800;color:#2b1d4a}
+.guide .bub{flex:1;background:#fff;color:#2b1d4a;border-radius:18px 18px 18px 4px;padding:12px 14px;box-shadow:0 10px 24px rgba(0,0,0,.35);min-height:52px}
+.guide .bub p{margin:0 0 6px}.guide .bub p:last-child{margin:0}
+.guide .ctl{display:flex;gap:8px;margin-top:8px;justify-content:flex-end}
+.guide .ctl button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:16px;cursor:pointer}
+.typing{display:inline-flex;gap:4px}.typing i{width:7px;height:7px;border-radius:50%;background:#b9a8e6;animation:tp 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,100%{opacity:.3}50%{opacity:1}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.ring{transition:background .6s}}
+@media(min-width:900px){main{max-width:640px;padding-top:44px}h1{font-size:42px}}
+.lk{filter:blur(6px);pointer-events:none;user-select:none}
+.pay{border:1px solid rgba(255,194,122,.5);background:linear-gradient(180deg,rgba(255,194,122,.16),rgba(255,255,255,.05))}
+.plans{display:grid;gap:10px;margin:12px 0}.plans label{display:flex;gap:10px;align-items:center;min-height:56px;padding:10px 14px;border-radius:16px;border:2px solid var(--line);cursor:pointer}
+.plans input{width:22px;height:22px;accent-color:var(--gold)}.plans label:has(input:checked){border-color:var(--gold)}
+.pay input[type=tel]{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:#fff;font:inherit;padding:0 14px}
+/* pw1-pay */
+.biz{max-width:560px;margin:8px auto 0;padding:20px 18px 40px;color:#cfc4ea;font-size:16px;line-height:1.7;border-top:1px solid rgba(255,255,255,.14)}.biz a{color:#ffd9a8;display:inline-block;min-height:44px;line-height:44px}.biz nav{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><i aria-hidden="true"></i>Maeum Score</div>
+  <section id="start">
+    <h1>“Do they actually like me?”<br><b>See it as a score</b></h1>
+    <p class="sub">One chat screenshot, about 30 seconds. Get an interest index, the signals worth noticing, and three easy next replies.</p>
+    <label class="drop" for="file">
+      <strong>Upload a chat screenshot</strong>
+      <span class="note">iMessage or WhatsApp · light or dark mode</span><br><br>
+      <span class="btn">Choose photo</span>
+      <input id="file" type="file" accept="image/*">
+    </label>
+    <ul class="safe">
+      <li>Your screenshot is read on this phone only. It is never uploaded.</li>
+      <li>Their name, photo, phone number and email are hidden automatically.</li>
+      <li>The score is an index of how the chat looks, not a probability. For fun and reference only.</li>
+    </ul>
+  </section>
+  <section id="work" class="card" hidden aria-live="polite"><h2>Reading on your phone…</h2><ol class="steps" id="steps"></ol></section>
+  <section id="fail" class="card err" hidden>
+    <h2 id="failT">We couldn't find the chat bubbles</h2>
+    <p class="note" id="failD">Please upload a plain screenshot of an iMessage or WhatsApp chat (light or dark mode). Custom chat wallpapers can confuse the reader.</p>
+    <div class="row"><button class="btn" id="again1">Try another screenshot</button></div>
+  </section>
+  <section id="result" hidden>
+    <div class="card"><div class="hero">
+      <div class="ring" id="ring"><span><span id="score">0</span><small>/ 100</small></span></div>
+      <div><div class="note">Interest index</div><div class="one" id="one"></div></div></div></div>
+    <div class="card"><h2>What moved the score</h2><div class="bars" id="bars"></div>
+      <p class="note" style="margin-top:10px">Right of the center line raised the score; left of it lowered it.</p></div>
+    <div class="card pay" id="paybox" hidden>
+      <h2>Unlock all 3 signals and 3 replies</h2>
+      <p class="note">The index stays free. The full signals and reply ideas unlock right after purchase.</p>
+      <a class="btn" id="buy" href="#" target="_blank" rel="noopener" style="width:100%;margin-top:6px">Unlock for $4.99</a>
+      <label class="note" for="key" style="display:block;margin-top:14px">Already bought? Paste your license key</label>
+      <input id="key" type="text" autocomplete="off" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" style="width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:inherit;padding:0 12px">
+      <button class="btn ghost" id="unlock" type="button" style="width:100%;margin-top:10px">Unlock</button>
+      <p class="note" id="paymsg" role="status">Payment is handled by Gumroad. Your chat is never part of the payment.</p>
+    </div>
+    <div class="card"><h2>3 signals worth noticing</h2><ul class="sig" id="sig"></ul></div>
+    <div class="card"><h2>Next reply ideas</h2><div class="reply" id="reply"></div><p class="note" id="copied" style="margin-top:8px">Tap to copy.</p></div>
+    <div class="card"><h2>Share card</h2><p class="note">Only the score — no names, no messages.</p>
+      <div class="row"><button class="btn" id="share">Make card</button><button class="btn ghost" id="link">Copy link</button><button class="btn ghost" id="again2">Check another chat</button></div>
+      <img id="cardImg" alt="Interest index share card" hidden style="width:60%;margin-top:12px;border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.45)">
+      <div class="row" id="cardAct" hidden><button class="btn" id="save">Save image</button><button class="btn ghost" id="send">Share</button></div>
+      <details style="margin-top:12px"><summary class="note" style="min-height:44px;display:flex;align-items:center;cursor:pointer">See the masked screenshot</summary><img class="masked" id="masked" alt="Screenshot with name and photo hidden"></details>
+      <details><summary class="note" style="min-height:44px;display:flex;align-items:center;cursor:pointer">See the text we read</summary><ol class="note" id="readList"></ol></details>
+    </div>
+    <p class="note" style="margin-top:16px">This index counts the shape of a chat — length, questions, laughter, reply gaps. It never decides how someone feels. We don't store anything we read.</p>
+  </section>
+</main>
+<footer class="biz"><nav><a href="/en/terms/">Terms</a> · <a href="/en/refund/">Refunds</a> · <a href="/en/privacy/"><b>Privacy</b></a> · <a href="/">한국어</a></nav>
+<p>DELO · Seongnam, Republic of Korea · <a href="mailto:deloshopdelo@gmail.com">deloshopdelo@gmail.com</a><br>For fun and reference only. Ages 14+.</p></footer>
+<script>window.MS_EN=window.MS_EN||{buy:'',verify:'',worker:'https://maeumscore-pay.deloshopdelo.workers.dev'}</script>
+<script src="../vendor/tesseract.min.js"></script>
+<script src="score_en.js"></script><script src="extract_en.js"></script><script src="pipeline_en.js"></script><script src="replies_en.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);const CFG=window.MS_EN;
+const STEPS=['Finding chat bubbles','Hiding name & photo','Reading text (about 10 s, longer on first visit)','Scoring'];
+const REF=('en_'+((new URLSearchParams(location.search).get('ref'))||'direct')).slice(0,30);
+let workers=null,last=null,lastCanvas=null;
+function beacon(ev){if(!CFG.worker)return;try{fetch(CFG.worker+'/v',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({ref:REF,ev}),keepalive:true}).catch(()=>{})}catch(_){}}
+try{if(!sessionStorage.getItem('ms_en_v')){sessionStorage.setItem('ms_en_v','1');beacon('visit')}}catch(_){beacon('visit')}
+function unlocked(){try{return localStorage.getItem('ms_en_key_ok')==='1'}catch(_){return false}}
+function applyLock(){const on=!unlocked();$('paybox').hidden=!on;
+ [...$('sig').children].forEach((li,k)=>li.classList.toggle('lk',on&&k>0));[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
+ const buy=$('buy');if(CFG.buy){buy.href=CFG.buy+(CFG.buy.includes('?')?'&':'?')+'ref='+encodeURIComponent(REF);buy.removeAttribute('aria-disabled');buy.textContent='Unlock for $4.99'}else{buy.removeAttribute('href');buy.setAttribute('aria-disabled','true');buy.textContent='Unlock — coming soon'}}
+async function unlock(){const k=$('key').value.trim();if(!/^[A-Z0-9]{8}(-[A-Z0-9]{8}){3}$/i.test(k)){$('paymsg').textContent='Please paste the full license key from your Gumroad receipt.';$('key').focus();return}
+ if(!CFG.verify){$('paymsg').textContent='Unlocking isn\'t open yet. Please try again soon.';return}
+ $('paymsg').textContent='Checking your key…';try{const j=await (await fetch(CFG.verify,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:k})})).json();
+  if(!j.ok)throw 0;try{localStorage.setItem('ms_en_key_ok','1')}catch(_){}applyLock();beacon('paid');$('paymsg').textContent='Unlocked. Enjoy!'}catch(_){$('paymsg').textContent='That key didn\'t work. Check it and try again, or email us.'}}
+function show(id){for(const s of ['start','work','fail','result'])$(s).hidden=s!==id;scrollTo(0,0)}
+function step(n){$('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<n?'ok':i===n?'on':''}">${s}</li>`).join('')}
+function getWorkers(){if(!workers){const o={workerPath:'../vendor/worker.min.js',corePath:'../vendor/core',langPath:'lang',gzip:true};
+  workers=Promise.all([Tesseract.createWorker('eng',1,o),Tesseract.createWorker('eng',1,o)]).catch(e=>{workers=null;throw e})}return workers}
+addEventListener('load',()=>setTimeout(()=>{if(window.Tesseract&&Tesseract.createWorker)getWorkers().catch(()=>{})},1200));
+const BAND=s=>s>=75?['Lots of signs they want to keep talking','#ff8fb1']:s>=55?['Interested, but still a bit careful','#ffc27a']:s>=35?['Replies are short and lukewarm','#9fb4ff']:['Not much energy in this chat right now','#8fa0c8'];
+const EXPL={'Reply ratio':['They add to the chat often','They send fewer messages than you'],'Reply length':['Their replies are long and thoughtful','Their replies are on the short side'],'Questions to you':['They ask about you','They rarely ask back'],'Laughter':['haha / lol keeps the mood light','Little laughter in the chat'],'Warm words':['Words like “together”, “when”, “can\'t wait” show up','Few warm or eager words'],'Short / putting off':['Hardly any one-word or “later” replies','One-word or “later / busy” replies show up'],'Reply speed':['They reply quickly','Long gaps between replies'],'Texts first':['They started the conversation','You started the conversation'],'No replies':['','We couldn\'t see their bubbles']};
+function render(r,msgs,masked){beacon('result');const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
+  $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;const parts=Object.entries(r.parts);
+  $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
+    return `<div class="bar"><span>${k}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
+  $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${k}</b><br><span class="note">${EXPL[k]?EXPL[k][v>0?0:1]:''}</span></li>`).join('');
+  const rp=MaeumRepliesEN.suggest(msgs,r);const rl=$('reply');rl.textContent='';for(const t of rp){const b=document.createElement('button');b.type='button';b.textContent=t;rl.appendChild(b)}
+  applyLock();if(masked)$('masked').src=masked.toDataURL('image/jpeg',.8);
+  const ol=$('readList');ol.textContent='';for(const m of msgs){const li=document.createElement('li');li.textContent=(m.who==='me'?'You: ':'Them: ')+m.text;ol.appendChild(li)}
+  last={s,one,col,parts};$('cardImg').hidden=true;$('cardAct').hidden=true;show('result');$('score').textContent=s}
+async function go(file){if(!file)return;show('work');step(0);
+  try{const bmp=await createImageBitmap(file);step(1);const [w,tw]=await getWorkers();step(2);const out=await MaeumPipelineEN.analyze(w,tw,bmp);step(3);
+    if(out.msgs.length<2){show('fail');return}render(out.result,out.msgs,out.masked)}
+  catch(e){$('failT').textContent='Something went wrong while reading';$('failD').textContent='Please choose the photo again. If it keeps happening, try another browser.';show('fail')}
+  finally{$('file').value=''}}
+function card(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#5b3fa8');g.addColorStop(1,'#170f2b');x.fillStyle=g;x.fillRect(0,0,1080,1920);
+  x.textAlign='center';x.fillStyle='#d9cff3';x.font='600 54px sans-serif';x.fillText('Maeum Score · Interest index',540,330);
+  x.lineWidth=60;x.strokeStyle='rgba(255,255,255,.15)';x.beginPath();x.arc(540,820,300,0,Math.PI*2);x.stroke();
+  x.strokeStyle=last.col;x.lineCap='round';x.beginPath();x.arc(540,820,300,-Math.PI/2,-Math.PI/2+Math.PI*2*last.s/100);x.stroke();
+  x.fillStyle='#fff';x.font='800 220px sans-serif';x.fillText(String(last.s),540,895);
+  x.font='800 52px sans-serif';x.fillText(last.one,540,1290);
+  x.fillStyle='#d9cff3';x.font='500 40px sans-serif';x.fillText('An index for fun, not a probability',540,1640);
+  x.fillStyle='#ffc27a';x.font='700 52px sans-serif';x.fillText('maeumscore.com/en',540,1750);x.fillStyle='#d9cff3';x.font='500 40px sans-serif';x.fillText('Score your own chat',540,1815);
+  lastCanvas=c;$('cardImg').src=c.toDataURL('image/png');$('cardImg').hidden=false;$('cardAct').hidden=false}
+const CARD_URL='https://maeumscore.com/en/?ref=card';
+function saveCard(){if(!lastCanvas)return;const a=document.createElement('a');a.download='maeumscore-'+last.s+'.png';a.href=lastCanvas.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();$('save').textContent='Saved'}
+async function sendCard(){if(!lastCanvas)return;try{const b=await new Promise(r=>lastCanvas.toBlob(r,'image/png'));const f=new File([b],'maeumscore.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'My chat interest index: '+last.s+' · '+CARD_URL});return}
+  if(navigator.share){await navigator.share({text:'My chat interest index: '+last.s,url:CARD_URL});return}
+  await navigator.clipboard.writeText(CARD_URL);$('send').textContent='Link copied'}catch(_){$('send').textContent='Save the image and post it'}}
+$('file').addEventListener('change',e=>go(e.target.files[0]));$('again1').onclick=$('again2').onclick=()=>show('start');
+$('share').onclick=card;$('save').onclick=saveCard;$('send').onclick=sendCard;$('unlock').onclick=unlock;
+$('link').onclick=async()=>{const u='https://maeumscore.com/en/?ref=share-copy';try{await navigator.clipboard.writeText(u);$('link').textContent='Copied'}catch(_){$('link').textContent=u}};
+$('reply').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.classList.contains('lk'))return;try{await navigator.clipboard.writeText(b.textContent);$('copied').textContent='Copied: '+b.textContent}catch(_){$('copied').textContent='Long-press to copy'}});
+window.__maeum={go,render,ref:REF,card};
+}
+</script>
+</body>
+</html>
