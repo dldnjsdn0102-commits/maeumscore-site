@@ -4,6 +4,16 @@
 <meta name="naver-site-verification" content="4d40a70efc69c9bca0993b4087fefa3a0340e113" />
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' https://maeumscore-pay.deloshopdelo.workers.dev; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'none'; base-uri 'self'; object-src 'none'">
+<script>
+// 509②(12/20): 이 화면이 밖으로 보내는 요청을 전부 적어 두고, 결과 화면에서 '대화가 담긴 요청'이 0인지 보여 준다. 기록은 폰 안에만 있고 어디에도 안 보낸다.
+window.__net=[];(function(){const N=window.__net,rec=(kind,method,url,body)=>{let u;try{u=new URL(url,location.href)}catch(_){u={host:'?',pathname:String(url),search:''}}
+ const b=body==null?'':typeof body==='string'?body:(typeof Blob!=='undefined'&&body instanceof Blob)?'[파일 '+body.size+'바이트]':String(body);
+ N.push({t:performance.now(),kind,method:String(method||'GET').toUpperCase(),host:u.host,path:u.pathname,q:u.search||'',same:u.host===location.host,body:b,bytes:new TextEncoder().encode(b).length})};
+ const f=window.fetch;if(f)window.fetch=function(i,o){try{rec('fetch',(o&&o.method)||(i&&i.method),typeof i==='string'?i:(i&&i.url)||String(i),o&&o.body)}catch(_){}return f.apply(this,arguments)};
+ const X=XMLHttpRequest.prototype,xo=X.open,xs=X.send;X.open=function(m,u){this.__r=[m,u];return xo.apply(this,arguments)};X.send=function(b){try{rec('xhr',this.__r&&this.__r[0],this.__r&&this.__r[1],b)}catch(_){}return xs.apply(this,arguments)};
+ if(navigator.sendBeacon){const sb=navigator.sendBeacon.bind(navigator);navigator.sendBeacon=function(u,b){try{rec('beacon','POST',u,b)}catch(_){}return sb(u,b)}}})();
+</script>
 <title>마음 점수 — 대화 캡처로 보는 관심 지수</title>
 <meta name="description" content="대화 캡처를 올리면 폰 안에서 읽어 관심 지수·신호·다음 답장을 보여 주는 재미·참고용 서비스. 대화는 폰 밖으로 안 나가요.">
 <link rel="canonical" href="https://maeumscore.com/">
@@ -56,6 +66,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 h2{font-size:19px;margin:0 0 10px}
 .note{font-size:16px;color:var(--sub)}
+.net{border-color:rgba(140,230,170,.55);background:linear-gradient(180deg,rgba(120,220,160,.16),rgba(120,220,160,.05))}.net .big{font-size:22px;font-weight:800;margin:0}.net .big b{color:#9ff0bf}.net details{margin-top:8px}.net summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#ffd9a8;font-weight:700;font-size:16px}.net ol{padding-left:20px;margin:6px 0;font-size:15px;color:var(--sub)}.net li{margin:6px 0;overflow-wrap:anywhere}.net code{font-size:14px;color:#fff;background:rgba(0,0,0,.25);border-radius:6px;padding:1px 5px}.net.bad{border-color:rgba(255,150,150,.6);background:rgba(255,120,120,.15)}.net.bad .big b{color:#ffb3b3}
 .err{background:rgba(255,120,120,.15);border-color:rgba(255,150,150,.5)}
 img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;border-radius:14px;margin-top:10px}
 .guide{display:flex;gap:10px;align-items:flex-end;margin-top:16px}
@@ -106,7 +117,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
       <p class="note">압축 파일(.zip)로 저장됐다면 풀어서 안의 .txt를 골라 주세요.</p>
     </details>
     <ul class="safe">
-      <li>사진·대화 파일은 이 폰 안에서만 읽어요. 서버로 보내지 않아요.</li>
+      <li>사진·대화 파일은 이 폰 안에서만 읽어요. 서버로 보내지 않아요. 결과 화면에서 이 폰이 보낸 데이터를 직접 확인할 수 있어요.</li>
       <li>상대 이름·프로필 사진·전화번호는 자동으로 가려요.</li>
       <li>점수는 확률이 아니라 대화 모양을 셈한 지수예요. 재미·참고용이에요.</li>
     </ul>
@@ -147,6 +158,12 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
         <div class="ring" id="ring"><span><span id="score">0</span><small>/ 100</small></span></div>
         <div><div class="note">관심 지수</div><div class="one" id="one"></div></div>
       </div>
+    </div>
+    <div class="card net" id="netbox" hidden>
+      <p class="big" id="netBig">이번 분석에서 보낸 대화 <b>0바이트</b></p>
+      <p class="note" id="netSub" style="margin:4px 0 0"></p>
+      <details><summary>이 화면이 보낸 요청 전부 보기</summary><ol id="netList"></ol>
+        <p class="note" style="margin:6px 0 0">글자 읽기 엔진과 언어 파일은 처음 한 번 이 사이트에서 <b>받아 오기만</b> 해요(보내는 것 아님). 이 페이지는 브라우저 보안 규칙(CSP)으로 maeumscore.com과 결제·방문 집계 서버 말고는 연결 자체가 막혀 있어요. 페이지를 열고 글자 읽기 준비가 끝난 뒤(보통 10~20초)에는 비행기 모드로 바꿔도 캡처 분석이 되고, 대화 파일은 언제나 돼요.</p></details>
     </div>
     <div class="guide"><div class="av" aria-hidden="true">♥</div><div style="flex:1"><div class="bub" id="bub" aria-live="polite"></div>
       <div class="ctl"><button type="button" id="gNext">다음</button><button type="button" id="gSkip">한 번에 보기</button></div></div></div>
@@ -227,7 +244,7 @@ addEventListener('load',()=>setTimeout(()=>{if(window.Tesseract&&Tesseract.creat
 const BAND=s=>s>=75?['대화를 이어 가려는 신호가 많아요','#ff8fb1']:s>=55?['관심은 보이지만 아직 조심스러워요','#ffc27a']:s>=35?['반응이 짧고 미지근한 편이에요','#9fb4ff']:['지금은 대화에 힘이 덜 실려 있어요','#8fa0c8'];
 const EXPL={'답장 비율':['상대가 말을 자주 보태요','상대 말수가 적은 편이에요'],'답장 길이':['답장이 길고 성의 있어요','답장이 짧은 편이에요'],'나에게 질문':['나에 대해 되묻고 있어요','되묻는 말이 거의 없어요'],'웃음':['ㅋㅋ·ㅎㅎ로 분위기를 살려요','웃음 표현이 적어요'],'적극 표현':['만나자·같이·궁금 같은 말이 보여요','적극적인 말이 적어요'],'단답·미루기':['단답·미루는 말이 거의 없어요','“나중에·글쎄” 같은 단답이 보여요'],'답장 속도':['답장이 빨리 와요','답장 사이 간격이 길어요'],'먼저 말 걸기':['상대가 먼저 말을 걸었어요','내가 먼저 말을 걸었어요'],'답장 없음':['','상대 말풍선이 보이지 않아요']};
 const REPLIES={hi:['주말에 시간 되면 그 카페 같이 가 볼래?','너 얘기 듣는 거 재밌다 ㅋㅋ 다음엔 직접 들려줘','그럼 다음 주에 날 잡자!'],mid:['오늘 하루는 어땠어?','요즘 빠져 있는 거 있어? 궁금하다','바쁜 거 끝나면 편할 때 얘기해 ㅎㅎ'],lo:['요즘 많이 바쁘구나, 무리하지 마!','편할 때 답해 줘 ㅎㅎ','다음에 시간 맞으면 밥 한번 먹자']};
-function render(r,msgs,masked){beacon('result');
+function render(r,msgs,masked){beacon('result');netShow(msgs);
   const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;
   const parts=Object.entries(r.parts);
@@ -241,6 +258,21 @@ function render(r,msgs,masked){beacon('result');
   const ol=$('readList');ol.textContent='';for(const m of msgs){const li=document.createElement('li');li.textContent=(m.who==='me'?'나: ':'상대: ')+m.text;ol.appendChild(li)}
   last={s,one,col,parts};$('cardImg').hidden=true;$('cardAct').hidden=true;show('result');
   countUp(s);guide(lines(s,parts))}
+// 509②: 분석을 시작한 때부터 이 화면이 보낸 요청을 모아, 대화 글이 들어 있는 요청이 있는지 직접 확인해 보여 준다.
+let T0=0;function netMark(){T0=performance.now()}
+const EVN={visit:'방문',result:'결과 봄',demo:'예시 보기',kakao_file:'대화 파일 고름'};
+function netShow(msgs){const N=(window.__net||[]).filter(n=>n.t>=T0),txt=msgs.map(m=>String(m.text||'')).filter(t=>[...t].length>=2);
+  const leak=N.filter(n=>{const all=n.body+' '+decodeURIComponent(n.q||'');return txt.some(t=>all.includes(t))}),lb=leak.reduce((a,n)=>a+n.bytes,0);
+  $('netbox').hidden=false;$('netbox').classList.toggle('bad',leak.length>0);
+  $('netBig').innerHTML=leak.length?'대화가 담긴 요청 <b>'+leak.length+'건</b>이 있어요':'이번 분석에서 보낸 대화 <b>0바이트</b>';
+  $('netSub').textContent=leak.length?'예상하지 못한 일이에요. 화면을 닫고 deloshopdelo@gmail.com으로 알려 주세요.':(N.length?'이 화면이 보낸 요청 '+N.length+'건을 하나씩 확인했어요. 대화 글은 하나도 없어요.':'분석하는 동안 이 화면은 밖으로 아무 요청도 보내지 않았어요.');
+  const ol=$('netList');ol.textContent='';
+  if(!N.length){const li=document.createElement('li');li.textContent='보낸 요청 없음';ol.appendChild(li)}
+  for(const n of N){const li=document.createElement('li');let ev='';try{ev=JSON.parse(n.body).ev||''}catch(_){}
+    const what=n.path==='/v'?'방문 집계'+(EVN[ev]?" '"+EVN[ev]+"'":''):n.method==='GET'?'파일 받기':'요청';
+    li.append(what+' · '+n.method+' '+n.host+n.path+' · '+n.bytes+'바이트');
+    if(n.body){li.append(document.createElement('br'),'보낸 내용 그대로: ');const c=document.createElement('code');c.textContent=n.body.slice(0,200);li.appendChild(c)}
+    ol.appendChild(li)}}
 function countUp(s){const el=$('score');if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=s;return}
   const t0=performance.now();const f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/900));el.textContent=Math.round(s*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function lines(s,parts){const top=parts.filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1])[0],low=parts.filter(([k,v])=>v<0).sort((a,b)=>a[1]-b[1])[0];
@@ -255,7 +287,7 @@ function nextLine(){clearTimeout(gt);if(!gq.length){$('gNext').hidden=true;$('gS
   gt=setTimeout(()=>{t.remove();const p=document.createElement('p');p.textContent=gq.shift();b.appendChild(p);if(!gq.length){$('gNext').hidden=true;$('gSkip').hidden=true}},450)}
 function skipAll(){clearTimeout(gt);const b=$('bub');b.querySelectorAll('.typing').forEach(x=>x.remove());for(const l of gq){const p=document.createElement('p');p.textContent=l;b.appendChild(p)}gq=[];$('gNext').hidden=true;$('gSkip').hidden=true}
 async function go(file){
-  if(!file)return;show('work');step(0);
+  if(!file)return;netMark();show('work');step(0);
   try{const bmp=await createImageBitmap(file);step(1);const [w,tw]=await getWorkers();step(2);
     const out=await MaeumPipeline.analyze(w,tw,bmp);step(3);
     if(out.msgs.length<2){show('fail');return}
@@ -292,7 +324,7 @@ function kfail(t,d){$('failT').textContent=t;$('failD').textContent=d;show('fail
 function whoButtons(list,cb){const box=$('who');box.textContent='';for(const sp of list.slice(0,8)){const b=document.createElement('button');b.type='button';
   b.textContent=sp.name;const sm=document.createElement('small');sm.textContent='메시지 '+sp.n+'개';b.appendChild(sm);b.onclick=()=>cb(sp.name);box.appendChild(b)}}
 async function goText(file){
-  if(!file)return;
+  if(!file)return;netMark();
   try{const buf=await file.arrayBuffer();const P=MaeumKakao.parse(MaeumKakao.decode(buf));
     if(P.speakers.length<2||P.msgs.length<2){kfail('대화를 읽지 못했어요','카카오톡 \'대화 내용 내보내기\'로 저장한 .txt 파일인지 확인해 주세요. 압축 파일이면 풀어서 안의 .txt를 골라 주세요.');return}
     beacon('kakao_file');
@@ -308,7 +340,7 @@ $('kfile').addEventListener('change',e=>goText(e.target.files[0]));
 // 12/20 사장: 예시 대화로 먼저 보기(업로드 없이 결과 화면 체험). 결제 잠금은 그대로.
 const DEMO=[{who:'me',text:'오늘 발표 잘 끝났어?',min:1260},{who:'them',text:'응 덕분에 잘 끝났어 ㅋㅋ 너는 오늘 어땠어?',min:1262},{who:'me',text:'나는 그냥 평범했지 ㅎㅎ',min:1263},{who:'them',text:'평범한 게 최고지 ㅋㅋㅋ 근데 지난번에 말한 그 전시 아직 해?',min:1264},{who:'me',text:'이번 달까지 한대',min:1266},{who:'them',text:'오 그럼 주말에 같이 갈래? 궁금했어',min:1267}];
 function demoCanvas(){const c=textCanvas(DEMO.length);const x=c.getContext('2d');x.fillStyle='#2b1d4a';x.fillRect(0,0,900,360);x.fillStyle='#fff';x.textAlign='center';x.font='700 44px sans-serif';x.fillText('예시 대화 (실제 사람 아님)',450,160);x.fillStyle='#d9cff3';x.font='500 32px sans-serif';x.fillText('내 대화를 올리면 이렇게 분석돼요',450,220);return c}
-$('demo').onclick=()=>{beacon('demo');render(MaeumScore.interest(DEMO),DEMO,demoCanvas())};
+$('demo').onclick=()=>{netMark();beacon('demo');render(MaeumScore.interest(DEMO),DEMO,demoCanvas())};
 
 
 $('again1').onclick=$('again2').onclick=()=>show('start');
