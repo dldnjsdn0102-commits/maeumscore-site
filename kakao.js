@@ -1,0 +1,42 @@
+// 카카오톡 '대화 내용 내보내기' 파일(.txt/.csv) → 메시지 목록. 브라우저 안에서만 읽고 서버로 보내지 않는다.
+// 지원: 안드로이드·아이폰 txt, PC(윈도) txt, 맥 csv. 줄바꿈된 긴 메시지는 앞 메시지에 붙인다.
+(function(root){
+const PHONE=/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, EMAIL=/[\w.+-]+@[\w-]+\.[\w.]+/g;
+const RE_MOBILE=/^(\d{4})[년.]\s*(\d{1,2})[월.]\s*(\d{1,2})[일.]?\s*(?:[가-힣]+요일\s*)?(오전|오후)?\s*(\d{1,2}):(\d{2})(?:\s*(AM|PM))?,\s*(.+?)\s:\s?(.*)$/;
+const RE_PC=/^\[(.+?)\]\s*\[(오전|오후)\s*(\d{1,2}):(\d{2})\]\s?(.*)$/;
+const RE_PCDATE=/^-{3,}\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/;
+const RE_CSV=/^(\d{4})-(\d{2})-(\d{2})\s(\d{2}):(\d{2})(?::\d{2})?,/;
+const SKIP=/(님이 들어왔습니다|님이 나갔습니다|님을 초대했습니다|채팅방 관리자가|저장한 날짜|님과 카카오톡 대화|대화 내용 내보내기)/;
+const PLACE={'사진':'(사진)','동영상':'(동영상)','이모티콘':'(이모티콘)','삭제된 메시지입니다.':'(삭제된 메시지)','음성메시지':'(음성메시지)'};
+function to24(ap,h,m,en){h=parseInt(h,10)%12;if(ap==='오후'||en==='PM')h+=12;return h*60+parseInt(m,10)}
+function csvSplit(line){const out=[];let cur='',q=false;for(let i=0;i<line.length;i++){const c=line[i];
+  if(q){if(c==='"'){if(line[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+  else if(c==='"')q=true;else if(c===','){out.push(cur);cur=''}else cur+=c}out.push(cur);return {fields:out,open:q}}
+function clean(t){t=(t||'').replace(PHONE,'(번호)').replace(EMAIL,'(메일)').replace(/\s+/g,' ').trim();return PLACE[t]||t}
+function parse(text){
+  text=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const lines=text.split('\n'),msgs=[];let day='',last=null,csvBuf=null;
+  for(let raw of lines){
+    if(csvBuf!==null){csvBuf+='\n'+raw;const s=csvSplit(csvBuf);if(s.open)continue;raw=csvBuf;csvBuf=null}
+    const line=raw.trim();if(!line){continue}
+    let m;
+    if((m=line.match(RE_CSV))){const s=csvSplit(raw);if(s.open){csvBuf=raw;continue}const f=s.fields;if(f.length>=3){
+        last={name:f[1].trim(),text:f.slice(2).join(','),min:parseInt(m[4],10)*60+parseInt(m[5],10),day:m[1]+m[2]+m[3]};msgs.push(last)}continue}
+    if((m=line.match(RE_MOBILE))){if(SKIP.test(m[9]||''))continue;
+      last={name:m[8].trim(),text:m[9],min:to24(m[4],m[5],m[6],m[7]),day:m[1]+String(m[2]).padStart(2,'0')+String(m[3]).padStart(2,'0')};msgs.push(last);continue}
+    if((m=line.match(RE_PCDATE))){day=m[1]+m[2].padStart(2,'0')+m[3].padStart(2,'0');last=null;continue}
+    if((m=line.match(RE_PC))){last={name:m[1].trim(),text:m[5],min:to24(m[2],m[3],m[4]),day};msgs.push(last);continue}
+    if(/^\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*[가-힣]*요일$/.test(line)||/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\./.test(line)&&!line.includes(':')){last=null;continue}
+    if(SKIP.test(line)){last=null;continue}
+    if(last)last.text+=' '+line}
+  for(const x of msgs)x.text=clean(x.text);
+  const cnt={};for(const x of msgs)if(x.name)cnt[x.name]=(cnt[x.name]||0)+1;
+  const speakers=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([name,n])=>({name,n}));
+  return {msgs:msgs.filter(x=>x.name&&x.text),speakers}}
+// 고른 '나'·'상대'만 남기고 최근 대화 묶음(마지막 날 포함 최근 메시지 max개)을 점수용 형식으로
+function pick(parsed,me,them,max){max=max||60;const all=parsed.msgs.filter(x=>x.name===me||x.name===them);
+  const tail=all.slice(-max);return tail.map(x=>({who:x.name===me?'me':'them',text:x.text,min:x.min}))}
+function decode(buf){const u=new TextDecoder('utf-8').decode(buf);const bad=(u.match(/\uFFFD/g)||[]).length;
+  if(bad>20){try{return new TextDecoder('euc-kr').decode(buf)}catch(_){}}return u}
+const api={parse,pick,decode};
+if(typeof module!=='undefined')module.exports=api;else root.MaeumKakao=api;
+})(typeof window!=='undefined'?window:globalThis);

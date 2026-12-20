@@ -24,6 +24,9 @@ h1 b{background:linear-gradient(90deg,#ff9cc0,#ffcf8a);-webkit-background-clip:t
 .btn.ghost{background:rgba(255,255,255,.12);color:#fff;box-shadow:none;border:1px solid var(--line)}
 .btn:focus-visible,.drop:focus-within{outline:3px solid #fff;outline-offset:3px}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.drop2{margin-top:12px}
+.how{margin-top:12px;font-size:16px;color:var(--sub)}.how summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#ffd9a8;font-weight:700}.how p{margin:8px 0;line-height:1.6}
+.who{display:grid;gap:10px;margin-top:12px}.who button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:17px;text-align:left;padding:0 16px;cursor:pointer}.who button small{color:var(--sub);margin-left:6px}
 .safe{font-size:16px;color:var(--sub);margin-top:14px}
 .safe li{margin:4px 0}
 .card{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid var(--line);border-top-color:rgba(255,255,255,.32);border-radius:20px;padding:18px;margin-top:16px;box-shadow:0 18px 40px rgba(8,3,24,.45),inset 0 1px 0 rgba(255,255,255,.18)}
@@ -83,8 +86,20 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
       <span class="btn">사진 고르기</span>
       <input id="file" type="file" accept="image/*">
     </label>
+    <label class="drop drop2" for="kfile">
+      <strong>카톡 대화 파일 올리기</strong>
+      <span class="note">카카오톡 '대화 내용 내보내기'로 저장한 파일(.txt)이에요. 캡처보다 대화를 더 많이 읽어서 더 정확해요.</span><br><br>
+      <span class="btn">파일 고르기</span>
+      <input id="kfile" type="file" accept=".txt,.csv,text/plain,text/csv">
+    </label>
+    <details class="how"><summary>카톡 대화 파일은 어떻게 만들어요?</summary>
+      <p><b>아이폰</b><br>대화방 오른쪽 위 ≡ → 오른쪽 아래 톱니(설정) → '대화 내용 내보내기' → '텍스트 메시지만 보내기' → '파일에 저장' → 여기서 그 파일 고르기</p>
+      <p><b>안드로이드</b><br>대화방 오른쪽 위 ≡ → 오른쪽 아래 톱니(설정) → '대화 내용 내보내기' → '텍스트만 보내기' → '내 기기에 저장'(보통 Download/KakaoTalk 폴더) → 여기서 그 파일 고르기</p>
+      <p><b>PC 카카오톡</b><br>대화방 오른쪽 위 ≡ → '대화 내용' → '대화 내보내기' → 저장한 .txt 고르기</p>
+      <p class="note">압축 파일(.zip)로 저장됐다면 풀어서 안의 .txt를 골라 주세요.</p>
+    </details>
     <ul class="safe">
-      <li>사진은 이 폰 안에서만 읽어요. 서버로 보내지 않아요.</li>
+      <li>사진·대화 파일은 이 폰 안에서만 읽어요. 서버로 보내지 않아요.</li>
       <li>상대 이름·프로필 사진·전화번호는 자동으로 가려요.</li>
       <li>점수는 확률이 아니라 대화 모양을 셈한 지수예요. 재미·참고용이에요.</li>
     </ul>
@@ -93,6 +108,12 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
   <section id="work" class="card" hidden aria-live="polite">
     <h2>폰 안에서 읽는 중…</h2>
     <ol class="steps" id="steps"></ol>
+  </section>
+
+  <section id="pick" class="card" hidden>
+    <h2 id="pickT">대화에서 '나'는 누구예요?</h2>
+    <p class="note" id="pickD">파일에 나온 이름이에요. 이름은 이 폰에서만 쓰고 결과에는 '나·상대'로만 보여요.</p>
+    <div class="who" id="who"></div>
   </section>
 
   <section id="fail" class="card err" hidden>
@@ -151,7 +172,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 </footer>
 <script>window.MS_PAY={worker:'https://maeumscore-pay.deloshopdelo.workers.dev'}</script>
 <script src="vendor/tesseract.min.js"></script>
-<script src="score.js"></script><script src="extract.js"></script><script src="pipeline.js"></script><script src="replies.js"></script>
+<script src="score.js"></script><script src="extract.js"></script><script src="pipeline.js"></script><script src="replies.js"></script><script src="kakao.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -178,7 +199,7 @@ async function poll(o,plan,n){if(n>200){$('paymsg').textContent='결제 확인�
  try{const j=await (await fetch(PAY.worker+'/pay/status?o='+encodeURIComponent(o))).json();
   if(j.paid){paidNow=true;if(plan==='month'){try{localStorage.setItem('ms_pay',JSON.stringify({plan,until:Date.now()+31*864e5,o,token:j.token}))}catch(_){}}applyLock();$('paymsg').textContent='결제됐어요. 전체가 열렸어요.';return}}catch(_){}
  setTimeout(()=>poll(o,plan,n+1),PAY.pollMs||3000)}
-function show(id){for(const s of ['start','work','fail','result'])$(s).hidden=s!==id;scrollTo(0,0)}
+function show(id){for(const s of ['start','work','pick','fail','result'])$(s).hidden=s!==id;scrollTo(0,0)}
 function step(n){$('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<n?'ok':i===n?'on':''}">${s}</li>`).join('')}
 // o1: 글자 읽기 엔진 2개(말·시각, 둘 다 한국어 — 영어 파일 3MB 뺌)를 화면이 뜬 뒤 미리 받아 둔다(사진 고르는 동안). 한 엔진을 같이 쓰면 점수가 흔들려(91→87) 따로 둠. 사진은 여전히 폰 밖으로 안 나감.
 function getWorkers(){if(!workers){const o={workerPath:'vendor/worker.min.js',corePath:'vendor/core',langPath:'lang',gzip:true}; // 언어 파일(사진·대화 아님)만 폰에 보관 → 다시 올 때 바로 시작
@@ -243,6 +264,29 @@ async function sendCard(){if(!lastCanvas)return;try{const b=await new Promise(r=
   if(navigator.share){await navigator.share({text:'내 대화 관심 지수 '+last.s+'점',url:CARD_URL});return}
   await navigator.clipboard.writeText(CARD_URL);$('send').textContent='링크를 복사했어요'}catch(_){$('send').textContent='이미지 저장 후 올려 주세요'}}
 $('file').addEventListener('change',e=>go(e.target.files[0]));
+// 12/20 사장: 카톡 '대화 내용 내보내기' 파일 분석(브라우저 안에서만). 나 → 상대 순으로 고른 뒤 최근 60개 메시지로 점수.
+function textCanvas(n){const c=document.createElement('canvas');c.width=900;c.height=360;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,'#3b2a6e');g.addColorStop(1,'#1a1233');x.fillStyle=g;x.fillRect(0,0,900,360);
+  x.fillStyle='#fff';x.textAlign='center';x.font='700 44px sans-serif';x.fillText('카톡 대화 파일에서 읽은 대화',450,150);
+  x.fillStyle='#d9cff3';x.font='500 34px sans-serif';x.fillText('최근 메시지 '+n+'개 · 이름은 나/상대로 바꿨어요',450,220);return c}
+function kfail(t,d){$('failT').textContent=t;$('failD').textContent=d;show('fail')}
+function whoButtons(list,cb){const box=$('who');box.textContent='';for(const sp of list.slice(0,8)){const b=document.createElement('button');b.type='button';
+  b.textContent=sp.name;const sm=document.createElement('small');sm.textContent='메시지 '+sp.n+'개';b.appendChild(sm);b.onclick=()=>cb(sp.name);box.appendChild(b)}}
+async function goText(file){
+  if(!file)return;
+  try{const buf=await file.arrayBuffer();const P=MaeumKakao.parse(MaeumKakao.decode(buf));
+    if(P.speakers.length<2||P.msgs.length<2){kfail('대화를 읽지 못했어요','카카오톡 \'대화 내용 내보내기\'로 저장한 .txt 파일인지 확인해 주세요. 압축 파일이면 풀어서 안의 .txt를 골라 주세요.');return}
+    beacon('kakao_file');
+    const done=(me,them)=>{const msgs=MaeumKakao.pick(P,me,them,60);if(msgs.filter(m=>m.who==='them').length<1||msgs.length<2){kfail('상대 메시지가 부족해요','두 사람이 주고받은 대화가 있는 파일로 다시 시도해 주세요.');return}
+      const r=MaeumScore.interest(msgs);render(r,msgs,textCanvas(msgs.length))};
+    $('pickT').textContent="대화에서 '나'는 누구예요?";show('pick');
+    whoButtons(P.speakers,me=>{const rest=P.speakers.filter(x=>x.name!==me);
+      if(rest.length===1){done(me,rest[0].name);return}
+      $('pickT').textContent='점수를 볼 상대는 누구예요?';whoButtons(rest,them=>done(me,them))})}
+  catch(e){kfail('읽는 중 문제가 생겼어요','파일을 다시 골라 주세요. 계속되면 다른 브라우저로 열어 주세요.')}
+  finally{$('kfile').value=''}}
+$('kfile').addEventListener('change',e=>goText(e.target.files[0]));
+
 $('again1').onclick=$('again2').onclick=()=>show('start');
 $('share').onclick=card;$('save').onclick=saveCard;$('send').onclick=sendCard;$('gNext').onclick=nextLine;$('gSkip').onclick=skipAll;
 $('link').onclick=async()=>{const u='https://maeumscore.com/?ref=share-copy';try{await navigator.clipboard.writeText(u);$('link').textContent='복사했어요'}catch(_){$('link').textContent=u}};
