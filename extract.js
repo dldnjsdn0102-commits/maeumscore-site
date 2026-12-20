@@ -24,11 +24,16 @@ function comps(m,W,H,minA){const lab=new Int32Array(W*H),out=[],st=[];let n=0;
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const q=yy*W+xx;if(m[q]&&!lab[q]){lab[q]=n;st.push(q)}}}
     if(a>minA)out.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1})}
   return out}
+// 날짜 띠(가운데 정렬 알약, '2026년 12월 19일 금요일')는 다크모드에서 상대 말풍선 색과 같다 → 가운데에 놓이고 왼쪽 여백이 큰 덩어리는 뺀다(m6, 12/20)
+const isPill=(r,W)=>Math.abs(r.x+r.w/2-W/2)<W*0.04&&r.x>W*0.2&&r.h<W*0.07;
 function bubbles(img){const W=img.width,H=img.height,{y,w}=masks(img),minA=(W/750)**2*1500;
-  const b=[...comps(close(y,W,H),W,H,minA).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.08).map(r=>({...r,who:'them'}))];
+  const all=[...comps(close(y,W,H),W,H,minA).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.08).map(r=>({...r,who:'them'}))];
+  const b=all.filter(r=>!(r.who==='them'&&isPill(r,W)));b.top=all.length?Math.min(...all.map(r=>r.y)):null;
   return b.sort((a,c)=>a.y-c.y||a.x-c.x)}
 // 가림 상자(상대 이름 머리 띠·프로필 원·이름표) — 분석 전에 이미지에서 지운다
-function maskRects(img,bub){const W=img.width,r=[[0,0,W,Math.round(W*0.11)]];let prev=null;
+// 머리 띠: 아이폰 캡처는 상태 바+이름 띠가 폭의 20%를 넘는다 → 첫 말풍선(또는 날짜 띠) 바로 위까지 덮되 폭의 30%를 넘지 않게(m6)
+function maskRects(img,bub){const W=img.width,first=bub.top??(bub.length?Math.min(...bub.map(b=>b.y)):0);
+  const top=Math.round(Math.min(Math.max(W*0.11,first-2),W*0.3)),r=[[0,0,W,top]];let prev=null;
   for(const b of bub){if(b.who==='them'&&!(prev&&prev.who==='them'&&b.y-prev.bottom<W*0.04)){
       r.push([0,Math.max(0,b.y-Math.trunc(W*0.05)),b.x-4,b.y+b.h]);r.push([b.x,Math.max(0,b.y-Math.trunc(W*0.045)),b.x+Math.trunc(W*0.3),b.y-2])}
     prev={who:b.who,bottom:b.y+b.h}}
