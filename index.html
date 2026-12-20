@@ -81,6 +81,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 @media(prefers-reduced-motion:no-preference){.ring{transition:background .6s}}
 @media(min-width:900px){main{max-width:640px;padding-top:44px}h1{font-size:42px}}
 .lk{filter:blur(6px);pointer-events:none;user-select:none}
+.trend .tlast{font-size:17px;margin:4px 0 8px}.trend .tlast b{color:#ffd9a8;font-size:20px}.trend .tdir{font-size:17px;font-weight:700;margin:6px 0 8px}.trend svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}.trend .tgl{stroke:rgba(255,255,255,.14);stroke-width:1}.trend .tln{fill:none;stroke:#ff8fb1;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.trend .tpt{fill:#fff;stroke:#ff8fb1;stroke-width:2.5}.trend .ttx{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle}.trend .tax{fill:#cfc4ea;font-size:14px;text-anchor:middle}.trend table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.trend th,.trend td{padding:6px 2px;text-align:center;border-bottom:1px solid rgba(255,255,255,.1)}.trend th{color:var(--sub);font-weight:600}.trend .tgo{display:inline-flex;align-items:center;min-height:44px;color:#ffd9a8;font-weight:700;font-size:16px;text-decoration:none}
 .pay{border:1px solid rgba(255,194,122,.5);background:linear-gradient(180deg,rgba(255,194,122,.16),rgba(255,255,255,.05))}
 .plans{display:grid;gap:10px;margin:12px 0}.plans label{display:flex;gap:10px;align-items:center;min-height:56px;padding:10px 14px;border-radius:16px;border:2px solid var(--line);cursor:pointer}
 .plans input{width:22px;height:22px;accent-color:var(--gold)}.plans label:has(input:checked){border-color:var(--gold)}
@@ -106,7 +107,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     </label>
     <label class="drop drop2" for="kfile">
       <strong>카톡 대화 파일 올리기</strong>
-      <span class="note">카카오톡 '대화 내용 내보내기'로 저장한 파일(.txt)이에요. 캡처보다 대화를 더 많이 읽어서 더 정확해요.</span><br><br>
+      <span class="note">카카오톡 '대화 내용 내보내기'로 저장한 파일(.txt)이에요. 캡처보다 대화를 더 많이 읽어서 더 정확하고, 주별 관심 변화도 볼 수 있어요.</span><br><br>
       <span class="btn">파일 고르기</span>
       <input id="kfile" type="file" accept=".txt,.csv,text/plain,text/csv">
     </label>
@@ -172,6 +173,13 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
       <div class="bars" id="bars"></div>
       <p class="note" style="margin-top:10px">가운데 선보다 오른쪽은 점수를 올린 것, 왼쪽은 내린 것이에요.</p>
     </div>
+    <div class="card trend" id="trendbox" hidden>
+      <h2>주별 관심 변화</h2>
+      <p class="tlast" id="tLast"></p>
+      <div id="tLock"><p class="tdir" id="tDir"></p><div id="tChart"></div><table id="tTable"></table></div>
+      <a class="tgo" id="tGo" href="#paybox" hidden>결제하면 주별 그래프와 흐름이 열려요 ↓</a>
+      <p class="note" id="tNote" style="margin:8px 0 0"></p>
+    </div>
     <div class="card pay" id="paybox" hidden>
       <h2>신호 3개·답장 3개 전체 보기</h2>
       <p class="note">지수는 그대로 무료예요. 전체 신호와 답장 예시는 결제 후 바로 열려요.</p>
@@ -208,14 +216,14 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 </footer>
 <script>window.MS_PAY={worker:'https://maeumscore-pay.deloshopdelo.workers.dev'}</script>
 <script src="vendor/tesseract.min.js"></script>
-<script src="score.js"></script><script src="extract.js"></script><script src="pipeline.js"></script><script src="replies.js"></script><script src="kakao.js"></script>
+<script src="score.js"></script><script src="extract.js"></script><script src="pipeline.js"></script><script src="replies.js"></script><script src="kakao.js"></script><script src="trend.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const STEPS=['말풍선 찾기','이름·프로필 가리기','글자 읽기 (보통 10초, 처음·느린 망은 더 걸려요)','관심 지수 계산'];
 const REF=(new URLSearchParams(location.search).get('ref')||'direct').slice(0,30);
 let workers=null,last=null;
-const PAY=Object.assign({worker:''},window.MS_PAY||{});let paidNow=false;/* r1-ref */
+const PAY=Object.assign({worker:''},window.MS_PAY||{});let paidNow=false,trendOn=false;/* r1-ref */
 function beacon(ev){if(!PAY.worker)return;try{fetch(PAY.worker+'/v',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({ref:REF,ev}),keepalive:true}).catch(()=>{})}catch(_){}}
 try{if(!sessionStorage.getItem('ms_v')){sessionStorage.setItem('ms_v','1');beacon('visit')}}catch(_){beacon('visit')}
 function access(){if(paidNow)return true;try{const s=JSON.parse(localStorage.getItem('ms_pay')||'null');return !!(s&&s.plan==='month'&&s.until>Date.now())}catch(_){return false}}
@@ -223,7 +231,8 @@ function sub(){try{const s=JSON.parse(localStorage.getItem('ms_pay')||'null');re
 async function unsub(){const s=sub();if(!s)return;$('submsg').textContent='해지하는 중…';try{const j=await (await fetch(PAY.worker+'/pay/cancel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({o:s.o,token:s.token})})).json();
  if(!j.ok)throw 0;$('submsg').textContent='해지했어요. 이번 달은 끝까지 열려 있어요.';$('unsub').hidden=true}catch(_){$('submsg').textContent='해지하지 못했어요. 잠시 뒤 다시 눌러 주세요.'}}
 function applyLock(){const on=!!PAY.worker&&!access();$('paybox').hidden=!on;$('subbox').hidden=!(PAY.worker&&sub());
- [...$('sig').children].forEach((li,k)=>li.classList.toggle('lk',on&&k>0));[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0})}
+ [...$('sig').children].forEach((li,k)=>li.classList.toggle('lk',on&&k>0));[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
+ const tl=on&&trendOn;$('tLock').classList.toggle('lk',tl);$('tLock').setAttribute('aria-hidden',tl?'true':'false');$('tGo').hidden=!tl}
 async function payStart(){const plan=document.querySelector('input[name=plan]:checked').value,phone=$('phone').value.replace(/\D/g,'');
  if(!$('agree').checked){$('paymsg').textContent='환불 규정·이용약관 동의에 체크해 주세요.';$('agree').focus();return}
  if(!/^01\d{8,9}$/.test(phone)){$('paymsg').textContent='휴대폰 번호를 확인해 주세요(숫자만).';$('phone').focus();return}
@@ -244,7 +253,7 @@ addEventListener('load',()=>setTimeout(()=>{if(window.Tesseract&&Tesseract.creat
 const BAND=s=>s>=75?['대화를 이어 가려는 신호가 많아요','#ff8fb1']:s>=55?['관심은 보이지만 아직 조심스러워요','#ffc27a']:s>=35?['반응이 짧고 미지근한 편이에요','#9fb4ff']:['지금은 대화에 힘이 덜 실려 있어요','#8fa0c8'];
 const EXPL={'답장 비율':['상대가 말을 자주 보태요','상대 말수가 적은 편이에요'],'답장 길이':['답장이 길고 성의 있어요','답장이 짧은 편이에요'],'나에게 질문':['나에 대해 되묻고 있어요','되묻는 말이 거의 없어요'],'웃음':['ㅋㅋ·ㅎㅎ로 분위기를 살려요','웃음 표현이 적어요'],'적극 표현':['만나자·같이·궁금 같은 말이 보여요','적극적인 말이 적어요'],'단답·미루기':['단답·미루는 말이 거의 없어요','“나중에·글쎄” 같은 단답이 보여요'],'답장 속도':['답장이 빨리 와요','답장 사이 간격이 길어요'],'먼저 말 걸기':['상대가 먼저 말을 걸었어요','내가 먼저 말을 걸었어요'],'답장 없음':['','상대 말풍선이 보이지 않아요']};
 const REPLIES={hi:['주말에 시간 되면 그 카페 같이 가 볼래?','너 얘기 듣는 거 재밌다 ㅋㅋ 다음엔 직접 들려줘','그럼 다음 주에 날 잡자!'],mid:['오늘 하루는 어땠어?','요즘 빠져 있는 거 있어? 궁금하다','바쁜 거 끝나면 편할 때 얘기해 ㅎㅎ'],lo:['요즘 많이 바쁘구나, 무리하지 마!','편할 때 답해 줘 ㅎㅎ','다음에 시간 맞으면 밥 한번 먹자']};
-function render(r,msgs,masked){beacon('result');netShow(msgs);
+function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(trend);
   const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;
   const parts=Object.entries(r.parts);
@@ -259,6 +268,23 @@ function render(r,msgs,masked){beacon('result');netShow(msgs);
   last={s,one,col,parts};$('cardImg').hidden=true;$('cardAct').hidden=true;show('result');
   countUp(s);guide(lines(s,parts))}
 // 509②: 분석을 시작한 때부터 이 화면이 보낸 요청을 모아, 대화 글이 들어 있는 요청이 있는지 직접 확인해 보여 준다.
+// 509③: 카톡 대화 파일일 때만 주별 관심 변화. 무료는 최근 주 지수, 그래프·흐름·표는 결제 후(applyLock).
+const md=k=>(+k.slice(4,6))+'/'+(+k.slice(6,8));
+function trendShow(t){const box=$('trendbox');trendOn=false;if(!t){box.hidden=true;return}box.hidden=false;
+  const ws=t.weeks,n=ws.length,lastW=ws[n-1];
+  $('tLast').innerHTML=n?`최근 대화 주(${md(lastW.week)}~) 관심 지수 <b>${lastW.score}점</b> · 대화가 있는 ${n}주를 읽었어요`:'한 주에 메시지가 6개 이상인 주가 없어 주별로 나눌 수 없어요';
+  $('tNote').textContent='같은 파일은 언제나 같은 그래프예요. 메시지가 6개 미만인 주는 빼고 그렸어요. 흐름은 대화 모양의 변화일 뿐 상대의 마음을 단정하지 않아요.';
+  if(t.dir==='few'){$('tDir').textContent=n?`주별 흐름은 대화가 있는 주가 3주 이상일 때 보여요(지금 ${n}주). 더 오래된 대화까지 내보내면 볼 수 있어요.`:'';$('tChart').innerHTML='';$('tTable').innerHTML='';return}
+  trendOn=true;const span=n>=4?'최근 2주':'마지막 주',prev=n>=4?`그 앞 ${Math.min(4,n-2)}주`:'그 앞 2주',d=Math.abs(t.diff);
+  $('tDir').textContent=t.dir==='up'?`${span} 관심 지수가 ${prev}보다 ${d}점 높아요 — 올라가는 중`:t.dir==='down'?`${span} 관심 지수가 ${prev}보다 ${d}점 낮아요 — 내려가는 중`:`${span}와 ${prev}가 비슷해요(차이 ${d}점) — 제자리`;
+  const W=340,H=200,L=18,R=18,T=24,B=28,x=i=>n===1?W/2:L+(W-L-R)*i/(n-1),y=v=>T+(H-T-B)*(1-v/100);
+  let g='';for(const v of [25,50,75])g+=`<line class="tgl" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/>`;
+  g+=`<polyline class="tln" points="${ws.map((w,i)=>x(i).toFixed(1)+','+y(w.score).toFixed(1)).join(' ')}"/>`;
+  const every=n>8?2:1;ws.forEach((w,i)=>{g+=`<circle class="tpt" cx="${x(i).toFixed(1)}" cy="${y(w.score).toFixed(1)}" r="4.5"/>`;
+    if(i%every===0||i===n-1){g+=`<text class="ttx" x="${x(i).toFixed(1)}" y="${(y(w.score)-9).toFixed(1)}">${w.score}</text><text class="tax" x="${x(i).toFixed(1)}" y="${H-6}">${md(w.week)}</text>`}});
+  $('tChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="주별 관심 지수: ${ws.map(w=>md(w.week)+' '+w.score+'점').join(', ')}">${g}</svg>`;
+  const rows=ws.slice(-6).reverse().map(w=>`<tr><td>${md(w.week)}~</td><td>${w.score}</td><td>${w.lag==null?'-':w.lag<1?'1분 안':w.lag+'분'}</td><td>${w.first}%</td><td>${w.count}</td></tr>`).join('');
+  $('tTable').innerHTML=`<thead><tr><th>주</th><th>지수</th><th>답장 간격</th><th>상대가 먼저</th><th>메시지</th></tr></thead><tbody>${rows}</tbody>`}
 let T0=0;function netMark(){T0=performance.now()}
 const EVN={visit:'방문',result:'결과 봄',demo:'예시 보기',kakao_file:'대화 파일 고름'};
 function netShow(msgs){const N=(window.__net||[]).filter(n=>n.t>=T0),txt=msgs.map(m=>String(m.text||'')).filter(t=>[...t].length>=2);
@@ -329,7 +355,7 @@ async function goText(file){
     if(P.speakers.length<2||P.msgs.length<2){kfail('대화를 읽지 못했어요','카카오톡 \'대화 내용 내보내기\'로 저장한 .txt 파일인지 확인해 주세요. 압축 파일이면 풀어서 안의 .txt를 골라 주세요.');return}
     beacon('kakao_file');
     const done=(me,them)=>{const msgs=MaeumKakao.pick(P,me,them,60);if(msgs.filter(m=>m.who==='them').length<1||msgs.length<2){kfail('상대 메시지가 부족해요','두 사람이 주고받은 대화가 있는 파일로 다시 시도해 주세요.');return}
-      const r=MaeumScore.interest(msgs);render(r,msgs,textCanvas(msgs.length))};
+      const r=MaeumScore.interest(msgs);let t=null;try{t=MaeumTrend.analyze(P,me,them)}catch(_){}render(r,msgs,textCanvas(msgs.length),t)};
     $('pickT').textContent="대화에서 '나'는 누구예요?";show('pick');
     whoButtons(P.speakers,me=>{const rest=P.speakers.filter(x=>x.name!==me);
       if(rest.length===1){done(me,rest[0].name);return}
