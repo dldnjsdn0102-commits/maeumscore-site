@@ -36,6 +36,7 @@ h1 b{background:linear-gradient(90deg,#ff9cc0,#ffcf8a);-webkit-background-clip:t
 .btn:focus-visible,.drop:focus-within{outline:3px solid #fff;outline-offset:3px}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .sci{display:block;margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:rgba(255,194,122,.12);border:1px solid rgba(255,194,122,.45);color:#fff;text-decoration:none}.sci b{display:block;font-size:17px}.sci span{display:block;font-size:14px;color:var(--sub);margin-top:2px}.sci em{display:block;font-style:normal;font-size:15px;color:#ffd9a8;font-weight:700;margin-top:4px}
+.demo2{margin:-6px 0 12px;text-align:center;font-size:15px;color:var(--sub)}.demo2 button{min-height:44px;padding:0 6px;border:0;background:none;color:#ffd9a8;font:inherit;font-size:15px;font-weight:700;text-decoration:underline;cursor:pointer}
 .demo{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:10px 0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
 .sig8{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.sig8 div{border-radius:12px;padding:10px;background:rgba(255,255,255,.08);border:1px solid var(--line)}.sig8 .r{border-color:rgba(255,194,122,.55);background:rgba(255,194,122,.1)}.sig8 b{display:block;font-size:16px}.sig8 small{font-size:14px;color:var(--sub)}
 .pts{font-size:16px;color:var(--sub);padding-left:20px;margin:8px 0}.pts li{margin:4px 0}.more1{display:inline-flex;align-items:center;min-height:44px;color:#ffd9a8;font-weight:700;text-decoration:none}
@@ -99,6 +100,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <p class="sub">카톡 대화 캡처 한 장이면 30초. 관심 지수와 눈여겨볼 신호, 다음 답장 예시를 알려 드려요.</p>
     <a class="sci" href="/science/"><b>호감과 관련된 심리학 연구 4편을 바탕으로 계산</b><span>JPSP 2017 · PNAS 2022 · Personal Relationships 2015 · Psychological Bulletin 1994</span><em>근거 보기 →</em></a>
     <button type="button" class="demo" id="demo">예시 대화로 먼저 해 보기</button>
+    <p class="demo2">다른 예시: <button type="button" id="demoMid">미지근한 대화</button> · <button type="button" id="demoLo">짧은 답장 대화</button></p>
     <label class="drop" for="file">
       <strong>대화 캡처 올리기</strong>
       <span class="note">노란 말풍선이 나, 흰 말풍선이 상대예요</span><br><br>
@@ -367,6 +369,11 @@ $('kfile').addEventListener('change',e=>goText(e.target.files[0]));
 const DEMO=[{who:'me',text:'오늘 발표 잘 끝났어?',min:1260},{who:'them',text:'응 덕분에 잘 끝났어 ㅋㅋ 너는 오늘 어땠어?',min:1262},{who:'me',text:'나는 그냥 평범했지 ㅎㅎ',min:1263},{who:'them',text:'평범한 게 최고지 ㅋㅋㅋ 근데 지난번에 말한 그 전시 아직 해?',min:1264},{who:'me',text:'이번 달까지 한대',min:1266},{who:'them',text:'오 그럼 주말에 같이 갈래? 궁금했어',min:1267}];
 function demoCanvas(){const c=textCanvas(DEMO.length);const x=c.getContext('2d');x.fillStyle='#2b1d4a';x.fillRect(0,0,900,360);x.fillStyle='#fff';x.textAlign='center';x.font='700 44px sans-serif';x.fillText('예시 대화 (실제 사람 아님)',450,160);x.fillStyle='#d9cff3';x.font='500 32px sans-serif';x.fillText('내 대화를 올리면 이렇게 분석돼요',450,220);return c}
 $('demo').onclick=()=>{netMark();beacon('demo');render(MaeumScore.interest(DEMO),DEMO,demoCanvas())};
+// 509①: 예시 3개(따뜻·미지근·짧은 답장) — 모두 가상 대화. 집계는 같은 ev 'demo'.
+const DEMO_MID=[{who:'me',text:'이번 주말에 뭐 해?',min:1200},{who:'them',text:'아직 모르겠어 ㅎㅎ',min:1230},{who:'me',text:'요즘 볼 만한 영화 있던데',min:1232},{who:'them',text:'아 그래? 무슨 영화?',min:1290},{who:'me',text:'그 우주 나오는 거',min:1291},{who:'them',text:'재밌겠다 나중에 봐야지',min:1350}];
+const DEMO_LO=[{who:'me',text:'오늘 날씨 진짜 좋더라! 산책했어?',min:1140},{who:'them',text:'ㅇㅇ',min:1260},{who:'me',text:'나도 공원 다녀왔는데 사람 많았어 ㅋㅋ',min:1262},{who:'them',text:'바빠서 나중에',min:1400},{who:'me',text:'응응 편할 때 연락해~',min:1401},{who:'them',text:'수고',min:1500}];
+$('demoMid').onclick=()=>{netMark();beacon('demo');render(MaeumScore.interest(DEMO_MID),DEMO_MID,demoCanvas())};
+$('demoLo').onclick=()=>{netMark();beacon('demo');render(MaeumScore.interest(DEMO_LO),DEMO_LO,demoCanvas())};
 
 
 $('again1').onclick=$('again2').onclick=()=>show('start');
