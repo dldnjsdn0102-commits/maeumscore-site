@@ -32,7 +32,8 @@ function fixShort(t,src,r){if(t.replace(/ /g,'')!=='ㅋㅋ')return t;const h=gly
 async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.height,c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');x.drawImage(bitmap,0,0);const img=x.getImageData(0,0,W,H),bub=E.bubbles(img),msgs=[];
   for(const b of bub){const multi=Math.max(1,Math.round(b.h/(W*0.05)))>1;
-    const t=E.hide(fixShort(E.tidy(await read(worker,c,b,multi)),c,b));
+    // 이모티콘·스티커는 글자를 읽지 않는다(그림을 읽으면 엉뚱한 글자가 나온다) — 대화 파일과 같은 '(이모티콘)' 자리 표시
+    const t=b.kind==='emoticon'?'(이모티콘)':E.hide(fixShort(E.tidy(await read(worker,c,b,multi)),c,b));
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
                           :{x:b.x+b.w,y:b.y+(b.h>>1),w:Math.min(W-b.x-b.w,Math.trunc(W*0.2)),h:b.h-(b.h>>1)};
     const tm=tr.w>4?E.parseTime(await read(timeWorker,c,tr,false)):null;msgs.push({who:b.who,text:t,min:tm,box:b})}

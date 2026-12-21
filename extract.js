@@ -8,11 +8,17 @@ function rgb2hsv(r,g,b){ // OpenCV 8bit 규칙: H 0~180, S·V 0~255
   if(h<0)h+=360;return [h/2,s,v]}
 // 다크모드 판정: 화면 평균 밝기가 낮으면 상대 말풍선 = 짙은 회색(밝은 모드는 흰색)
 function isDark(img){const {data,width:W,height:H}=img;let s=0,n=0;for(let i=0;i<W*H;i+=7){s+=0.299*data[4*i]+0.587*data[4*i+1]+0.114*data[4*i+2];n++}return s/n<90}
-function masks(img){const {data,width:W,height:H}=img,y=new Uint8Array(W*H),w=new Uint8Array(W*H),dark=isDark(img);
+// 흰 배경 테마 판정(관점② 12/21): 왼쪽 가장자리(폭 2%, 말풍선·프로필이 오지 않는 자리)가 거의 흰색이면 흰 배경 —
+// 이때 상대 말풍선은 흰색이 아니라 옅은 회색이라, 흰색으로 찾으면 화면 전체가 한 덩어리가 되어 상대 말이 다 사라졌다.
+function isWhiteBg(img){const {data,width:W,height:H}=img,xs=Math.max(1,Math.trunc(W*0.02));let n=0,k=0;
+  for(let y=Math.trunc(H*0.15);y<H;y+=5)for(let x=0;x<xs;x+=2){const i=4*(y*W+x);n++;if(data[i]>=248&&data[i+1]>=248&&data[i+2]>=248)k++}
+  return n>0&&k/n>0.8}
+function masks(img){const {data,width:W,height:H}=img,y=new Uint8Array(W*H),w=new Uint8Array(W*H),dark=isDark(img),wb=!dark&&isWhiteBg(img);
   for(let i=0;i<W*H;i++){const r=data[4*i],g=data[4*i+1],b=data[4*i+2];
     if(dark){const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn<=10&&mn>=44&&mx<=78)w[i]=1}
+    else if(wb){const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn<=10&&mn>=226&&mx<=246)w[i]=1}
     else if(r>=245&&g>=245&&b>=245)w[i]=1;const [h,s,v]=rgb2hsv(r,g,b);if(h>=20&&h<=35&&s>=150&&v>=200)y[i]=1}
-  return {y,w,dark}}
+  return {y,w,dark,wb}}
 function morph(m,W,H,r,dil){const o=new Uint8Array(W*H),t=new Uint8Array(W*H); // 분리형 사각 커널
   for(let yy=0;yy<H;yy++)for(let x=0;x<W;x++){let a=dil?0:1;for(let k=-r;k<=r;k++){const xx=x+k;const v=xx<0||xx>=W?(dil?0:1):m[yy*W+xx];if(dil?v:!v){a=dil?1:0;break}}t[yy*W+x]=a}
   for(let yy=0;yy<H;yy++)for(let x=0;x<W;x++){let a=dil?0:1;for(let k=-r;k<=r;k++){const y2=yy+k;const v=y2<0||y2>=H?(dil?0:1):t[y2*W+x];if(dil?v:!v){a=dil?1:0;break}}o[yy*W+x]=a}
@@ -22,13 +28,23 @@ function comps(m,W,H,minA){const lab=new Int32Array(W*H),out=[],st=[];let n=0;
   for(let i=0;i<W*H;i++){if(!m[i]||lab[i])continue;n++;let x0=1e9,y0=1e9,x1=-1,y1=-1,a=0;st.push(i);lab[i]=n;
     while(st.length){const p=st.pop(),x=p%W,y=(p-x)/W;a++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const q=yy*W+xx;if(m[q]&&!lab[q]){lab[q]=n;st.push(q)}}}
-    if(a>minA)out.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1})}
+    if(a>minA){let span=0;for(let yy=y0;yy<=y1;yy++){let l=-1,r=-1;for(let x=x0;x<=x1;x++)if(lab[yy*W+x]===n){if(l<0)l=x;r=x}if(l>=0)span+=r-l+1}
+      out.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,fill:span/((x1-x0+1)*(y1-y0+1))})}}
   return out}
 // 날짜 띠(가운데 정렬 알약, '2026년 12월 19일 금요일')는 다크모드에서 상대 말풍선 색과 같다 → 가운데에 놓이고 왼쪽 여백이 큰 덩어리는 뺀다(m6, 12/20)
 const isPill=(r,W)=>Math.abs(r.x+r.w/2-W/2)<W*0.04&&r.x>W*0.2&&r.h<W*0.07;
+// 이모티콘·스티커(관점② 12/21): 말풍선 없이 그림만 오는 이모티콘이 흰색·노란색이면 말풍선으로 잡혀 말한 사람이 뒤바뀌었다
+// (내가 보낸 흰 스티커 → '상대', 상대가 보낸 노란 이모티콘 → '나'). 말풍선은 ① 상대는 왼쪽(폭 14% 근처)에서 시작하고
+// 내 것은 오른쪽 끝에 붙으며 ② 둥근 네모라 줄마다 꽉 찬다(채움 0.88 넘음). 자리가 반대편이면 그쪽 사람의 이모티콘,
+// 모양이 둥근 네모가 아니면 이모티콘으로 보고 글자를 읽지 않는다(점수에서는 '(이모티콘)' = 낱말 없는 짧은 반응).
+function classify(r,W){const left=r.x<W*0.3,right=r.x+r.w>W*0.85;
+  if(r.who==='them'&&!left&&right)return {...r,who:'me',kind:'emoticon'};
+  if(r.who==='me'&&!right&&left)return {...r,who:'them',kind:'emoticon'};
+  if(r.fill<0.86&&r.h>W*0.15&&r.w>r.h*0.5&&r.w<r.h*2)return {...r,kind:'emoticon'};return r} // 작은 말풍선(꼬리 달린 'ㅇㅋ')은 채움이 낮아도 말풍선
+// 프로필 사진 칸(왼쪽 15%) 안의 노란색은 말이 아니다(노란 프로필 사진이 '나'의 말로 잡히던 것)
 function bubbles(img){const W=img.width,H=img.height,{y,w}=masks(img),minA=(W/750)**2*1500;
-  const all=[...comps(close(y,W,H),W,H,minA).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.08).map(r=>({...r,who:'them'}))];
-  const b=all.filter(r=>!(r.who==='them'&&isPill(r,W)));b.top=all.length?Math.min(...all.map(r=>r.y)):null;
+  const all=[...comps(close(y,W,H),W,H,minA).filter(r=>r.x+r.w>W*0.15).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.08).map(r=>({...r,who:'them'}))];
+  const b=all.filter(r=>!(r.who==='them'&&isPill(r,W))).map(r=>classify(r,W));b.top=all.length?Math.min(...all.map(r=>r.y)):null;
   return b.sort((a,c)=>a.y-c.y||a.x-c.x)}
 // 가림 상자(상대 이름 머리 띠·프로필 원·이름표) — 분석 전에 이미지에서 지운다
 // 머리 띠: 아이폰 캡처는 상태 바+이름 띠가 폭의 20%를 넘는다 → 첫 말풍선(또는 날짜 띠) 바로 위까지 덮되 폭의 30%를 넘지 않게(m6)
@@ -42,6 +58,6 @@ function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/^[.,_·\-'`~"“”]+|[
   if(/^[ㅇo0O○◦]{2,}$/.test(c))return 'ㅇㅇ';if(/^[ㅋㅌ=]{2,}$/.test(c))return 'ㅋ'.repeat(c.length);return t}
 function parseTime(s){const m=s.match(/(오전|오후)?\s*(\d{1,2})[:.;](\d{2})/);if(!m)return null;return (parseInt(m[2])%12+(m[1]==='오후'?12:0))*60+parseInt(m[3])}
 const hide=t=>t.replace(PHONE,'[번호 가림]').replace(EMAIL,'[메일 가림]');
-const api={isDark,bubbles,maskRects,tidy,parseTime,hide,PHONE};
+const api={isDark,isWhiteBg,classify,bubbles,maskRects,tidy,parseTime,hide,PHONE};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumExtract=api;
 })(this);
