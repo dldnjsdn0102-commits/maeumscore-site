@@ -302,6 +302,10 @@ function waitNote(){const n=$('wnote'),t0=Date.now();n.hidden=false;
   const tick=()=>{const sec=Math.round((Date.now()-t0)/1000),ph=wPhase.includes('core')?'글자 읽기 도구 받는 중':wPhase.includes('traineddata')?'한국어 글자 자료 받는 중':wPhase.includes('initializ')?'준비 마무리 중':'받는 중';
     n.textContent='처음 한 번은 글자 읽기 도구(약 6MB)를 받아요.\n'+ph+' · '+sec+'초\n다음부터는 더 빨리 시작해요. 사진은 어디로도 보내지 않아요.'+(sec>=60?'\n연결이 느려요. 와이파이에서 다시 해 보거나, 카톡 대화 파일(.txt)로 올리면 이 도구 없이 바로 읽어요.':'')};
   tick();const iv=setInterval(tick,1000);return()=>{clearInterval(iv);n.hidden=true}}
+// PC(마우스·큰 화면)에서는 '이 폰' 안내를 '이 컴퓨터'로 — 카톡 PC판에서 대화 파일을 올리는 사람에게 맞는 말로. 처음 그려진 안내 글만 바꾸고 대화 글은 건드리지 않음
+(function(){try{if(!matchMedia('(hover:hover) and (pointer:fine)').matches||'ontouchstart' in window)return;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const R=[[/이 폰이/g,'이 컴퓨터가'],[/이 폰/g,'이 컴퓨터'],[/(^|[^가-힣])폰 (안|밖)/g,'$1컴퓨터 $2'],[/(^|[^가-힣])폰에(서만)?/g,'$1컴퓨터에$2']];
+  for(let n;(n=w.nextNode());){if(n.parentElement&&n.parentElement.closest('script,style'))continue;let t=n.nodeValue;if(t.indexOf('폰')<0)continue;for(const [re,to] of R)t=t.replace(re,to);if(t!==n.nodeValue)n.nodeValue=t}}catch(_){}})();
 addEventListener('load',()=>setTimeout(()=>{if(window.Tesseract&&Tesseract.createWorker)getWorkers().catch(()=>{})},1200));
 const BAND=s=>s>=75?['대화를 이어 가려는 신호가 많아요','#ff8fb1']:s>=55?['관심은 보이지만 아직 조심스러워요','#ffc27a']:s>=35?['반응이 짧고 미지근한 편이에요','#9fb4ff']:['지금은 대화에 힘이 덜 실려 있어요','#8fa0c8'];
 const EXPL={'답장 비율':['상대가 말을 자주 보태요','상대 말수가 적은 편이에요'],'답장 길이':['답장이 길고 성의 있어요','답장이 짧은 편이에요'],'나에게 질문':['나에 대해 되묻고 있어요','되묻는 말이 거의 없어요'],'웃음':['ㅋㅋ·ㅎㅎ로 분위기를 살려요','웃음 표현이 적어요'],'적극 표현':['만나자·같이·궁금 같은 말이 보여요','적극적인 말이 적어요'],'단답·미루기':['단답·미루는 말이 거의 없어요','“나중에·글쎄” 같은 단답이 보여요'],'답장 속도':['답장이 빨리 와요','답장 사이 간격이 길어요'],'먼저 말 걸기':['상대가 먼저 말을 걸었어요','내가 먼저 말을 걸었어요'],'답장 없음':['','상대 말풍선이 보이지 않아요']};
