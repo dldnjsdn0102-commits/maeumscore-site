@@ -79,6 +79,20 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 .typing{display:inline-flex;gap:4px}.typing i{width:7px;height:7px;border-radius:50%;background:#b9a8e6;animation:tp 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes tp{0%,100%{opacity:.3}50%{opacity:1}}
 [hidden]{display:none!important}
+.rpcard .btn{width:100%;margin-top:10px}.rpcard ul.rpw{margin:8px 0 0;padding-left:20px;font-size:16px;color:var(--sub)}.rpcard ul.rpw li{margin:0 0 4px}
+.rpt{background:#fffdf9;color:#2b1d4a;border-radius:16px;padding:6px 16px 16px;margin-top:14px;font-size:16px;line-height:1.65;word-break:keep-all}
+.rpt .rp{padding:16px 0;border-bottom:1px solid #eadff5}.rpt .rp:last-child{border-bottom:0}
+.rpt h3{font-size:20px;margin:0 0 8px;color:#3a2470}.rpt p{margin:0 0 8px}.rpt .rn{font-size:15px;color:#6a5a8a}
+.rpt .rk{font-size:15px;font-weight:700;color:#8a5a00;margin:4px 0}.rpt .rk b{background:#ffe2a8;border-radius:6px;padding:0 6px}
+.rpt .rbig{font-size:64px;font-weight:800;line-height:1.1;color:#d23a73}.rpt .rbig small{font-size:20px;color:#6a5a8a;margin-left:4px}
+.rpt .rone{font-size:19px;font-weight:700}.rpt .rsum{font-size:17px}.rpt .rmeta{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0;margin:6px 0 10px;list-style:none;font-size:15px;color:#4a3a6a}
+.rpt .rs{padding:12px 0;border-top:1px dashed #e6dcf2}.rpt .rsh{display:flex;align-items:center;gap:8px}.rpt .rsh b{font-size:17px}.rpt .rsh i{font-style:normal;font-size:13px;font-weight:800;border-radius:999px;padding:1px 8px;background:#ffd6e4;color:#8a1f4a}.rpt .rsh i.g{background:#ece6f6;color:#4a3a6a}.rpt .rsh em{margin-left:auto;font-style:normal;font-weight:800;font-size:17px}
+.rpt .rt{position:relative;display:block;height:10px;border-radius:999px;background:#eee7f7;margin:6px 0 8px}.rpt .rt b{position:absolute;top:0;bottom:0;border-radius:999px}.rpt .rt b.p{background:linear-gradient(90deg,#ff8fb1,#ffc27a)}.rpt .rt b.n{background:#9fa8d8}.rpt .rt:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#b9a9d6}
+.rpt .rf{font-weight:700}.rpt .rq{margin:4px 0 8px}.rpt .rq p{background:#f3eefb;border-radius:12px;padding:6px 10px;margin:0 0 6px}.rpt .rq span{font-size:13px;font-weight:800;color:#6a5a8a;margin-right:8px}
+.rpt .rl{padding-left:22px;margin:0}.rpt .rl li{margin:0 0 10px}.rpt .ro{font-weight:700}.rpt .rr{color:#8a1f4a;font-weight:700}.rpt .rref li{font-size:14px;color:#4a3a6a}.rpt .rd{font-weight:700}
+.rpt .rsvg{background:#2b1d4a;border-radius:12px;padding:8px}.rpt .rsvg svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}.rpt .tgl{stroke:rgba(255,255,255,.14);stroke-width:1}.rpt .tln{fill:none;stroke:#ff8fb1;stroke-width:3}.rpt .tpt{fill:#fff;stroke:#ff8fb1;stroke-width:2.5}.rpt .ttx{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle}.rpt .tax{fill:#cfc4ea;font-size:14px;text-anchor:middle}
+#rpprint{display:none}
+@media print{@page{margin:14mm}html,body{background:#fff!important;min-height:0}body>*{display:none!important}#rpprint{display:block!important}#rpprint .rpt{margin:0;padding:0;border-radius:0;font-size:12pt}#rpprint .rpt{-webkit-print-color-adjust:exact;print-color-adjust:exact}#rpprint .rs,#rpprint .rl li,#rpprint .rsvg{break-inside:avoid}#rpprint h3{break-after:avoid}}
 @media(prefers-reduced-motion:no-preference){.ring{transition:background .6s}}
 @media(min-width:900px){main{max-width:640px;padding-top:44px}h1{font-size:42px}}
 .lk{filter:blur(6px);pointer-events:none;user-select:none}
@@ -183,8 +197,8 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
       <p class="note" id="tNote" style="margin:8px 0 0"></p>
     </div>
     <div class="card pay" id="paybox" hidden>
-      <h2>신호 3개·답장 3개 전체 보기</h2>
-      <p class="note">지수는 그대로 무료예요. 전체 신호와 답장 예시는 결제 후 바로 열려요.</p>
+      <h2>신호 3개·답장 3개·관계 리포트 전체 보기</h2>
+      <p class="note">지수는 그대로 무료예요. 전체 신호·답장 예시·관계 리포트는 결제 후 바로 열려요.</p>
       <div class="plans"><label><input type="radio" name="plan" value="once" checked> 이번 대화 1회 · 4,900원</label><label><input type="radio" name="plan" value="month"> 한 달 무제한 · 9,900원(매달 자동 결제)</label></div>
       <label class="note" for="phone">결제 안내를 받을 휴대폰 번호</label>
       <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01012345678">
@@ -193,6 +207,15 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
       <p class="note" id="paymsg" role="status">결제는 페이앱 창에서 진행돼요. 대화 내용은 결제에 쓰이지 않아요.</p>
     </div>
     <div class="card pay" id="subbox" hidden><p class="note" style="margin:0">한 달 무제한 이용 중이에요.</p><button class="btn ghost" id="unsub" type="button" style="width:100%;margin-top:10px">다음 달 자동 결제 해지</button><p class="note" id="submsg" role="status"></p></div>
+    <div class="card rpcard" id="rpbox">
+      <h2>관계 리포트</h2>
+      <p class="note" id="rpD" style="margin:0">이 대화를 한 번에 정리한 리포트예요. 폰 안에서 만들고 PDF로 저장할 수 있어요.</p>
+      <ul class="rpw"><li>8가지 신호 점수와 내 대화 속 실제 예시(나·상대로 표시)</li><li>주의해서 볼 신호 · 다음 2주 행동 제안</li><li>상황별 답장 예시 10개 · 계산 방법과 연구 출처</li></ul>
+      <button class="btn" id="rpgo" type="button">관계 리포트 보기</button>
+      <button class="btn ghost" id="rpsave" type="button" hidden>PDF로 저장</button>
+      <p class="note" id="rpmsg" role="status" style="margin:8px 0 0"></p>
+      <div id="rpdoc"></div>
+    </div>
     <div class="card"><h2>눈여겨볼 신호 3개</h2><ul class="sig" id="sig"></ul></div>
     <div class="card">
       <h2>다음에 보낼 답장 예시</h2>
@@ -216,9 +239,10 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 <p>상호 DELO(델로) · 대표 이원우 · 사업자등록번호 814-17-02064<br>통신판매업 신고 제2026-성남분당A-0348호<br>주소 경기도 성남시 분당구 매화로 51, 302-317<br>전화 070-8065-7025 · 이메일 <a href="mailto:deloshopdelo@gmail.com">deloshopdelo@gmail.com</a><br>호스팅 GitHub Pages(GitHub, Inc.) · 결제대행 페이앱</p>
 <p>관심 지수는 대화 모양을 센 재미·참고용 지수이며 상대의 마음을 단정하지 않습니다. 만 14세 이상 이용.</p>
 </footer>
+<div id="rpprint"></div>
 <script>window.MS_PAY={worker:'https://maeumscore-pay.deloshopdelo.workers.dev'}</script>
 <script src="vendor/tesseract.min.js"></script>
-<script src="score.js"></script><script src="extract.js"></script><script src="pipeline.js"></script><script src="replies.js"></script><script src="kakao.js"></script><script src="trend.js"></script>
+<script src="score.js"></script><script src="extract.js"></script><script src="pipeline.js"></script><script src="replies.js"></script><script src="kakao.js"></script><script src="trend.js"></script><script src="report.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -234,7 +258,7 @@ async function unsub(){const s=sub();if(!s)return;$('submsg').textContent='해�
  if(!j.ok)throw 0;$('submsg').textContent='해지했어요. 이번 달은 끝까지 열려 있어요.';$('unsub').hidden=true}catch(_){$('submsg').textContent='해지하지 못했어요. 잠시 뒤 다시 눌러 주세요.'}}
 function applyLock(){const on=!!PAY.worker&&!access();$('paybox').hidden=!on;$('subbox').hidden=!(PAY.worker&&sub());
  [...$('sig').children].forEach((li,k)=>li.classList.toggle('lk',on&&k>0));[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
- const tl=on&&trendOn;$('tLock').classList.toggle('lk',tl);$('tLock').setAttribute('aria-hidden',tl?'true':'false');$('tGo').hidden=!tl}
+ const tl=on&&trendOn;$('tLock').classList.toggle('lk',tl);$('tLock').setAttribute('aria-hidden',tl?'true':'false');$('tGo').hidden=!tl;rpState(on)}
 async function payStart(){const plan=document.querySelector('input[name=plan]:checked').value,phone=$('phone').value.replace(/\D/g,'');
  if(!$('agree').checked){$('paymsg').textContent='환불 규정·이용약관 동의에 체크해 주세요.';$('agree').focus();return}
  if(!/^01\d{8,9}$/.test(phone)){$('paymsg').textContent='휴대폰 번호를 확인해 주세요(숫자만).';$('phone').focus();return}
@@ -246,6 +270,17 @@ async function poll(o,plan,n){if(n>200){$('paymsg').textContent='결제 확인�
  try{const j=await (await fetch(PAY.worker+'/pay/status?o='+encodeURIComponent(o))).json();
   if(j.paid){paidNow=true;if(plan==='month'){try{localStorage.setItem('ms_pay',JSON.stringify({plan,until:Date.now()+31*864e5,o,token:j.token}))}catch(_){}}applyLock();$('paymsg').textContent='결제됐어요. 전체가 열렸어요.';return}}catch(_){}
  setTimeout(()=>poll(o,plan,n+1),PAY.pollMs||3000)}
+// 510④ 관계 리포트: 결제 후 열림. 폰 안에서 만들고 PDF는 브라우저 인쇄(서버 전송 없음).
+let SRC='대화 캡처';
+function rpState(on){const g=$('rpgo');if(!g)return;$('rpbox').classList.toggle('locked',on);
+  if(on){g.textContent='결제하면 리포트가 열려요 ↓';$('rpsave').hidden=true;$('rpdoc').innerHTML='';$('rpmsg').textContent=''}
+  else if(!$('rpdoc').innerHTML){g.textContent='관계 리포트 보기';$('rpsave').hidden=true}}
+function rpOpen(){if(!last)return;if(PAY.worker&&!access()){$('paybox').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const tr=trendOn?{svg:$('tChart').innerHTML,dir:$('tDir').textContent}:null;
+  const d=new Date(),date=d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
+  $('rpdoc').innerHTML=MaeumReport.build({r:last.r,msgs:last.msgs,trend:tr,replies:last.rp,source:SRC,date,sample:SRC.startsWith('예시')});
+  $('rpgo').textContent='리포트 다시 만들기';$('rpsave').hidden=false;$('rpmsg').textContent='PDF로 저장을 누르고 인쇄 화면에서 ‘PDF로 저장’을 고르세요.'}
+function rpSave(){if(!$('rpdoc').innerHTML)rpOpen();$('rpprint').innerHTML=$('rpdoc').innerHTML;setTimeout(()=>{try{window.print()}catch(_){}},50)}
 function show(id){for(const s of ['start','work','pick','fail','result'])$(s).hidden=s!==id;scrollTo(0,0)}
 function step(n){$('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<n?'ok':i===n?'on':''}">${s}</li>`).join('')}
 // o1: 글자 읽기 엔진 2개(말·시각, 둘 다 한국어 — 영어 파일 3MB 뺌)를 화면이 뜬 뒤 미리 받아 둔다(사진 고르는 동안). 한 엔진을 같이 쓰면 점수가 흔들려(91→87) 따로 둠. 사진은 여전히 폰 밖으로 안 나감.
@@ -264,10 +299,11 @@ function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(tr
   $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${k}</b><br><span class="note">${EXPL[k]?EXPL[k][v>0?0:1]:''}</span></li>`).join('');
   const rp=window.MaeumReplies?MaeumReplies.suggest(msgs,r):REPLIES[s>=70?'hi':s>=40?'mid':'lo'];
   $('reply').innerHTML=rp.map(t=>`<button type="button">${t}</button>`).join('');
+  $('rpdoc').innerHTML='';$('rpprint').innerHTML='';
   paidNow=false;applyLock();
   $('masked').src=masked.toDataURL('image/jpeg',.8);
   const ol=$('readList');ol.textContent='';for(const m of msgs){const li=document.createElement('li');li.textContent=(m.who==='me'?'나: ':'상대: ')+m.text;ol.appendChild(li)}
-  last={s,one,col,parts};$('cardImg').hidden=true;$('cardAct').hidden=true;show('result');
+  last={s,one,col,parts,r,msgs,rp};$('cardImg').hidden=true;$('cardAct').hidden=true;show('result');
   countUp(s);guide(lines(s,parts))}
 // 509②: 분석을 시작한 때부터 이 화면이 보낸 요청을 모아, 대화 글이 들어 있는 요청이 있는지 직접 확인해 보여 준다.
 // 509③: 카톡 대화 파일일 때만 주별 관심 변화. 무료는 최근 주 지수, 그래프·흐름·표는 결제 후(applyLock).
@@ -319,7 +355,7 @@ async function go(file){
   try{const bmp=await createImageBitmap(file);step(1);const [w,tw]=await getWorkers();step(2);
     const out=await MaeumPipeline.analyze(w,tw,bmp);step(3);
     if(out.msgs.length<2){show('fail');return}
-    render(out.result,out.msgs,out.masked)}
+    SRC='대화 캡처';render(out.result,out.msgs,out.masked)}
   catch(e){$('failT').textContent='읽는 중 문제가 생겼어요';$('failD').textContent='사진을 다시 골라 주세요. 계속되면 다른 브라우저로 열어 주세요.';show('fail')}
   finally{$('file').value=''}}
 function card(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
@@ -357,7 +393,7 @@ async function goText(file){
     if(P.speakers.length<2||P.msgs.length<2){kfail('대화를 읽지 못했어요','카카오톡 \'대화 내용 내보내기\'로 저장한 .txt 파일인지 확인해 주세요. 압축 파일이면 풀어서 안의 .txt를 골라 주세요.');return}
     beacon('kakao_file');
     const done=(me,them)=>{const msgs=MaeumKakao.pick(P,me,them,60);if(msgs.filter(m=>m.who==='them').length<1||msgs.length<2){kfail('상대 메시지가 부족해요','두 사람이 주고받은 대화가 있는 파일로 다시 시도해 주세요.');return}
-      const r=MaeumScore.interest(msgs);let t=null;try{t=MaeumTrend.analyze(P,me,them)}catch(_){}render(r,msgs,textCanvas(msgs.length),t)};
+      const r=MaeumScore.interest(msgs);let t=null;try{t=MaeumTrend.analyze(P,me,them)}catch(_){}SRC='카톡 대화 파일';render(r,msgs,textCanvas(msgs.length),t)};
     $('pickT').textContent="대화에서 '나'는 누구예요?";show('pick');
     whoButtons(P.speakers,me=>{const rest=P.speakers.filter(x=>x.name!==me);
       if(rest.length===1){done(me,rest[0].name);return}
@@ -368,20 +404,20 @@ $('kfile').addEventListener('change',e=>goText(e.target.files[0]));
 // 12/20 사장: 예시 대화로 먼저 보기(업로드 없이 결과 화면 체험). 결제 잠금은 그대로.
 const DEMO=[{who:'me',text:'오늘 발표 잘 끝났어?',min:1260},{who:'them',text:'응 덕분에 잘 끝났어 ㅋㅋ 너는 오늘 어땠어?',min:1262},{who:'me',text:'나는 그냥 평범했지 ㅎㅎ',min:1263},{who:'them',text:'평범한 게 최고지 ㅋㅋㅋ 근데 지난번에 말한 그 전시 아직 해?',min:1264},{who:'me',text:'이번 달까지 한대',min:1266},{who:'them',text:'오 그럼 주말에 같이 갈래? 궁금했어',min:1267}];
 function demoCanvas(){const c=textCanvas(DEMO.length);const x=c.getContext('2d');x.fillStyle='#2b1d4a';x.fillRect(0,0,900,360);x.fillStyle='#fff';x.textAlign='center';x.font='700 44px sans-serif';x.fillText('예시 대화 (실제 사람 아님)',450,160);x.fillStyle='#d9cff3';x.font='500 32px sans-serif';x.fillText('내 대화를 올리면 이렇게 분석돼요',450,220);return c}
-$('demo').onclick=()=>{netMark();beacon('demo');render(MaeumScore.interest(DEMO),DEMO,demoCanvas())};
+$('demo').onclick=()=>{netMark();beacon('demo');SRC='예시 대화(가상)';render(MaeumScore.interest(DEMO),DEMO,demoCanvas())};
 // 509①: 예시 3개(따뜻·미지근·짧은 답장) — 모두 가상 대화. 집계는 같은 ev 'demo'.
 const DEMO_MID=[{who:'me',text:'이번 주말에 뭐 해?',min:1200},{who:'them',text:'아직 모르겠어 ㅎㅎ',min:1230},{who:'me',text:'요즘 볼 만한 영화 있던데',min:1232},{who:'them',text:'아 그래? 무슨 영화?',min:1290},{who:'me',text:'그 우주 나오는 거',min:1291},{who:'them',text:'재밌겠다 나중에 봐야지',min:1350}];
 const DEMO_LO=[{who:'me',text:'오늘 날씨 진짜 좋더라! 산책했어?',min:1140},{who:'them',text:'ㅇㅇ',min:1260},{who:'me',text:'나도 공원 다녀왔는데 사람 많았어 ㅋㅋ',min:1262},{who:'them',text:'바빠서 나중에',min:1400},{who:'me',text:'응응 편할 때 연락해~',min:1401},{who:'them',text:'수고',min:1500}];
-$('demoMid').onclick=()=>{netMark();beacon('demo');render(MaeumScore.interest(DEMO_MID),DEMO_MID,demoCanvas())};
-$('demoLo').onclick=()=>{netMark();beacon('demo');render(MaeumScore.interest(DEMO_LO),DEMO_LO,demoCanvas())};
+$('demoMid').onclick=()=>{netMark();beacon('demo');SRC='예시 대화(가상)';render(MaeumScore.interest(DEMO_MID),DEMO_MID,demoCanvas())};
+$('demoLo').onclick=()=>{netMark();beacon('demo');SRC='예시 대화(가상)';render(MaeumScore.interest(DEMO_LO),DEMO_LO,demoCanvas())};
 
 
 $('again1').onclick=$('again2').onclick=()=>show('start');
 $('share').onclick=card;$('save').onclick=saveCard;$('send').onclick=sendCard;$('gNext').onclick=nextLine;$('gSkip').onclick=skipAll;
 $('link').onclick=async()=>{const u='https://maeumscore.com/?ref=share-copy';try{await navigator.clipboard.writeText(u);$('link').textContent='복사했어요'}catch(_){$('link').textContent=u}};
-$('paygo').onclick=payStart;$('unsub').onclick=unsub;
+$('paygo').onclick=payStart;$('rpgo').onclick=rpOpen;$('rpsave').onclick=rpSave;$('unsub').onclick=unsub;
 $('reply').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(b.textContent);$('copied').textContent='복사했어요: '+b.textContent}catch(_){$('copied').textContent='길게 눌러 복사해 주세요'}});
-window.__maeum={go,render,ref:REF,card,skipAll};
+window.__maeum={go,render,ref:REF,card,skipAll,rpOpen};
 }
 </script>
 </body>
