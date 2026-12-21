@@ -4,11 +4,18 @@
 const PHONE=/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, EMAIL=/[\w.+-]+@[\w-]+\.[\w.]+/g;
 const RE_MOBILE=/^(\d{4})[년.]\s*(\d{1,2})[월.]\s*(\d{1,2})[일.]?\s*(?:[가-힣]+요일\s*)?(오전|오후)?\s*(\d{1,2}):(\d{2})(?:\s*(AM|PM))?,\s*(.+?)\s:\s?(.*)$/;
 const RE_PC=/^\[(.+?)\]\s*\[(오전|오후)\s*(\d{1,2}):(\d{2})\]\s?(.*)$/;
+// 12/21 관점③: 영어 설정 내보내기 — 안드로이드 'June 28, 2020, 1:01 AM, 이름 : 메시지'(공개 파서 kakaotalk-msg-preprocessor 형식 '%B %d, %Y, %I:%M %p'),
+// PC '[이름] [1:01 AM] 메시지' + '--------------- Sunday, June 28, 2020 ---------------'
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const RE_EN=/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),\s*(\d{4}),?\s*(?:at\s+)?(\d{1,2}):(\d{2})\s*([AaPp][Mm])\s*,\s*(.+?)\s:\s?(.*)$/;
+const RE_PCEN=/^\[(.+?)\]\s*\[(\d{1,2}):(\d{2})\s*([AaPp][Mm])\]\s?(.*)$/;
+const RE_PCDATEEN=/^-{3,}\s*(?:[A-Za-z]+,\s*)?([A-Za-z]{3,9})\.?\s+(\d{1,2}),\s*(\d{4})/;
+const mon=w=>MON[String(w).slice(0,3).toLowerCase()]||0;
 const RE_PCDATE=/^-{3,}\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/;
 const RE_CSV=/^(\d{4})-(\d{2})-(\d{2})\s(\d{2}):(\d{2})(?::\d{2})?,/;
-const SKIP=/(님이 들어왔습니다|님이 나갔습니다|님을 초대했습니다|채팅방 관리자가|저장한 날짜|님과 카카오톡 대화|대화 내용 내보내기)/;
-const PLACE={'사진':'(사진)','동영상':'(동영상)','이모티콘':'(이모티콘)','삭제된 메시지입니다.':'(삭제된 메시지)','음성메시지':'(음성메시지)'};
-function to24(ap,h,m,en){h=parseInt(h,10)%12;if(ap==='오후'||en==='PM')h+=12;return h*60+parseInt(m,10)}
+const SKIP=/(님이 들어왔습니다|님이 나갔습니다|님을 초대했습니다|채팅방 관리자가|저장한 날짜|님과 카카오톡 대화|대화 내용 내보내기|joined this chatroom|left this chatroom|invited .+ to the chatroom|Date Saved\s*:|Talk_.*\.txt)/;
+const PLACE={'사진':'(사진)','동영상':'(동영상)','이모티콘':'(이모티콘)','삭제된 메시지입니다.':'(삭제된 메시지)','음성메시지':'(음성메시지)','Photo':'(사진)','Photos':'(사진)','Video':'(동영상)','Emoticon':'(이모티콘)','Voice Note':'(음성메시지)','This message has been deleted.':'(삭제된 메시지)','Deleted message':'(삭제된 메시지)'};
+function to24(ap,h,m,en){h=parseInt(h,10)%12;if(ap==='오후'||String(en||'').toUpperCase()==='PM')h+=12;return h*60+parseInt(m,10)}
 function csvSplit(line){const out=[];let cur='',q=false;for(let i=0;i<line.length;i++){const c=line[i];
   if(q){if(c==='"'){if(line[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
   else if(c==='"')q=true;else if(c===','){out.push(cur);cur=''}else cur+=c}out.push(cur);return {fields:out,open:q}}
@@ -23,6 +30,11 @@ function parse(text){
         last={name:f[1].trim(),text:f.slice(2).join(','),min:parseInt(m[4],10)*60+parseInt(m[5],10),day:m[1]+m[2]+m[3]};msgs.push(last)}continue}
     if((m=line.match(RE_MOBILE))){if(SKIP.test(m[9]||''))continue;
       last={name:m[8].trim(),text:m[9],min:to24(m[4],m[5],m[6],m[7]),day:m[1]+String(m[2]).padStart(2,'0')+String(m[3]).padStart(2,'0')};msgs.push(last);continue}
+    if((m=line.match(RE_EN))&&mon(m[1])){if(SKIP.test(m[8]||''))continue;
+      last={name:m[7].trim(),text:m[8],min:to24('',m[4],m[5],m[6]),day:m[3]+String(mon(m[1])).padStart(2,'0')+String(m[2]).padStart(2,'0')};msgs.push(last);continue}
+    if((m=line.match(RE_PCDATEEN))&&mon(m[1])){day=m[3]+String(mon(m[1])).padStart(2,'0')+m[2].padStart(2,'0');last=null;continue}
+    if((m=line.match(RE_PCEN))){last={name:m[1].trim(),text:m[5],min:to24('',m[2],m[3],m[4]),day};msgs.push(last);continue}
+    if(/^(?:[A-Za-z]+,\s*)?[A-Za-z]{3,9}\.?\s+\d{1,2},\s*\d{4}$/.test(line)){last=null;continue}
     if((m=line.match(RE_PCDATE))){day=m[1]+m[2].padStart(2,'0')+m[3].padStart(2,'0');last=null;continue}
     if((m=line.match(RE_PC))){last={name:m[1].trim(),text:m[5],min:to24(m[2],m[3],m[4]),day};msgs.push(last);continue}
     if(/^\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*[가-힣]*요일$/.test(line)||/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\./.test(line)&&!line.includes(':')){last=null;continue}
