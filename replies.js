@@ -15,6 +15,15 @@ const P={
   '오 좋다! 언제 시간 돼?':['나 토요일 오후 괜찮아! 너는?','이번 주 금요일 저녁 어때?'],
   '너는 어땠어? 궁금하다':['나는 꽤 괜찮았어 ㅎㅎ 다음엔 같이 가자','나도 좋았어! 같이 갔으면 더 재밌었겠다'],
   _:['나는 괜찮았어 ㅎㅎ 너는 요즘 어때?','응 나는 좋았어! 너는?']},
+ // 관점④(12/21): 표에 없는 질문은 모두 '_'(지난 일 답)로 가서 '좋아 몇 시?'에 '나는 괜찮았어 ㅎㅎ 너는 요즘 어때?'가 나왔다 →
+ // 질문 모양으로 나눠 맞는 답을 고르고, 어느 모양에도 안 맞으면 답 예시를 넣지 않는다(엉뚱한 답보다 빈칸이 낫다).
+ qa:[[/몇 ?시|언제|시간 (돼|괜찮|있)/,['나는 토요일 오후 괜찮아! 너는 언제가 편해?','저녁 7시쯤 어때? 너 편한 시간에 맞출게']],
+  [/어디/,['나는 아무 데나 좋아 ㅎㅎ 가고 싶은 데 있어?','너 편한 데로 하자! 어디가 좋아?']],
+  [/뭐 ?먹|메뉴/,['나 아무거나 좋아! 너 먹고 싶은 거 있어?','오늘은 따뜻한 거 먹고 싶다 ㅎㅎ 너는?']],
+  [/뭐 ?해|뭐 ?하/,['나 지금 쉬는 중 ㅎㅎ 너는 뭐 해?','방금 할 일 끝냈어! 너는 뭐 하고 있어?']],
+  [/(할|갈|볼|먹을)래|(돼|괜찮아)[?？]/,['좋아! 몇 시가 편해?','응 좋아 ㅎㅎ 언제로 할까?']],
+  [/어땠|했어|봤어|먹었어|갔어/,['나는 괜찮았어 ㅎㅎ 너는 요즘 어때?','응 나는 좋았어! 너는?']],
+  [/어때/,['좋다 ㅎㅎ 거기 가 보자!','괜찮은데? 언제 갈까?']]],
  topic:{ // 주제 이어 가기
   카페:['그 카페 분위기 좋아 보이더라, 추천 메뉴 있어?'],영화:['요즘 볼 만한 영화 있으면 추천해 줘!'],맛집:['맛집 얘기 나오니까 배고프다 ㅋㅋ 최애 메뉴 뭐야?'],
   사진:['사진 잘 찍는다 ㅎㅎ 거기 어디야?'],주말:['이번 주말엔 뭐 할 거야?'],날씨:['요즘 진짜 춥다 ㅠ 따뜻하게 입고 다녀!'],
@@ -28,7 +37,7 @@ function h(s){let x=2166136261;for(const c of s)x=Math.imul(x^c.codePointAt(0),1
 function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&[...t].length<=40)out.push(t)};
  const last=msgs[msgs.length-1];
- if(last&&last.who==='them'&&/[?？]|어때|어땠|뭐해|했어|봤어|먹었어/.test(last.text)){const a=P.answer[last.text.trim()]||P.answer._;add(pick(a))}
+ if(last&&last.who==='them'&&/[?？]|어때|어땠|뭐해|했어|봤어|먹었어/.test(last.text)){const q=last.text.trim(),hit=P.answer[q]||(P.qa.find(([re])=>re.test(q))||[])[1];if(hit)add(pick(hit))}
  const tp=[];for(const m of [...them].reverse())for(const [w,t] of TOPIC)if(m.text.includes(w)&&!tp.includes(t))tp.push(t);
  if(tp.length)add(pick(P.topic[tp[0]]));
  if(s>=70)add(pick(P.plan,1));
