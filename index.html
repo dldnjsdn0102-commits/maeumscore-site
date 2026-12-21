@@ -258,16 +258,18 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 {
 const $=id=>document.getElementById(id);
 const STEPS=['글자 읽기 준비','말풍선 찾기·이름·프로필 가리기','글자 읽기 (보통 10초)','관심 지수 계산'];
-const REF=(new URLSearchParams(location.search).get('ref')||'direct').slice(0,30);
+const REF=(()=>{const r=(new URLSearchParams(location.search).get('ref')||'direct').slice(0,30);/* ⑥: 자동 시험(웹드라이버)·내 컴퓨터 시험은 실제 방문과 섞이지 않게 'qa'로 */let q=false;try{q=navigator.webdriver===true||/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname)||location.protocol==='file:'}catch(_){}return q&&r==='direct'?'qa':r})();
 let workers=null,last=null,wReady=false,wPhase='';
 const PAY=Object.assign({worker:''},window.MS_PAY||{});let paidNow=false,trendOn=false;/* r1-ref */
 function beacon(ev){if(!PAY.worker)return;try{fetch(PAY.worker+'/v',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({ref:REF,ev}),keepalive:true}).catch(()=>{})}catch(_){}}
 try{if(!sessionStorage.getItem('ms_v')){sessionStorage.setItem('ms_v','1');beacon('visit')}}catch(_){beacon('visit')}
+/* ⑥: 결과→결제 사이 빈칸 — 결제 상자가 화면에 실제로 보였을 때 한 번(세션당) 'payopen'(결제 상자 봄). 숫자만, 대화 내용 없음 */
+let payOpenSent=false,poW=false;function payOpenWatch(){if(payOpenSent||poW||!('IntersectionObserver' in window))return;const el=$('paybox');if(!el)return;poW=true;const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!el.hidden&&!payOpenSent){payOpenSent=true;io.disconnect();try{if(sessionStorage.getItem('ms_po'))return;sessionStorage.setItem('ms_po','1')}catch(_){}beacon('payopen')}},{threshold:.5});io.observe(el)}
 function access(){if(paidNow)return true;try{const s=JSON.parse(localStorage.getItem('ms_pay')||'null');return !!(s&&s.plan==='month'&&s.until>Date.now())}catch(_){return false}}
 function sub(){try{const s=JSON.parse(localStorage.getItem('ms_pay')||'null');return s&&s.plan==='month'&&s.until>Date.now()?s:null}catch(_){return null}}
 async function unsub(){const s=sub();if(!s)return;$('submsg').textContent='해지하는 중…';try{const j=await (await fetch(PAY.worker+'/pay/cancel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({o:s.o,token:s.token})})).json();
  if(!j.ok)throw 0;$('submsg').textContent='해지했어요. 이번 달은 끝까지 열려 있어요.';$('unsub').hidden=true}catch(_){$('submsg').textContent='해지하지 못했어요. 잠시 뒤 다시 눌러 주세요.'}}
-function applyLock(){const on=!!PAY.worker&&!access();$('paybox').hidden=!on;$('subbox').hidden=!(PAY.worker&&sub());
+function applyLock(){const on=!!PAY.worker&&!access();$('paybox').hidden=!on;if(on)payOpenWatch();$('subbox').hidden=!(PAY.worker&&sub());
  [...$('sig').children].forEach((li,k)=>li.classList.toggle('lk',on&&k>0));[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
  const tl=on&&trendOn;$('tLock').classList.toggle('lk',tl);$('tLock').setAttribute('aria-hidden',tl?'true':'false');$('tGo').hidden=!tl;rpState(on)}
 async function payStart(){const plan=document.querySelector('input[name=plan]:checked').value,phone=$('phone').value.replace(/\D/g,'');
@@ -344,7 +346,7 @@ function trendShow(t){const box=$('trendbox');trendOn=false;if(!t){box.hidden=tr
   const rows=ws.slice(-6).reverse().map(w=>`<tr><td>${md(w.week)}~</td><td>${w.score}</td><td>${w.lag==null?'-':w.lag<1?'1분 안':w.lag+'분'}</td><td>${w.first}%</td><td>${w.count}</td></tr>`).join('');
   $('tTable').innerHTML=`<thead><tr><th>주</th><th>지수</th><th>답장 간격</th><th>상대가 먼저</th><th>메시지</th></tr></thead><tbody>${rows}</tbody>`}
 let T0=0;function netMark(){T0=performance.now()}
-const EVN={visit:'방문',result:'결과 봄',demo:'예시 보기',kakao_file:'대화 파일 고름'};
+const EVN={visit:'방문',result:'결과 봄',demo:'예시 보기',kakao_file:'대화 파일 고름',payopen:'결제 상자 봄'};
 function netShow(msgs){const N=(window.__net||[]).filter(n=>n.t>=T0),txt=msgs.map(m=>String(m.text||'')).filter(t=>[...t].length>=2);
   const leak=N.filter(n=>{const all=n.body+' '+decodeURIComponent(n.q||'');return txt.some(t=>all.includes(t))}),lb=leak.reduce((a,n)=>a+n.bytes,0);
   $('netbox').hidden=false;$('netbox').classList.toggle('bad',leak.length>0);

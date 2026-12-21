@@ -130,12 +130,13 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 {
 const $=id=>document.getElementById(id);const CFG=window.MS_EN;
 const STEPS=['Getting the text reader ready','Finding bubbles & hiding name/photo','Reading text (about 10 s)','Scoring'];
-const REF=('en_'+((new URLSearchParams(location.search).get('ref'))||'direct')).slice(0,30);
+const REF=(()=>{const r0=(new URLSearchParams(location.search).get('ref'))||'direct';let q=false;try{q=navigator.webdriver===true||/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname)||location.protocol==='file:'}catch(_){}return ('en_'+(q&&r0==='direct'?'qa':r0)).slice(0,30)})();
 let workers=null,last=null,lastCanvas=null,wReady=false,wPhase='';
 function beacon(ev){if(!CFG.worker)return;try{fetch(CFG.worker+'/v',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({ref:REF,ev}),keepalive:true}).catch(()=>{})}catch(_){}}
 try{if(!sessionStorage.getItem('ms_en_v')){sessionStorage.setItem('ms_en_v','1');beacon('visit')}}catch(_){beacon('visit')}
+let payOpenSent=false,poW=false;function payOpenWatch(){if(payOpenSent||poW||!('IntersectionObserver' in window))return;const el=$('paybox');if(!el)return;poW=true;const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!el.hidden&&!payOpenSent){payOpenSent=true;io.disconnect();try{if(sessionStorage.getItem('ms_en_po'))return;sessionStorage.setItem('ms_en_po','1')}catch(_){}beacon('payopen')}},{threshold:.5});io.observe(el)}
 function unlocked(){try{return localStorage.getItem('ms_en_key_ok')==='1'}catch(_){return false}}
-function applyLock(){const on=!unlocked();$('paybox').hidden=!on;
+function applyLock(){const on=!unlocked();$('paybox').hidden=!on;if(on)payOpenWatch();
  [...$('sig').children].forEach((li,k)=>li.classList.toggle('lk',on&&k>0));[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
  const buy=$('buy');if(CFG.buy){buy.href=CFG.buy+(CFG.buy.includes('?')?'&':'?')+'ref='+encodeURIComponent(REF);buy.removeAttribute('aria-disabled');buy.textContent='Unlock for $4.99'}else{buy.removeAttribute('href');buy.setAttribute('aria-disabled','true');buy.textContent='Unlock — coming soon'}}
 async function unlock(){const k=$('key').value.trim();if(!/^[A-Z0-9]{8}(-[A-Z0-9]{8}){3}$/i.test(k)){$('paymsg').textContent='Please paste the full license key from your Gumroad receipt.';$('key').focus();return}
