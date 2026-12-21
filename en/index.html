@@ -29,7 +29,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .card{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid var(--line);border-top-color:rgba(255,255,255,.32);border-radius:20px;padding:18px;margin-top:16px;box-shadow:0 18px 40px rgba(8,3,24,.45),inset 0 1px 0 rgba(255,255,255,.18)}
 .steps{list-style:none;padding:0;margin:0}
 .steps li{padding:8px 0;color:var(--sub)}
-.steps li.on{color:#fff;font-weight:700}.steps li.ok::before{content:"✓ ";color:var(--gold)}
+.steps li.on{color:#fff;font-weight:700}#wnote{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--sub);white-space:pre-line}.steps li.ok::before{content:"✓ ";color:var(--gold)}
 .hero{display:flex;gap:16px;align-items:center}
 .ring{width:140px;height:140px;flex:none;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(255,255,255,.06),0 12px 34px rgba(255,120,170,.45),0 0 60px rgba(255,143,177,.25)}
 .ring>span{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#3d2a66,#211538 70%);box-shadow:inset 0 3px 6px rgba(255,255,255,.18),inset 0 -6px 12px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:40px;font-weight:800;line-height:1}
@@ -88,7 +88,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
       <li>The score is an index of how the chat looks, not a probability. For fun and reference only.</li>
     </ul>
   </section>
-  <section id="work" class="card" hidden aria-live="polite"><h2>Reading on your phone…</h2><ol class="steps" id="steps"></ol></section>
+  <section id="work" class="card" hidden aria-live="polite"><h2>Reading on your phone…</h2><ol class="steps" id="steps"></ol><p class="note" id="wnote" hidden></p></section>
   <section id="fail" class="card err" hidden>
     <h2 id="failT">We couldn't find the chat bubbles</h2>
     <p class="note" id="failD">Please upload a plain screenshot of an iMessage or WhatsApp chat (light or dark mode). Custom chat wallpapers can confuse the reader.</p>
@@ -129,9 +129,9 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 <script>
 {
 const $=id=>document.getElementById(id);const CFG=window.MS_EN;
-const STEPS=['Finding chat bubbles','Hiding name & photo','Reading text (about 10 s, longer on first visit)','Scoring'];
+const STEPS=['Getting the text reader ready','Finding bubbles & hiding name/photo','Reading text (about 10 s)','Scoring'];
 const REF=('en_'+((new URLSearchParams(location.search).get('ref'))||'direct')).slice(0,30);
-let workers=null,last=null,lastCanvas=null;
+let workers=null,last=null,lastCanvas=null,wReady=false,wPhase='';
 function beacon(ev){if(!CFG.worker)return;try{fetch(CFG.worker+'/v',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({ref:REF,ev}),keepalive:true}).catch(()=>{})}catch(_){}}
 try{if(!sessionStorage.getItem('ms_en_v')){sessionStorage.setItem('ms_en_v','1');beacon('visit')}}catch(_){beacon('visit')}
 function unlocked(){try{return localStorage.getItem('ms_en_key_ok')==='1'}catch(_){return false}}
@@ -144,8 +144,12 @@ async function unlock(){const k=$('key').value.trim();if(!/^[A-Z0-9]{8}(-[A-Z0-9
   if(!j.ok)throw 0;try{localStorage.setItem('ms_en_key_ok','1')}catch(_){}applyLock();beacon('paid');$('paymsg').textContent='Unlocked. Enjoy!'}catch(_){$('paymsg').textContent='That key didn\'t work. Check it and try again, or email us.'}}
 function show(id){for(const s of ['start','work','fail','result'])$(s).hidden=s!==id;scrollTo(0,0)}
 function step(n){$('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<n?'ok':i===n?'on':''}">${s}</li>`).join('')}
-function getWorkers(){if(!workers){const o={workerPath:'../vendor/worker.min.js',corePath:'../vendor/core',langPath:'lang',gzip:true};
-  workers=Promise.all([Tesseract.createWorker('eng',1,o),Tesseract.createWorker('eng',1,o)]).catch(e=>{workers=null;throw e})}return workers}
+function getWorkers(){if(!workers){const o={workerPath:'../vendor/worker.min.js',corePath:'../vendor/core',langPath:'lang',gzip:true,logger:m=>{if(!wReady&&m&&m.status)wPhase=m.status}};
+  workers=Promise.all([Tesseract.createWorker('eng',1,o),Tesseract.createWorker('eng',1,o)]).then(w=>{wReady=true;return w}).catch(e=>{workers=null;throw e})}return workers}
+function waitNote(){const n=$('wnote'),t0=Date.now();n.hidden=false;
+  const tick=()=>{const sec=Math.round((Date.now()-t0)/1000),ph=wPhase.includes('core')?'downloading the text reader':wPhase.includes('traineddata')?'downloading language data':wPhase.includes('initializ')?'finishing setup':'downloading';
+    n.textContent='First time only: getting the text reader (about 7 MB).\n'+ph[0].toUpperCase()+ph.slice(1)+' · '+sec+' s\nNext time it starts faster. Your photo is never sent anywhere.'+(sec>=60?'\nYour connection is slow. Try again on Wi-Fi.':'')};
+  tick();const iv=setInterval(tick,1000);return()=>{clearInterval(iv);n.hidden=true}}
 addEventListener('load',()=>setTimeout(()=>{if(window.Tesseract&&Tesseract.createWorker)getWorkers().catch(()=>{})},1200));
 const BAND=s=>s>=75?['Lots of signs they want to keep talking','#ff8fb1']:s>=55?['Interested, but still a bit careful','#ffc27a']:s>=35?['Replies are short and lukewarm','#9fb4ff']:['Not much energy in this chat right now','#8fa0c8'];
 const EXPL={'Reply ratio':['They add to the chat often','They send fewer messages than you'],'Reply length':['Their replies are long and thoughtful','Their replies are on the short side'],'Questions to you':['They ask about you','They rarely ask back'],'Laughter':['haha / lol keeps the mood light','Little laughter in the chat'],'Warm words':['Words like “together”, “when”, “can\'t wait” show up','Few warm or eager words'],'Short / putting off':['Hardly any one-word or “later” replies','One-word or “later / busy” replies show up'],'Reply speed':['They reply quickly','Long gaps between replies'],'Texts first':['They started the conversation','You started the conversation'],'No replies':['','We couldn\'t see their bubbles']};
@@ -158,11 +162,12 @@ function render(r,msgs,masked){beacon('result');const s=r.score,[one,col]=BAND(s
   applyLock();if(masked)$('masked').src=masked.toDataURL('image/jpeg',.8);
   const ol=$('readList');ol.textContent='';for(const m of msgs){const li=document.createElement('li');li.textContent=(m.who==='me'?'You: ':'Them: ')+m.text;ol.appendChild(li)}
   last={s,one,col,parts};$('cardImg').hidden=true;$('cardAct').hidden=true;show('result');$('score').textContent=s}
-async function go(file){if(!file)return;show('work');step(0);
-  try{const bmp=await createImageBitmap(file);step(1);const [w,tw]=await getWorkers();step(2);const out=await MaeumPipelineEN.analyze(w,tw,bmp);step(3);
+async function go(file){if(!file)return;show('work');step(0);let stop=null;
+  try{const bmp=await createImageBitmap(file);if(!wReady)stop=waitNote();const [w,tw]=await getWorkers();if(stop){stop();stop=null}step(2);const out=await MaeumPipelineEN.analyze(w,tw,bmp);step(3);
     if(out.msgs.length<2){show('fail');return}render(out.result,out.msgs,out.masked)}
-  catch(e){$('failT').textContent='Something went wrong while reading';$('failD').textContent='Please choose the photo again. If it keeps happening, try another browser.';show('fail')}
-  finally{$('file').value=''}}
+  catch(e){if(stop){stop();$('failT').textContent="Couldn't download the text reader";$('failD').textContent='Check your internet connection and choose the photo again.'}
+    else{$('failT').textContent='Something went wrong while reading';$('failD').textContent='Please choose the photo again. If it keeps happening, try another browser.'}show('fail')}
+  finally{if(stop)stop();$('file').value=''}}
 function card(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#5b3fa8');g.addColorStop(1,'#170f2b');x.fillStyle=g;x.fillRect(0,0,1080,1920);
   x.textAlign='center';x.fillStyle='#d9cff3';x.font='600 54px sans-serif';x.fillText('Maeum Score · Interest index',540,330);

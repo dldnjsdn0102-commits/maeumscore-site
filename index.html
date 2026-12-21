@@ -48,7 +48,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .card{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid var(--line);border-top-color:rgba(255,255,255,.32);border-radius:20px;padding:18px;margin-top:16px;box-shadow:0 18px 40px rgba(8,3,24,.45),inset 0 1px 0 rgba(255,255,255,.18)}
 .steps{list-style:none;padding:0;margin:0}
 .steps li{padding:8px 0;color:var(--sub)}
-.steps li.on{color:#fff;font-weight:700}.steps li.ok::before{content:"✓ ";color:var(--gold)}
+.steps li.on{color:#fff;font-weight:700}#wnote{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--sub);white-space:pre-line}.steps li.ok::before{content:"✓ ";color:var(--gold)}
 .hero{display:flex;gap:16px;align-items:center}
 .ring{width:140px;height:140px;flex:none;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(255,255,255,.06),0 12px 34px rgba(255,120,170,.45),0 0 60px rgba(255,143,177,.25)}
 .ring>span{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#3d2a66,#211538 70%);box-shadow:inset 0 3px 6px rgba(255,255,255,.18),inset 0 -6px 12px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:40px;font-weight:800;line-height:1}
@@ -163,6 +163,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
   <section id="work" class="card" hidden aria-live="polite">
     <h2>폰 안에서 읽는 중…</h2>
     <ol class="steps" id="steps"></ol>
+    <p class="note" id="wnote" hidden></p>
   </section>
 
   <section id="pick" class="card" hidden>
@@ -256,9 +257,9 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 <script>
 {
 const $=id=>document.getElementById(id);
-const STEPS=['말풍선 찾기','이름·프로필 가리기','글자 읽기 (보통 10초, 처음·느린 망은 더 걸려요)','관심 지수 계산'];
+const STEPS=['글자 읽기 준비','말풍선 찾기·이름·프로필 가리기','글자 읽기 (보통 10초)','관심 지수 계산'];
 const REF=(new URLSearchParams(location.search).get('ref')||'direct').slice(0,30);
-let workers=null,last=null;
+let workers=null,last=null,wReady=false,wPhase='';
 const PAY=Object.assign({worker:''},window.MS_PAY||{});let paidNow=false,trendOn=false;/* r1-ref */
 function beacon(ev){if(!PAY.worker)return;try{fetch(PAY.worker+'/v',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({ref:REF,ev}),keepalive:true}).catch(()=>{})}catch(_){}}
 try{if(!sessionStorage.getItem('ms_v')){sessionStorage.setItem('ms_v','1');beacon('visit')}}catch(_){beacon('visit')}
@@ -294,8 +295,13 @@ function rpSave(){if(!$('rpdoc').innerHTML)rpOpen();$('rpprint').innerHTML=$('rp
 function show(id){for(const s of ['start','work','pick','fail','result'])$(s).hidden=s!==id;scrollTo(0,0)}
 function step(n){$('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<n?'ok':i===n?'on':''}">${s}</li>`).join('')}
 // o1: 글자 읽기 엔진 2개(말·시각, 둘 다 한국어 — 영어 파일 3MB 뺌)를 화면이 뜬 뒤 미리 받아 둔다(사진 고르는 동안). 한 엔진을 같이 쓰면 점수가 흔들려(91→87) 따로 둠. 사진은 여전히 폰 밖으로 안 나감.
-function getWorkers(){if(!workers){const o={workerPath:'vendor/worker.min.js',corePath:'vendor/core',langPath:'lang',gzip:true}; // 언어 파일(사진·대화 아님)만 폰에 보관 → 다시 올 때 바로 시작
-  workers=Promise.all([Tesseract.createWorker('kor',1,o),Tesseract.createWorker('kor',1,o)]).catch(e=>{workers=null;throw e})}return workers}
+function getWorkers(){if(!workers){const o={workerPath:'vendor/worker.min.js',corePath:'vendor/core',langPath:'lang',gzip:true,logger:m=>{if(!wReady&&m&&m.status)wPhase=m.status}}; // 언어 파일(사진·대화 아님)만 폰에 보관 → 다시 올 때 바로 시작
+  workers=Promise.all([Tesseract.createWorker('kor',1,o),Tesseract.createWorker('kor',1,o)]).then(w=>{wReady=true;return w}).catch(e=>{workers=null;throw e})}return workers}
+// 느린 망: 글자 읽기 도구(약 6MB)를 처음 받는 동안 멈춘 것처럼 보이지 않게 — 지난 초·단계 표시, 오래 걸리면 대안 안내
+function waitNote(){const n=$('wnote'),t0=Date.now();n.hidden=false;
+  const tick=()=>{const sec=Math.round((Date.now()-t0)/1000),ph=wPhase.includes('core')?'글자 읽기 도구 받는 중':wPhase.includes('traineddata')?'한국어 글자 자료 받는 중':wPhase.includes('initializ')?'준비 마무리 중':'받는 중';
+    n.textContent='처음 한 번은 글자 읽기 도구(약 6MB)를 받아요.\n'+ph+' · '+sec+'초\n다음부터는 더 빨리 시작해요. 사진은 어디로도 보내지 않아요.'+(sec>=60?'\n연결이 느려요. 와이파이에서 다시 해 보거나, 카톡 대화 파일(.txt)로 올리면 이 도구 없이 바로 읽어요.':'')};
+  tick();const iv=setInterval(tick,1000);return()=>{clearInterval(iv);n.hidden=true}}
 addEventListener('load',()=>setTimeout(()=>{if(window.Tesseract&&Tesseract.createWorker)getWorkers().catch(()=>{})},1200));
 const BAND=s=>s>=75?['대화를 이어 가려는 신호가 많아요','#ff8fb1']:s>=55?['관심은 보이지만 아직 조심스러워요','#ffc27a']:s>=35?['반응이 짧고 미지근한 편이에요','#9fb4ff']:['지금은 대화에 힘이 덜 실려 있어요','#8fa0c8'];
 const EXPL={'답장 비율':['상대가 말을 자주 보태요','상대 말수가 적은 편이에요'],'답장 길이':['답장이 길고 성의 있어요','답장이 짧은 편이에요'],'나에게 질문':['나에 대해 되묻고 있어요','되묻는 말이 거의 없어요'],'웃음':['ㅋㅋ·ㅎㅎ로 분위기를 살려요','웃음 표현이 적어요'],'적극 표현':['만나자·같이·궁금 같은 말이 보여요','적극적인 말이 적어요'],'단답·미루기':['단답·미루는 말이 거의 없어요','“나중에·글쎄” 같은 단답이 보여요'],'답장 속도':['답장이 빨리 와요','답장 사이 간격이 길어요'],'먼저 말 걸기':['상대가 먼저 말을 걸었어요','내가 먼저 말을 걸었어요'],'답장 없음':['','상대 말풍선이 보이지 않아요']};
@@ -361,13 +367,14 @@ function nextLine(){clearTimeout(gt);if(!gq.length){$('gNext').hidden=true;$('gS
   gt=setTimeout(()=>{t.remove();const p=document.createElement('p');p.textContent=gq.shift();b.appendChild(p);if(!gq.length){$('gNext').hidden=true;$('gSkip').hidden=true}},450)}
 function skipAll(){clearTimeout(gt);const b=$('bub');b.querySelectorAll('.typing').forEach(x=>x.remove());for(const l of gq){const p=document.createElement('p');p.textContent=l;b.appendChild(p)}gq=[];$('gNext').hidden=true;$('gSkip').hidden=true}
 async function go(file){
-  if(!file)return;netMark();show('work');step(0);
-  try{const bmp=await createImageBitmap(file);step(1);const [w,tw]=await getWorkers();step(2);
+  if(!file)return;netMark();show('work');step(0);let stop=null;
+  try{const bmp=await createImageBitmap(file);if(!wReady)stop=waitNote();const [w,tw]=await getWorkers();if(stop){stop();stop=null}step(2);
     const out=await MaeumPipeline.analyze(w,tw,bmp);step(3);
     if(out.msgs.length<2){show('fail');return}
     SRC='대화 캡처';render(out.result,out.msgs,out.masked)}
-  catch(e){$('failT').textContent='읽는 중 문제가 생겼어요';$('failD').textContent='사진을 다시 골라 주세요. 계속되면 다른 브라우저로 열어 주세요.';show('fail')}
-  finally{$('file').value=''}}
+  catch(e){if(stop){stop();$('failT').textContent='글자 읽기 도구를 받지 못했어요';$('failD').textContent='인터넷 연결을 확인하고 사진을 다시 골라 주세요. 카톡 대화 파일(.txt)은 이 도구 없이 바로 읽어요.'}
+    else{$('failT').textContent='읽는 중 문제가 생겼어요';$('failD').textContent='사진을 다시 골라 주세요. 계속되면 다른 브라우저로 열어 주세요.'}show('fail')}
+  finally{if(stop)stop();$('file').value=''}}
 function card(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#5b3fa8');g.addColorStop(1,'#170f2b');x.fillStyle=g;x.fillRect(0,0,1080,1920);
   x.textAlign='center';x.fillStyle='#d9cff3';x.font='600 54px sans-serif';x.fillText('마음 점수 · 관심 지수',540,330);
