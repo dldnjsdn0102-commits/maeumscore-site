@@ -44,7 +44,8 @@ function lagMedian(msgs){const ts=times(msgs),a=[];for(let i=1;i<msgs.length;i++
   if(!a.length)return null;a.sort((x,y)=>x-y);const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2}
 const fmtLag=m=>m==null?'시간 정보가 없어 계산하지 않았어요':m<1?'1분 안':m<60?Math.round(m)+'분':Math.round(m/60*10)/10+'시간';
 // 신호별 근거 숫자·예시 문장(상대 말 최대 2개, 짧은 것부터 — 같은 대화면 같은 예시)
-function evidence(sg,msgs){const them=msgs.filter(m=>m.who==='them'),me=msgs.filter(m=>m.who==='me');
+const PH=/^\((사진|동영상|이모티콘|삭제된 메시지|음성메시지|파일)\)$/;
+function evidence(sg,msgs){const them=msgs.filter(m=>m.who==='them'&&!PH.test(String(m.text).trim())),me=msgs.filter(m=>m.who==='me');
   const avg=a=>a.length?Math.round(a.reduce((s,m)=>s+len(m.text),0)/a.length):0;let fact='',ex=[];
   if(sg.k==='답장 비율')fact=`상대 메시지 ${them.length}개 · 내 메시지 ${me.length}개`;
   else if(sg.k==='답장 길이'){fact=`평균 글자 수 상대 ${avg(them)}자 · 나 ${avg(me)}자`;const l=[...them].sort((a,b)=>len(b.text)-len(a.text))[0];if(l)ex=[l.text]}

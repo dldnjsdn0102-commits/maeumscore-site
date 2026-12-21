@@ -26,7 +26,10 @@ function sig(w){let o='';for(const ch of w){const c=ch.charCodeAt(0)-0xAC00;if(c
 const FSIG=new Map(FUZZ.map(w=>[sig(w),w]));
 function canon(t){return t.split(' ').map(tok=>{const m=tok.match(/^([가-힣]+)([^가-힣]*)$/);if(!m||FUZZ.includes(m[1]))return tok;
  const hit=FSIG.get(sig(m[1]));return hit?hit+m[2]:tok}).join(' ')}
-function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=normTimes(msgs),them=msgs.filter(m=>m.who==='them'),me=msgs.filter(m=>m.who==='me');
+// 12/21 관점①: 대화 파일의 '(사진)·(이모티콘)' 같은 자리 표시는 글이 아니다 — '사진'이 적극 표현으로, 6글자가 긴 답장으로 잘못 세지던 것을
+// 낱말 없는 2글자 반응('··')으로 본다(질문·웃음·적극·단답 어느 쪽에도 안 셈).
+const PH=/^\((사진|동영상|이모티콘|삭제된 메시지|음성메시지|파일)\)$/;
+function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim())?'··':canon(m.text)}));const ts=normTimes(msgs),them=msgs.filter(m=>m.who==='them'),me=msgs.filter(m=>m.who==='me');
  if(!them.length)return {score:5,parts:{'답장 없음':-45}};
  const p={};const ratio=them.length/Math.max(1,me.length);p['답장 비율']=clamp(-15,12,(ratio-0.8)*20);
  const lt=mean(them.map(m=>len(m.text))),lm=me.length?mean(me.map(m=>len(m.text))):lt;
