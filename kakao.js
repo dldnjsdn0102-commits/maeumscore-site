@@ -44,11 +44,22 @@ function parse(text){
   const cnt={};for(const x of msgs)if(x.name)cnt[x.name]=(cnt[x.name]||0)+1;
   const speakers=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([name,n])=>({name,n}));
   return {msgs:msgs.filter(x=>x.name&&x.text),speakers}}
+// 대화 속 이름 가림(관점③ 12/23): 내보내기 파일은 말한 사람 이름을 알려 준다. 그런데 메시지 글 안의 '지수야'·'@김지수'·'원우 씨'처럼
+// 부른 이름은 그대로 남아 '읽은 대화'·관계 리포트 예시에 실제 이름이 나왔다 → 파일에 나온 모든 사람 이름(3글자 한글 이름은 성을 뺀 2글자도,
+// 뒤에 야·아·씨·님·이·가 같은 말이 붙거나 낱말 끝일 때만)을 '○○'로 바꾼다. 길이가 비슷해 점수에는 거의 영향이 없다.
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function nameRes(names){const out=[];for(const n0 of names){const n=String(n0||'').trim();if([...n].length<2)continue;
+    if(/^[A-Za-z][A-Za-z .'-]*$/.test(n)){out.push(new RegExp('(^|[^A-Za-z])'+esc(n)+'(?![A-Za-z])','gi'));const f=n.split(/\s+/)[0];if(f.length>=3&&f!==n)out.push(new RegExp('(^|[^A-Za-z])'+esc(f)+'(?![A-Za-z])','gi'));continue}
+    out.push(new RegExp('()'+esc(n),'g'));
+    if(/^[가-힣]{3}$/.test(n))out.push(new RegExp('()'+esc(n.slice(1))+'(?=(?:야|아|씨|님|이가|이는|이도|이랑|이한테|이가|가|는|도|랑|한테|에게|이)?(?:[\\s.,!?~ㅋㅎ]|$))','g'))}
+  return out}
+function hideNames(t,res){t=String(t||'').replace(/@\S+/g,'@○○');for(const re of res)t=t.replace(re,'$1○○');return t}
 // 고른 '나'·'상대'만 남기고 최근 대화 묶음(마지막 날 포함 최근 메시지 max개)을 점수용 형식으로
 function pick(parsed,me,them,max){max=max||60;const all=parsed.msgs.filter(x=>x.name===me||x.name===them);
-  const tail=all.slice(-max);return tail.map(x=>({who:x.name===me?'me':'them',text:x.text,min:x.min,day:x.day}))}
+  const res=nameRes([me,them,...(parsed.speakers||[]).map(x=>x.name)]);
+  const tail=all.slice(-max);return tail.map(x=>({who:x.name===me?'me':'them',text:hideNames(x.text,res),min:x.min,day:x.day}))}
 function decode(buf){const u=new TextDecoder('utf-8').decode(buf);const bad=(u.match(/\uFFFD/g)||[]).length;
   if(bad>20){try{return new TextDecoder('euc-kr').decode(buf)}catch(_){}}return u}
-const api={parse,pick,decode};
+const api={parse,pick,decode,hideNames,nameRes};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumKakao=api;
 })(typeof window!=='undefined'?window:globalThis);
