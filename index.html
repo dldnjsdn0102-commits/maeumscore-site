@@ -180,7 +180,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
   <section id="fail" class="card err" hidden>
     <h2 id="failT">말풍선을 찾지 못했어요</h2>
     <p class="note" id="failD">카카오톡 대화 화면을 그대로 캡처해 주세요(밝은·다크 모드 모두 돼요). 채팅방 배경을 사진으로 바꿨다면 기본 배경으로 바꾼 뒤 다시 찍어 주세요.</p>
-    <div class="row"><button class="btn" id="again1">다른 캡처 올리기</button></div>
+    <div class="row"><button class="btn" id="again1">다른 캡처 올리기</button><button class="btn ghost" id="failK" type="button">카톡 대화 파일로 하기</button><button class="btn ghost" id="failDemo" type="button">예시 대화로 보기</button></div>
   </section>
 
   <section id="result" hidden>
@@ -408,12 +408,15 @@ async function sendCard(){if(!lastCanvas)return;try{const b=await new Promise(r=
   if(navigator.share){await navigator.share({text:'내 대화 관심 지수 '+last.s+'점',url:CARD_URL});return}
   await navigator.clipboard.writeText(CARD_URL);$('send').textContent='링크를 복사했어요'}catch(_){$('send').textContent='이미지 저장 후 올려 주세요'}}
 $('file').addEventListener('change',e=>go(e.target.files[0]));
+$('file').addEventListener('click',()=>{$('failK').hidden=false});
+$('failK').onclick=()=>{show('start');const d=document.querySelector('.drop2');if(d)d.scrollIntoView({block:'center'})};
+$('failDemo').onclick=()=>$('demo').click();
 // 12/20 사장: 카톡 '대화 내용 내보내기' 파일 분석(브라우저 안에서만). 나 → 상대 순으로 고른 뒤 최근 60개 메시지로 점수.
 function textCanvas(n){const c=document.createElement('canvas');c.width=900;c.height=360;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,'#3b2a6e');g.addColorStop(1,'#1a1233');x.fillStyle=g;x.fillRect(0,0,900,360);
   x.fillStyle='#fff';x.textAlign='center';x.font='700 44px sans-serif';x.fillText('카톡 대화 파일에서 읽은 대화',450,150);
   x.fillStyle='#d9cff3';x.font='500 34px sans-serif';x.fillText('최근 메시지 '+n+'개 · 이름은 나/상대로 바꿨어요',450,220);return c}
-function kfail(t,d){$('failT').textContent=t;$('failD').textContent=d;show('fail')}
+function kfail(t,d){$('failT').textContent=t;$('failD').textContent=d;$('failK').hidden=true;show('fail')}
 function whoButtons(list,cb){const box=$('who');box.textContent='';for(const sp of list.slice(0,8)){const b=document.createElement('button');b.type='button';
   b.textContent=sp.name;const sm=document.createElement('small');sm.textContent='메시지 '+sp.n+'개';b.appendChild(sm);b.onclick=()=>cb(sp.name);box.appendChild(b)}}
 async function goText(file){
