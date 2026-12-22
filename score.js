@@ -2,7 +2,20 @@
 (function(root){
 const POS=['궁금','같이','언제','보고 싶','보고싶','만나','좋다','좋아','재밌','대박','어땠','사진','주말','꼭','헐'];
 const NEG=['바빠','나중에','글쎄','몰라','수고'];
-const SHORT=new Set(['ㅇㅇ','응','그래','ㅇㅋ','ㅇ','웅','네']);
+const SHORT=new Set(['ㅇㅇ','응','그래','ㅇㅋ','ㅇ','웅','네','ㅇㅇㅇ','넵','넹','넴','엉','어']);
+// 12/22 관점①: '응.'·'ㅇㅇ!'·'ㅇㅋ~'처럼 끝에 부호만 붙어도 단답이 아닌 것으로 세져 점수가 20점 넘게 뛰던 것 → 부호·공백을 떼고 본다.
+const isShort=t=>SHORT.has(String(t).replace(/[\s.!~,…·^]+/g,''));
+// 12/22 관점①: '만나기 싫어'·'안 좋아'·'별로 안 궁금해'·'보고 싶지 않아'가 다가오는 말(+14)로 세지던 것 → 바로 앞 '안·못·별로' 또는
+// 바로 뒤 '~지 않/~지 마/~기 싫'이 붙은 낱말은 세지 않는다. 물음표가 있는 말('안 궁금해?'·'재밌지 않아?')은 되묻는 말이라 그대로 센다.
+const NEG_BEFORE=/(?:^|[\s,.~!])(?:안|못|별로)\s?$/;
+const NEG_AFTER=/^[가-힣]{0,3}\s?[가-힣]{0,2}\s?(?:지\s?않|진\s?않|지는\s?않|지\s?마|지\s?말|기\s?싫|긴\s?싫|기는\s?싫|게\s?싫)/;
+function hitWord(t,w,strict){if(!strict&&(t.includes('?')||t.includes('？')))return t.includes(w);let i=t.indexOf(w);
+ while(i>=0){if(!NEG_BEFORE.test(t.slice(Math.max(0,i-4),i))&&!NEG_AFTER.test(t.slice(i+w.length,i+w.length+9)))return true;i=t.indexOf(w,i+1)}return false}
+const isPos=t=>POS.some(w=>hitWord(t,w));
+// 다가오는 말을 부정한 말('만나기 싫어'·'안 보고 싶어')은 거절에 가까워 '단답·미루기'로 센다. '안 바빠'는 바쁘다는 말이 아니라서 미루기로 세지 않는다.
+const isDecline=t=>!(t.includes('?')||t.includes('？'))&&POS.some(w=>t.includes(w)&&!hitWord(t,w));
+const isNeg=t=>NEG.some(w=>hitWord(t,w,true))||isShort(t)||isDecline(t);
+const isAsk=t=>t.includes('?')||t.includes('？')||t.includes('어땠')||hitWord(t,'궁금');
 // 파이썬 round()와 같은 반올림(짝수 쪽) — 같은 대화면 파이썬판과 같은 점수
 function pyround(x,n=0){const a=Math.abs(x),e=a.toFixed(60),i=e.indexOf('.'),tail=e.slice(i+1+n);
  let r=Number(a.toFixed(n));
@@ -34,10 +47,10 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim
  const p={};const ratio=them.length/Math.max(1,me.length);p['답장 비율']=clamp(-15,12,(ratio-0.8)*20);
  const lt=mean(them.map(m=>len(m.text))),lm=me.length?mean(me.map(m=>len(m.text))):lt;
  p['답장 길이']=clamp(-12,10,(lt/lm-0.7)*14);
- const q=them.filter(m=>m.text.includes('?')||m.text.includes('어땠')||m.text.includes('궁금')).length/them.length;p['나에게 질문']=Math.min(12,q*30);
+ const q=them.filter(m=>isAsk(m.text)).length/them.length;p['나에게 질문']=Math.min(12,q*30);
  const lol=them.reduce((s,m)=>s+(m.text.match(/[ㅋㅎ]{2,}/g)||[]).length,0)/them.length;p['웃음']=Math.min(8,lol*10);
- const pos=them.filter(m=>POS.some(w=>m.text.includes(w))).length/them.length;
- const neg=them.filter(m=>NEG.some(w=>m.text.includes(w))||SHORT.has(m.text.replace(/ /g,''))).length/them.length;
+ const pos=them.filter(m=>isPos(m.text)).length/them.length;
+ const neg=them.filter(m=>isNeg(m.text)).length/them.length;
  p['적극 표현']=Math.min(14,pos*24);p['단답·미루기']=-Math.min(20,neg*30);
  const lags=[];for(let i=1;i<msgs.length;i++)if(msgs[i].who==='them'&&msgs[i-1].who==='me'&&ts[i]!==null&&ts[i-1]!==null)lags.push(Math.max(0,ts[i]-ts[i-1]));
  if(lags.length){const md=median(lags);p['답장 속도']=md<=5?10:md<=20?4:md<=60?-4:-12}
@@ -45,6 +58,6 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim
  const raw=Object.values(p).reduce((a,b)=>a+b,0),s=50+48*Math.tanh(raw/45);
  const parts={};for(const k in p)parts[k]=pyround(p[k],1);
  return {score:Math.trunc(pyround(clamp(1,99,s))),parts}}
-const api={interest,normTimes,pyround,canon};
+const api={interest,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScore=api;
 })(this);

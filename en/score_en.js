@@ -17,6 +17,13 @@ function canon(t){return t.toLowerCase().replace(/[’`]/g,"'").split(' ').map(w
 // word count is the English "length" (characters over-reward long words)
 const wlen=s=>s.split(/\s+/).filter(Boolean).length;
 const words=s=>s.replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(Boolean);
+// 12/22 (perspective 1): "don't want to meet", "not fun", "never miss you" were counted as warm words (+14).
+// A cue right after not/don't/never/didn't/won't (up to 3 words between) is not warm; without a '?', it counts as putting off.
+// Questions ("don't you want to meet?") keep counting as warm.
+const NEGW=/(?:^|\s)(?:not|don't|dont|do not|never|didn't|didnt|won't|wont|wouldn't)\s+(?:[a-z']+\s+){0,3}$/;
+function hitCue(t,w){const s=' '+t+' ';if(t.includes('?'))return s.includes(w);let i=s.indexOf(w);
+ while(i>=0){if(!NEGW.test(s.slice(Math.max(0,i-40),i+(w.startsWith(' ')?1:0))))return true;i=s.indexOf(w,i+1)}return false}
+const isDecline=t=>!t.includes('?')&&POS.some(w=>(' '+t+' ').includes(w)&&!hitCue(t,w));
 function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=normTimes(msgs),them=msgs.filter(m=>m.who==='them'),me=msgs.filter(m=>m.who==='me');
  if(!them.length)return {score:5,parts:{'No replies':-45}};
  const p={};const ratio=them.length/Math.max(1,me.length);p['Reply ratio']=clamp(-15,12,(ratio-0.8)*20);
@@ -24,8 +31,8 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=n
  p['Reply length']=clamp(-12,10,(lt/Math.max(1,lm)-0.7)*14);
  const q=them.filter(m=>m.text.includes('?')||/\b(how was|what about|tell me|wbu|hbu)\b/.test(m.text)).length/them.length;p['Questions to you']=Math.min(12,q*30);
  const lol=them.reduce((s,m)=>s+(m.text.match(/\b(ha){2,}h?\b|\blol\b|\blmao\b|😂|🤣/g)||[]).length,0)/them.length;p['Laughter']=Math.min(8,lol*10);
- const pos=them.filter(m=>POS.some(w=>(' '+m.text+' ').includes(w))).length/them.length;
- const neg=them.filter(m=>NEG.some(w=>m.text.includes(w))||(words(m.text).length<=2&&words(m.text).every(w=>SHORT.has(w)))).length/them.length;
+ const pos=them.filter(m=>POS.some(w=>hitCue(m.text,w))).length/them.length;
+ const neg=them.filter(m=>NEG.some(w=>m.text.includes(w))||(words(m.text).length<=2&&words(m.text).every(w=>SHORT.has(w)))||isDecline(m.text)).length/them.length;
  p['Warm words']=Math.min(14,pos*24);p['Short / putting off']=-Math.min(20,neg*30);
  const lags=[];for(let i=1;i<msgs.length;i++)if(msgs[i].who==='them'&&msgs[i-1].who==='me'&&ts[i]!==null&&ts[i-1]!==null)lags.push(Math.max(0,ts[i]-ts[i-1]));
  if(lags.length){const md=median(lags);p['Reply speed']=md<=5?10:md<=20?4:md<=60?-4:-12}

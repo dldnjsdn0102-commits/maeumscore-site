@@ -12,16 +12,18 @@ function mask(t){return String(t||'')
 const POS=['궁금','같이','언제','보고 싶','보고싶','만나','좋다','좋아','재밌','대박','어땠','사진','주말','꼭','헐'];
 const NEG=['바빠','나중에','글쎄','몰라','수고'];
 const SHORT=new Set(['ㅇㅇ','응','그래','ㅇㅋ','ㅇ','웅','네']);
-const isQ=t=>t.includes('?')||t.includes('？')||t.includes('어땠')||t.includes('궁금');
+// 12/22: 예시 고르기도 점수와 같은 규칙(score.js) — '만나기 싫어'가 다가오는 말 예시로 뽑히지 않게.
+const SC=(typeof MaeumScore!=='undefined'&&MaeumScore.isPos)?MaeumScore:(typeof require!=='undefined'?require('./score.js'):null);
+const isQ=t=>SC?SC.isAsk(t):(t.includes('?')||t.includes('？')||t.includes('어땠')||t.includes('궁금'));
 // 신호 정의: 보는 것 · 연구 근거(원문 확인한 /science/ 4편만) · 예시 고르기
 const SIG=[
  {k:'나에게 질문',see:'상대가 내 이야기에 되묻는지(물음표, “어땠어”, “궁금”)',ref:'질문을 많이 하는 사람이 상대에게 더 호감을 얻었다는 대화·스피드 데이트 연구 (Huang 외, 2017, JPSP) — 질문하는 쪽이 호감을 얻는다는 결과라, 질문하는 상대의 마음을 직접 보여 주진 않아요',ex:m=>isQ(m.text)},
  {k:'답장 속도',see:'내 말 다음 상대 답장까지 걸린 시간의 가운데값',ref:'대화에서 빨리 받아 말할수록 서로 더 연결돼 있다고 느낀다는 연구 (Templeton 외, 2022, PNAS) — 말로 하는 대화 연구라 카톡에 그대로 옮길 수는 없어요',ex:null},
  {k:'웃음',name:'같이 웃기',see:'상대 말 속 ㅋㅋ·ㅎㅎ 같은 웃음',ref:'함께 웃는 비율이 높은 커플일수록 관계 만족·친밀감이 높게 나타났다는 연구 (Kurtz·Algoe, 2015, Personal Relationships) — 마주 앉은 대화 연구라 카톡 웃음에 그대로 옮길 수는 없어요',ex:m=>/[ㅋㅎ]{2,}/.test(m.text)},
- {k:'적극 표현',name:'다가오는 말',see:'“같이·만나·궁금” 같은 다가오는 말',ref:'마음을 여는 사람을 더 좋아하고, 좋아하는 사람에게 더 털어놓는 경향을 모은 메타분석 (Collins·Miller, 1994, Psychological Bulletin) — 다가오는 말은 이 흐름의 한 모습일 수 있어요',ex:m=>POS.some(w=>m.text.includes(w))},
+ {k:'적극 표현',name:'다가오는 말',see:'“같이·만나·궁금” 같은 다가오는 말',ref:'마음을 여는 사람을 더 좋아하고, 좋아하는 사람에게 더 털어놓는 경향을 모은 메타분석 (Collins·Miller, 1994, Psychological Bulletin) — 다가오는 말은 이 흐름의 한 모습일 수 있어요',ex:m=>SC?SC.isPos(m.text):POS.some(w=>m.text.includes(w))},
  {k:'답장 비율',see:'내 메시지 수에 비해 상대 메시지 수',ref:'',ex:null},
  {k:'답장 길이',see:'내 메시지 평균 길이에 비해 상대 메시지 길이',ref:'',ex:null},
- {k:'단답·미루기',see:'“ㅇㅇ·나중에·글쎄” 같은 단답·미루는 말',ref:'',ex:m=>NEG.some(w=>m.text.includes(w))||SHORT.has(m.text.replace(/ /g,''))},
+ {k:'단답·미루기',see:'“ㅇㅇ·나중에·글쎄” 같은 단답·미루는 말, “만나기 싫어”처럼 다가오는 말을 부정한 말',ref:'',ex:m=>SC?SC.isNeg(m.text):(NEG.some(w=>m.text.includes(w))||SHORT.has(m.text.replace(/ /g,'')))},
  {k:'먼저 말 걸기',see:'이 대화의 첫 메시지를 누가 보냈는지',ref:'',ex:null}];
 const EXPL={'답장 비율':['상대가 말을 자주 보태요','상대 말수가 적은 편이에요'],'답장 길이':['답장이 길고 성의 있어요','답장이 짧은 편이에요'],'나에게 질문':['나에 대해 되묻고 있어요','되묻는 말이 거의 없어요'],'웃음':['ㅋㅋ·ㅎㅎ로 분위기를 살려요','웃음 표현이 적어요'],'적극 표현':['만나자·같이·궁금 같은 말이 보여요','적극적인 말이 적어요'],'단답·미루기':['단답·미루는 말이 거의 없어요','“나중에·글쎄” 같은 단답이 보여요'],'답장 속도':['답장이 빨리 와요','답장 사이 간격이 길어요'],'먼저 말 걸기':['상대가 먼저 말을 걸었어요','내가 먼저 말을 걸었어요']};
 // 0점일 때: 먼저 말 걸기는 '내가 먼저', 단답은 '거의 없음', 나머지는 '영향 없음'(앞뒤가 맞지 않는 설명 방지)
