@@ -41,23 +41,33 @@ function classify(r,W){const left=r.x<W*0.3,right=r.x+r.w>W*0.85;
   if(r.who==='them'&&!left&&right)return {...r,who:'me',kind:'emoticon'};
   if(r.who==='me'&&!right&&left)return {...r,who:'them',kind:'emoticon'};
   if(r.fill<0.86&&r.h>W*0.15&&r.w>r.h*0.5&&r.w<r.h*2)return {...r,kind:'emoticon'};return r} // 작은 말풍선(꼬리 달린 'ㅇㅋ')은 채움이 낮아도 말풍선
+// 답장 말풍선(관점② 12/23): 카톡 '답장'은 말풍선 맨 위에 'OO에게 답장'(이름) + 원래 말을 옅게 적고 가는 가로줄 아래에 새 말을 쓴다.
+// 통째로 읽으면 ① 상대·내 이름이 읽은 대화·리포트·가려진 캡처에 그대로 나오고 ② 남의 말(원문)이 이 사람 말로 세져 길이·질문이 부풀었다.
+// → 말풍선 안에서 '거의 한 줄 전체가 바탕색과 살짝 다른 가는 가로줄'을 찾아, 줄 위(이름·원문)는 읽지 않고 가리며 줄 아래만 읽는다.
+function replyLine(img,b){const {data,width:W}=img,px=(x,y)=>{const i=4*(y*W+x);return [data[i],data[i+1],data[i+2]]};
+  const cx=b.x+(b.w>>1),ref=px(cx,Math.min(b.y+Math.max(2,Math.round(b.h*0.02)),b.y+b.h-1)),d=(c,e)=>Math.max(Math.abs(c[0]-e[0]),Math.abs(c[1]-e[1]),Math.abs(c[2]-e[2]));
+  const x0=b.x+Math.round(b.w*0.12),x1=b.x+Math.round(b.w*0.88),tk=Math.max(4,Math.round(W*0.006));let run=0,top=-1;
+  for(let y=b.y+Math.round(b.h*0.2);y<b.y+Math.round(b.h*0.8);y++){let k=0,n=0,s=0;const c0=px(cx,y);
+    for(let x=x0;x<x1;x+=2){n++;const c=px(x,y),e=d(c,ref);if(e>=6&&e<=90&&d(c,c0)<=14)k++}
+    if(k/n>=0.92){if(!run)top=y;run++}else{if(run&&run<=tk)return {top,bottom:y};run=0}}
+  return null}
 // 프로필 사진 칸(왼쪽 15%) 안의 노란색은 말이 아니다(노란 프로필 사진이 '나'의 말로 잡히던 것)
 function bubbles(img){const W=img.width,H=img.height,{y,w}=masks(img),minA=(W/750)**2*1500;
   const all=[...comps(close(y,W,H),W,H,minA).filter(r=>r.x+r.w>W*0.15).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.08).map(r=>({...r,who:'them'}))];
-  const b=all.filter(r=>!(r.who==='them'&&isPill(r,W))).map(r=>classify(r,W));b.top=all.length?Math.min(...all.map(r=>r.y)):null;
+  const b=all.filter(r=>!(r.who==='them'&&isPill(r,W))).map(r=>classify(r,W)).map(r=>{if(r.kind==='emoticon')return r;const l=replyLine(img,r);return l?{...r,reply:l}:r});b.top=all.length?Math.min(...all.map(r=>r.y)):null;
   return b.sort((a,c)=>a.y-c.y||a.x-c.x)}
 // 가림 상자(상대 이름 머리 띠·프로필 원·이름표) — 분석 전에 이미지에서 지운다
 // 머리 띠: 아이폰 캡처는 상태 바+이름 띠가 폭의 20%를 넘는다 → 첫 말풍선(또는 날짜 띠) 바로 위까지 덮되 폭의 30%를 넘지 않게(m6)
 function maskRects(img,bub){const W=img.width,first=bub.top??(bub.length?Math.min(...bub.map(b=>b.y)):0);
   const top=Math.round(Math.min(Math.max(W*0.11,first-2),W*0.3)),r=[[0,0,W,top]];let prev=null;
   for(const b of bub){if(b.who==='them'&&!(prev&&prev.who==='them'&&b.y-prev.bottom<W*0.04)){
-      r.push([0,Math.max(0,b.y-Math.trunc(W*0.05)),b.x-4,b.y+b.h]);r.push([b.x,Math.max(0,b.y-Math.trunc(W*0.045)),b.x+Math.trunc(W*0.3),b.y-2])}
+      r.push([0,Math.max(0,b.y-Math.trunc(W*0.075)),b.x-4,b.y+b.h]);r.push([b.x,Math.max(0,b.y-Math.trunc(W*0.045)),b.x+Math.trunc(W*0.3),b.y-2])}
     prev={who:b.who,bottom:b.y+b.h}}
   return r}
-function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/^[.,_·\-'`~"“”]+|[.,_·\-'`~"“”]+$/g,'').trim();const c=t.replace(/ /g,'');
+function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/^\S{1,12}에게 ?답장(?:\s+|$)/,'') /* 답장 줄을 못 찾았을 때도 'OO에게 답장' 이름 머리는 지움 */.replace(/^[.,_·\-'`~"“”]+|[.,_·\-'`~"“”]+$/g,'').trim();const c=t.replace(/ /g,'');
   if(/^[ㅇo0O○◦]{2,}$/.test(c))return 'ㅇㅇ';if(/^[ㅋㅌ=]{2,}$/.test(c))return 'ㅋ'.repeat(c.length);return t}
 function parseTime(s){const m=s.match(/(오전|오후)?\s*(\d{1,2})[:.;](\d{2})/);if(!m)return null;return (parseInt(m[2])%12+(m[1]==='오후'?12:0))*60+parseInt(m[3])}
 const hide=t=>t.replace(PHONE,'[번호 가림]').replace(EMAIL,'[메일 가림]');
-const api={isDark,isWhiteBg,classify,bubbles,maskRects,tidy,parseTime,hide,PHONE};
+const api={isDark,isWhiteBg,classify,replyLine,bubbles,maskRects,tidy,parseTime,hide,PHONE};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumExtract=api;
 })(this);
