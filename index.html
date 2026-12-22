@@ -116,6 +116,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 </style>
 </head>
 <body>
+<script>/* 관점⑤(12/23) 느린 망: 화면은 떴는데 점수 스크립트가 아직 받는 중일 때 누른 예시 버튼을 기억했다가 준비되면 실행(고른 파일은 준비 뒤 입력값에서 다시 읽음) */window.__early=null;document.addEventListener('click',function(e){if(window.__ready)return;var b=e.target&&e.target.closest&&e.target.closest('#demo,#demoMid,#demoLo,#rsOpen1');if(b){window.__early=b.id;e.preventDefault()}},true);</script>
 <main>
   <div class="brand"><i aria-hidden="true"></i>마음 점수</div>
 
@@ -258,7 +259,6 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 </footer>
 <div id="rpprint"></div>
 <script>window.MS_PAY={worker:'https://maeumscore-pay.deloshopdelo.workers.dev'}</script>
-<script src="vendor/tesseract.min.js"></script>
 <script src="score.js"></script><script src="extract.js"></script><script src="pipeline.js"></script><script src="replies.js"></script><script src="kakao.js"></script><script src="trend.js"></script><script src="report.js"></script>
 <script>
 {
@@ -303,8 +303,10 @@ function rpSave(){if(!$('rpdoc').innerHTML)rpOpen();$('rpprint').innerHTML=$('rp
 function show(id){for(const s of ['start','work','pick','fail','result'])$(s).hidden=s!==id;scrollTo(0,0)}
 function step(n){$('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<n?'ok':i===n?'on':''}">${s}</li>`).join('')}
 // o1: 글자 읽기 엔진 2개(말·시각, 둘 다 한국어 — 영어 파일 3MB 뺌)를 화면이 뜬 뒤 미리 받아 둔다(사진 고르는 동안). 한 엔진을 같이 쓰면 점수가 흔들려(91→87) 따로 둠. 사진은 여전히 폰 밖으로 안 나감.
+// 관점⑤(12/23) 느린 망: 글자 읽기 도구 스크립트(67KB)를 첫 화면 필수 파일에서 빼고 필요할 때(화면이 뜬 뒤 미리 받기·사진 고를 때) 불러옴 → 버튼이 더 빨리 동작
+let tessP=null;function loadTess(){if(window.Tesseract)return Promise.resolve();if(!tessP)tessP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/tesseract.min.js';s.onload=ok;s.onerror=()=>{tessP=null;no(new Error('tesseract load'))};document.head.appendChild(s)});return tessP}
 function getWorkers(){if(!workers){const o={workerPath:'vendor/worker.min.js',corePath:'vendor/core',langPath:'lang',gzip:true,logger:m=>{if(!wReady&&m&&m.status)wPhase=m.status}}; // 언어 파일(사진·대화 아님)만 폰에 보관 → 다시 올 때 바로 시작
-  workers=Promise.all([Tesseract.createWorker('kor',1,o),Tesseract.createWorker('kor',1,o)]).then(w=>{wReady=true;return w}).catch(e=>{workers=null;throw e})}return workers}
+  workers=loadTess().then(()=>Promise.all([Tesseract.createWorker('kor',1,o),Tesseract.createWorker('kor',1,o)])).then(w=>{wReady=true;return w}).catch(e=>{workers=null;throw e})}return workers}
 // 느린 망: 글자 읽기 도구(약 6MB)를 처음 받는 동안 멈춘 것처럼 보이지 않게 — 지난 초·단계 표시, 오래 걸리면 대안 안내
 function waitNote(){const n=$('wnote'),t0=Date.now();n.hidden=false;
   const tick=()=>{const sec=Math.round((Date.now()-t0)/1000),ph=wPhase.includes('core')?'글자 읽기 도구 받는 중':wPhase.includes('traineddata')?'한국어 글자 자료 받는 중':wPhase.includes('initializ')?'준비 마무리 중':'받는 중';
@@ -314,7 +316,7 @@ function waitNote(){const n=$('wnote'),t0=Date.now();n.hidden=false;
 (function(){try{if(!matchMedia('(hover:hover) and (pointer:fine)').matches||'ontouchstart' in window)return;
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const R=[[/이 폰이/g,'이 컴퓨터가'],[/이 폰/g,'이 컴퓨터'],[/(^|[^가-힣])폰 (안|밖)/g,'$1컴퓨터 $2'],[/(^|[^가-힣])폰에(서만)?/g,'$1컴퓨터에$2']];
   for(let n;(n=w.nextNode());){if(n.parentElement&&n.parentElement.closest('script,style'))continue;let t=n.nodeValue;if(t.indexOf('폰')<0)continue;for(const [re,to] of R)t=t.replace(re,to);if(t!==n.nodeValue)n.nodeValue=t}}catch(_){}})();
-addEventListener('load',()=>setTimeout(()=>{/* ⑥: 데이터 절약 모드를 켠 사람에게는 약 6MB 글자 읽기 도구를 미리 받지 않음(사진을 고를 때 받음) */let sd=false;try{const c=navigator.connection;sd=!!(c&&(c.saveData||/^(slow-)?2g$/.test(c.effectiveType||'')))}catch(_){}if(!sd&&window.Tesseract&&Tesseract.createWorker)getWorkers().catch(()=>{})},1200));
+addEventListener('load',()=>setTimeout(()=>{/* ⑥: 데이터 절약 모드를 켠 사람에게는 약 6MB 글자 읽기 도구를 미리 받지 않음(사진을 고를 때 받음) */let sd=false;try{const c=navigator.connection;sd=!!(c&&(c.saveData||/^(slow-)?2g$/.test(c.effectiveType||'')))}catch(_){}if(!sd)getWorkers().catch(()=>{})},1200));
 const BAND=s=>s>=75?['대화를 이어 가려는 신호가 많아요','#ff8fb1']:s>=55?['관심은 보이지만 아직 조심스러워요','#ffc27a']:s>=35?['반응이 짧고 미지근한 편이에요','#9fb4ff']:['지금은 대화에 힘이 덜 실려 있어요','#8fa0c8'];
 // 관점④(12/23): 결과 막대·신호 목록은 점수 키('웃음'·'적극 표현')를 그대로 써서, 첫 화면 '어떻게 계산하나요'·관계 리포트·/science/의 '같이 웃기'·'다가오는 말'과 이름이 달랐음 → 화면 이름만 맞춤(점수 키는 그대로)
 const NM=k=>({'웃음':'같이 웃기','적극 표현':'다가오는 말'})[k]||k;
@@ -459,6 +461,8 @@ $('share').onclick=card;$('save').onclick=saveCard;$('send').onclick=sendCard;$(
 $('link').onclick=async()=>{const u='https://maeumscore.com/?ref=share-copy';try{await navigator.clipboard.writeText(u);$('link').textContent='복사했어요'}catch(_){$('link').textContent=u}};
 $('paygo').onclick=payStart;$('rpgo').onclick=rpOpen;$('rpsave').onclick=rpSave;$('unsub').onclick=unsub;
 $('reply').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(b.textContent);$('copied').textContent='복사했어요: '+b.textContent}catch(_){$('copied').textContent='길게 눌러 복사해 주세요'}});
+// 관점⑤(12/23): 준비 전에 고른 파일·누른 예시 버튼을 이어서 처리
+window.__ready=true;try{if($('file').files&&$('file').files[0])go($('file').files[0]);else if($('kfile').files&&$('kfile').files[0])goText($('kfile').files[0]);else if(window.__early&&$(window.__early))$(window.__early).click()}catch(_){}
 window.__maeum={go,render,ref:REF,card,skipAll,rpOpen};
 }
 </script>
