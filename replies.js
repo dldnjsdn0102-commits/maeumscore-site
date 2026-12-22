@@ -1,7 +1,12 @@
 // 다음 답장 예시 3개 — AI 없이 규칙으로(비용 0원). 대화의 마지막 상대 말·주제·약한 신호를 보고 고른다.
 // 원칙: 부담 주지 않기, 상대를 떠보거나 감시·재촉하는 말 금지, 40자 이내, 같은 대화면 항상 같은 결과.
 (function(root){
-const TOPIC=[['카페','카페'],['영화','영화'],['맛집','맛집'],['사진','사진'],['주말','주말'],['날씨','날씨'],['춥','날씨'],['점심','밥'],['밥','밥'],['퇴근','퇴근'],['회사','일'],['바빠','일'],['바빴','일']];
+const TOPIC=[['카페','카페'],['영화','영화'],['맛집','맛집'],['(사진)','사진'],['주말','주말'],['춥','추위'],['추워','추위'],['추웠','추위'],['추운','추위'],['날씨','날씨'],['점심','밥'],['밥','밥'],['퇴근','퇴근'],['회사','일'],['바빠','일'],['바빴','일'],['야근','일']];
+// 관점④(12/23): 주제 낱말만 보고 골라 '영화 별로 안 좋아해'에 '영화 추천해 줘!', '요즘 바빠?'(나에게 묻는 말)·'이제 안 바빠'·'회사 쉬었어'에 '요즘 일 많구나',
+// '날씨 좋다'에 '요즘 진짜 춥다'가 나오던 것 → 안·못·별로·관심 없·싫 이 붙은 말은 주제로 안 씀(추위는 '안 추워?'도 그대로), '일'은 묻는 말·쉬었다는 말이면 안 씀,
+// 날씨는 추위와 나눔, 사진은 대화 파일의 '(사진)'(상대가 사진을 보냄)일 때만.
+const NEGT=/(^|\s)(안|못)\s?\S|별로|관심\s?없|싫/;
+function topicOk(t,m){if(t==='추위')return true;if(NEGT.test(m))return false;if(t==='일'&&(/[?？]\s*$/.test(m)||/쉬었|쉬어|쉬는|휴가/.test(m)))return false;return true}
 const P={
  answer:{ // 상대가 질문으로 끝냈을 때 — 먼저 답하고 되묻기
   '오늘 하루 어땠어?':['나 오늘 꽤 괜찮았어 ㅎㅎ 너는?','오늘 좀 바빴는데 이제 쉬는 중! 너는 어땠어?'],
@@ -26,7 +31,7 @@ const P={
   [/어때/,['좋다 ㅎㅎ 거기 가 보자!','괜찮은데? 언제 갈까?']]],
  topic:{ // 주제 이어 가기
   카페:['그 카페 분위기 좋아 보이더라, 추천 메뉴 있어?'],영화:['요즘 볼 만한 영화 있으면 추천해 줘!'],맛집:['맛집 얘기 나오니까 배고프다 ㅋㅋ 최애 메뉴 뭐야?'],
-  사진:['사진 잘 찍는다 ㅎㅎ 거기 어디야?'],주말:['이번 주말엔 뭐 할 거야?'],날씨:['요즘 진짜 춥다 ㅠ 따뜻하게 입고 다녀!'],
+  사진:['사진 고마워 ㅎㅎ 어디서 찍은 거야?'],주말:['이번 주말엔 뭐 할 거야?'],추위:['요즘 진짜 춥다 ㅠ 따뜻하게 입고 다녀!'],날씨:['날씨 따라 기분도 달라지더라 ㅎㅎ 오늘은 어땠어?'],
   밥:['오늘 저녁은 뭐 먹을 거야?'],퇴근:['오늘도 고생 많았어! 푹 쉬어'],일:['요즘 일 많구나, 무리하지 마!']},
  ask:['요즘 빠져 있는 거 있어? 궁금하다','너는 쉬는 날 주로 뭐 해?','최근에 제일 재밌었던 일 뭐야?'], // 상대가 되묻지 않을 때 — 가벼운 열린 질문
  light:['편할 때 답해 줘 ㅎㅎ','바쁜 거 끝나면 얘기하자!','오늘도 수고했어, 푹 쉬어'], // 단답·미루기가 많을 때 — 부담 줄이기
@@ -37,8 +42,8 @@ function h(s){let x=2166136261;for(const c of s)x=Math.imul(x^c.codePointAt(0),1
 function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&[...t].length<=40)out.push(t)};
  const last=msgs[msgs.length-1];
- if(last&&last.who==='them'&&/[?？]|어때|어땠|뭐해|했어|봤어|먹었어/.test(last.text)){const q=last.text.trim(),hit=P.answer[q]||(P.qa.find(([re])=>re.test(q))||[])[1];if(hit)add(pick(hit))}
- const tp=[];for(const m of [...them].reverse())for(const [w,t] of TOPIC)if(m.text.includes(w)&&!tp.includes(t))tp.push(t);
+ if(last&&last.who==='them'&&(/[?？]/.test(last.text)||(/어때|어땠|뭐해|했어|봤어|먹었어/.test(last.text)&&!/^(나|난|나는|나도|저|저는|저도)\s/.test(last.text.trim())))){const q=last.text.trim(),hit=P.answer[q]||(P.qa.find(([re])=>re.test(q))||[])[1];if(hit)add(pick(hit))}
+ const tp=[];for(const m of [...them].reverse())for(const [w,t] of TOPIC)if(m.text.includes(w)&&!tp.includes(t)&&topicOk(t,m.text))tp.push(t);
  if(tp.length)add(pick(P.topic[tp[0]]));
  if(s>=70)add(pick(P.plan,1));
  if(s>=40&&(p['나에게 질문']||0)<4)add(pick(P.ask,2));
