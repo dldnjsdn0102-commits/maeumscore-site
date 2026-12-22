@@ -42,7 +42,14 @@ function canon(t){return t.split(' ').map(tok=>{const m=tok.match(/^([가-힣]+)
 // 12/21 관점①: 대화 파일의 '(사진)·(이모티콘)' 같은 자리 표시는 글이 아니다 — '사진'이 적극 표현으로, 6글자가 긴 답장으로 잘못 세지던 것을
 // 낱말 없는 2글자 반응('··')으로 본다(질문·웃음·적극·단답 어느 쪽에도 안 셈).
 const PH=/^\((사진|동영상|이모티콘|삭제된 메시지|음성메시지|파일)\)$/;
-function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim())?'··':canon(m.text)}));const ts=normTimes(msgs),them=msgs.filter(m=>m.who==='them'),me=msgs.filter(m=>m.who==='me');
+// 12/22 관점①(보드 592): 한 말을 말풍선 2~3개로 나눠 보내는 사람은 메시지당 길이·질문·웃음·적극 비율이 쪼개져 점수가 3~11점 내려가던 것 →
+// 같은 사람이 이어 보낸 말풍선(2분 안, 또는 캡처처럼 시각이 안 보이는 말풍선)은 한 차례로 묶어 센다. 6시간 넘게 지나 다시 보낸 말은 따로 센다.
+const GAP=2;
+function turns(msgs,ts){const out=[];for(let i=0;i<msgs.length;i++){const m=msgs[i],t=ts[i],L=out[out.length-1],known=m.min!=null;
+ const join=L&&L.who===m.who&&(m.day&&L.day?m.day===L.day&&(!known||L.m1==null||m.min-L.m1<=GAP):!(known&&t===null)&&(t===null||L.t1===null||t-L.t1<=GAP));
+ if(join){L.text+=' '+m.text;L.n++;if(known)L.m1=m.min;if(t!==null){if(L.t0===null)L.t0=t;L.t1=t}}
+ else out.push({who:m.who,text:String(m.text),t0:t,t1:t,n:1,day:m.day,m1:known?m.min:null})}return out}
+function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim())?'··':canon(m.text)}));const ts=normTimes(msgs),T=turns(msgs,ts),them=T.filter(m=>m.who==='them'),me=T.filter(m=>m.who==='me');
  if(!them.length)return {score:5,parts:{'답장 없음':-45}};
  const p={};const ratio=them.length/Math.max(1,me.length);p['답장 비율']=clamp(-15,12,(ratio-0.8)*20);
  const lt=mean(them.map(m=>len(m.text))),lm=me.length?mean(me.map(m=>len(m.text))):lt;
@@ -52,12 +59,12 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim
  const pos=them.filter(m=>isPos(m.text)).length/them.length;
  const neg=them.filter(m=>isNeg(m.text)).length/them.length;
  p['적극 표현']=Math.min(14,pos*24);p['단답·미루기']=-Math.min(20,neg*30);
- const lags=[];for(let i=1;i<msgs.length;i++)if(msgs[i].who==='them'&&msgs[i-1].who==='me'&&ts[i]!==null&&ts[i-1]!==null)lags.push(Math.max(0,ts[i]-ts[i-1]));
+ const lags=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null)lags.push(Math.max(0,T[i].t0-T[i-1].t1));
  if(lags.length){const md=median(lags);p['답장 속도']=md<=5?10:md<=20?4:md<=60?-4:-12}
  p['먼저 말 걸기']=msgs[0].who==='them'?6:0;
  const raw=Object.values(p).reduce((a,b)=>a+b,0),s=50+48*Math.tanh(raw/45);
  const parts={};for(const k in p)parts[k]=pyround(p[k],1);
  return {score:Math.trunc(pyround(clamp(1,99,s))),parts}}
-const api={interest,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg};
+const api={interest,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScore=api;
 })(this);

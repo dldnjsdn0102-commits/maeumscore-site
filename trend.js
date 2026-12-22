@@ -12,7 +12,7 @@ function weekly(parsed,me,them){
   const by=new Map();for(const x of all){const k=weekKey(x.day);if(!by.has(k))by.set(k,[]);by.get(k).push(x)}
   const out=[];
   for(const [wk,xs] of [...by.entries()].sort((a,b)=>a[0]<b[0]?-1:1)){
-    const msgs=xs.map(x=>({who:x.name===me?'me':'them',text:x.text,min:x.min}));
+    const msgs=xs.map(x=>({who:x.name===me?'me':'them',text:x.text,min:x.min,day:x.day}));
     const nThem=msgs.filter(m=>m.who==='them').length;
     if(xs.length<MIN_MSGS||nThem<MIN_THEM)continue; // 너무 적은 주는 점수가 흔들려 빼고 '대화 적음'으로 센다
     // 점수는 날마다 끊어 시간 계산이 날을 넘지 않게 한 뒤 한 주 전체로

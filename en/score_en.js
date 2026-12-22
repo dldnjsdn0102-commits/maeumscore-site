@@ -24,7 +24,14 @@ const NEGW=/(?:^|\s)(?:not|don't|dont|do not|never|didn't|didnt|won't|wont|would
 function hitCue(t,w){const s=' '+t+' ';if(t.includes('?'))return s.includes(w);let i=s.indexOf(w);
  while(i>=0){if(!NEGW.test(s.slice(Math.max(0,i-40),i+(w.startsWith(' ')?1:0))))return true;i=s.indexOf(w,i+1)}return false}
 const isDecline=t=>!t.includes('?')&&POS.some(w=>(' '+t+' ').includes(w)&&!hitCue(t,w));
-function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=normTimes(msgs),them=msgs.filter(m=>m.who==='them'),me=msgs.filter(m=>m.who==='me');
+// 12/22 (perspective 1, board 592): people who split one message into 2-3 bubbles lost 3-11 points (length, question, laugh and warm rates per bubble).
+// Bubbles the same person sends in a row (within 2 minutes, or with no visible time as in screenshots) now count as one turn.
+const GAP=2;
+function turns(msgs,ts){const out=[];for(let i=0;i<msgs.length;i++){const m=msgs[i],t=ts[i],L=out[out.length-1],known=m.min!=null;
+ const join=L&&L.who===m.who&&(m.day&&L.day?m.day===L.day&&(!known||L.m1==null||m.min-L.m1<=GAP):!(known&&t===null)&&(t===null||L.t1===null||t-L.t1<=GAP));
+ if(join){L.text+=' '+m.text;L.n++;if(known)L.m1=m.min;if(t!==null){if(L.t0===null)L.t0=t;L.t1=t}}
+ else out.push({who:m.who,text:String(m.text),t0:t,t1:t,n:1,day:m.day,m1:known?m.min:null})}return out}
+function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=normTimes(msgs),T=turns(msgs,ts),them=T.filter(m=>m.who==='them'),me=T.filter(m=>m.who==='me');
  if(!them.length)return {score:5,parts:{'No replies':-45}};
  const p={};const ratio=them.length/Math.max(1,me.length);p['Reply ratio']=clamp(-15,12,(ratio-0.8)*20);
  const lt=mean(them.map(m=>wlen(m.text))),lm=me.length?mean(me.map(m=>wlen(m.text))):lt;
@@ -34,12 +41,12 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=n
  const pos=them.filter(m=>POS.some(w=>hitCue(m.text,w))).length/them.length;
  const neg=them.filter(m=>NEG.some(w=>m.text.includes(w))||(words(m.text).length<=2&&words(m.text).every(w=>SHORT.has(w)))||isDecline(m.text)).length/them.length;
  p['Warm words']=Math.min(14,pos*24);p['Short / putting off']=-Math.min(20,neg*30);
- const lags=[];for(let i=1;i<msgs.length;i++)if(msgs[i].who==='them'&&msgs[i-1].who==='me'&&ts[i]!==null&&ts[i-1]!==null)lags.push(Math.max(0,ts[i]-ts[i-1]));
+ const lags=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null)lags.push(Math.max(0,T[i].t0-T[i-1].t1));
  if(lags.length){const md=median(lags);p['Reply speed']=md<=5?10:md<=20?4:md<=60?-4:-12}
  p['Texts first']=msgs[0].who==='them'?6:0;
  const raw=Object.values(p).reduce((a,b)=>a+b,0),s=50+48*Math.tanh(raw/45);
  const parts={};for(const k in p)parts[k]=r1(p[k]);
  return {score:Math.trunc(Math.round(clamp(1,99,s))),parts}}
-const api={interest,normTimes,canon};
+const api={interest,turns,normTimes,canon};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScoreEN=api;
 })(this);

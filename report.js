@@ -21,8 +21,8 @@ const SIG=[
  {k:'답장 속도',see:'내 말 다음 상대 답장까지 걸린 시간의 가운데값',ref:'대화에서 빨리 받아 말할수록 서로 더 연결돼 있다고 느낀다는 연구 (Templeton 외, 2022, PNAS) — 말로 하는 대화 연구라 카톡에 그대로 옮길 수는 없어요',ex:null},
  {k:'웃음',name:'같이 웃기',see:'상대 말 속 ㅋㅋ·ㅎㅎ 같은 웃음',ref:'함께 웃는 비율이 높은 커플일수록 관계 만족·친밀감이 높게 나타났다는 연구 (Kurtz·Algoe, 2015, Personal Relationships) — 마주 앉은 대화 연구라 카톡 웃음에 그대로 옮길 수는 없어요',ex:m=>/[ㅋㅎ]{2,}/.test(m.text)},
  {k:'적극 표현',name:'다가오는 말',see:'“같이·만나·궁금” 같은 다가오는 말',ref:'마음을 여는 사람을 더 좋아하고, 좋아하는 사람에게 더 털어놓는 경향을 모은 메타분석 (Collins·Miller, 1994, Psychological Bulletin) — 다가오는 말은 이 흐름의 한 모습일 수 있어요',ex:m=>SC?SC.isPos(m.text):POS.some(w=>m.text.includes(w))},
- {k:'답장 비율',see:'내 메시지 수에 비해 상대 메시지 수',ref:'',ex:null},
- {k:'답장 길이',see:'내 메시지 평균 길이에 비해 상대 메시지 길이',ref:'',ex:null},
+ {k:'답장 비율',see:'내가 보낸 차례에 비해 상대가 보낸 차례(이어 보낸 말풍선은 한 차례)',ref:'',ex:null},
+ {k:'답장 길이',see:'내 한 차례 평균 길이에 비해 상대 한 차례 길이',ref:'',ex:null},
  {k:'단답·미루기',see:'“ㅇㅇ·나중에·글쎄” 같은 단답·미루는 말, “만나기 싫어”처럼 다가오는 말을 부정한 말',ref:'',ex:m=>SC?SC.isNeg(m.text):(NEG.some(w=>m.text.includes(w))||SHORT.has(m.text.replace(/ /g,'')))},
  {k:'먼저 말 걸기',see:'이 대화의 첫 메시지를 누가 보냈는지',ref:'',ex:null}];
 const EXPL={'답장 비율':['상대가 말을 자주 보태요','상대 말수가 적은 편이에요'],'답장 길이':['답장이 길고 성의 있어요','답장이 짧은 편이에요'],'나에게 질문':['나에 대해 되묻고 있어요','되묻는 말이 거의 없어요'],'웃음':['ㅋㅋ·ㅎㅎ로 분위기를 살려요','웃음 표현이 적어요'],'적극 표현':['만나자·같이·궁금 같은 말이 보여요','적극적인 말이 적어요'],'단답·미루기':['단답·미루는 말이 거의 없어요','“나중에·글쎄” 같은 단답이 보여요'],'답장 속도':['답장이 빨리 와요','답장 사이 간격이 길어요'],'먼저 말 걸기':['상대가 먼저 말을 걸었어요','내가 먼저 말을 걸었어요']};
@@ -41,19 +41,21 @@ const SIT=[
  ['약속을 제안하고 싶을 때','날짜·장소를 하나만 구체적으로, 거절해도 괜찮게','이번 주말에 그 전시 같이 갈래? 안 되면 다음에!'],
  ['대화를 기분 좋게 마무리할 때','다음을 기대하게 짧게 끝내기','오늘 얘기 재밌었어 ㅎㅎ 푹 쉬어!'],
  ['며칠 만에 연락할 때','안부 + 이전 대화 주제 하나','잘 지냈어? 지난번 말한 그 영화 봤어?']];
-function times(msgs){const M=root.MaeumScore;return M&&M.normTimes?M.normTimes(msgs):msgs.map(m=>m.min??null)}
-function lagMedian(msgs){const ts=times(msgs),a=[];for(let i=1;i<msgs.length;i++)if(msgs[i].who==='them'&&msgs[i-1].who==='me'&&ts[i]!=null&&ts[i-1]!=null)a.push(Math.max(0,ts[i]-ts[i-1]));
+function times(msgs){const M=SC||root.MaeumScore;return M&&M.normTimes?M.normTimes(msgs):msgs.map(m=>m.min??null)}
+// 12/22 보드 592: 점수와 같은 기준 — 같은 사람이 이어 보낸 말풍선은 한 차례(score.js turns)
+function turnsOf(msgs){const M=SC||root.MaeumScore;return M&&M.turns?M.turns(msgs,times(msgs)):msgs.map(m=>{const t=m.min??null;return {who:m.who,text:String(m.text),t0:t,t1:t,n:1}})}
+function lagMedian(msgs){const T=turnsOf(msgs),a=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!=null&&T[i-1].t1!=null)a.push(Math.max(0,T[i].t0-T[i-1].t1));
   if(!a.length)return null;a.sort((x,y)=>x-y);const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2}
 const fmtLag=m=>m==null?'시간 정보가 없어 계산하지 않았어요':m<1?'1분 안':m<60?Math.round(m)+'분':Math.round(m/60*10)/10+'시간';
 // 신호별 근거 숫자·예시 문장(상대 말 최대 2개, 짧은 것부터 — 같은 대화면 같은 예시)
 const PH=/^\((사진|동영상|이모티콘|삭제된 메시지|음성메시지|파일)\)$/;
-function evidence(sg,msgs){const them=msgs.filter(m=>m.who==='them'&&!PH.test(String(m.text).trim())),me=msgs.filter(m=>m.who==='me');
+function evidence(sg,msgs){const T=turnsOf(msgs),them=T.filter(m=>m.who==='them'&&!PH.test(String(m.text).trim())),me=T.filter(m=>m.who==='me');
   const avg=a=>a.length?Math.round(a.reduce((s,m)=>s+len(m.text),0)/a.length):0;let fact='',ex=[];
-  if(sg.k==='답장 비율')fact=`상대 메시지 ${them.length}개 · 내 메시지 ${me.length}개`;
+  if(sg.k==='답장 비율')fact=`상대 ${them.length}차례 · 나 ${me.length}차례 (이어 보낸 말풍선은 한 차례)`;
   else if(sg.k==='답장 길이'){fact=`평균 글자 수 상대 ${avg(them)}자 · 나 ${avg(me)}자`;const l=[...them].sort((a,b)=>len(b.text)-len(a.text))[0];if(l)ex=[l.text]}
   else if(sg.k==='답장 속도')fact=`상대 답장 간격 가운데값: ${fmtLag(lagMedian(msgs))}`;
   else if(sg.k==='먼저 말 걸기')fact=msgs.length?`이 대화의 첫 메시지: ${msgs[0].who==='them'?'상대':'나'}`:'';
-  else{const hit=them.filter(sg.ex);fact=`상대 메시지 ${them.length}개 중 ${hit.length}개`;ex=[...new Set(hit.map(m=>m.text))].sort((a,b)=>len(a)-len(b)||(a<b?-1:1)).slice(0,2)}
+  else{const hit=them.filter(sg.ex);fact=`상대 ${them.length}차례 중 ${hit.length}차례`;ex=[...new Set(hit.map(m=>m.text))].sort((a,b)=>len(a)-len(b)||(a<b?-1:1)).slice(0,2)}
   return {fact,ex:ex.map(t=>{t=mask(t);return len(t)>60?[...t].slice(0,60).join('')+'…':t})}}
 function plan(s,p){const A=[];const g=k=>p[k]||0;
   if(s>=70)A.push(['구체적인 약속 하나 제안하기','대화를 이어 가려는 신호가 많아요. “언제 한번”보다 날짜·장소가 있는 제안 하나가 좋아요. 거절해도 괜찮다는 여지를 같이 남겨 주세요.']);

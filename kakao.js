@@ -46,7 +46,7 @@ function parse(text){
   return {msgs:msgs.filter(x=>x.name&&x.text),speakers}}
 // 고른 '나'·'상대'만 남기고 최근 대화 묶음(마지막 날 포함 최근 메시지 max개)을 점수용 형식으로
 function pick(parsed,me,them,max){max=max||60;const all=parsed.msgs.filter(x=>x.name===me||x.name===them);
-  const tail=all.slice(-max);return tail.map(x=>({who:x.name===me?'me':'them',text:x.text,min:x.min}))}
+  const tail=all.slice(-max);return tail.map(x=>({who:x.name===me?'me':'them',text:x.text,min:x.min,day:x.day}))}
 function decode(buf){const u=new TextDecoder('utf-8').decode(buf);const bad=(u.match(/\uFFFD/g)||[]).length;
   if(bad>20){try{return new TextDecoder('euc-kr').decode(buf)}catch(_){}}return u}
 const api={parse,pick,decode};
