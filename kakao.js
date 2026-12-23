@@ -14,6 +14,11 @@ const mon=w=>MON[String(w).slice(0,3).toLowerCase()]||0;
 const RE_PCDATE=/^-{3,}\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/;
 const RE_CSV=/^(\d{4})-(\d{2})-(\d{2})\s(\d{2}):(\d{2})(?::\d{2})?,/;
 const SKIP=/(님이 들어왔습니다|님이 나갔습니다|님을 초대했습니다|채팅방 관리자가|저장한 날짜|님과 카카오톡 대화|대화 내용 내보내기|joined this chatroom|left this chatroom|invited .+ to the chatroom|Date Saved\s*:|Talk_.*\.txt)/;
+// 12/23 관점③(17시): 단체방·송금·선물 같은 '시각만 있고 말한 사람 : 없는' 시스템 줄('2026년 12월 1일 오후 8:03, 김지수님이 메시지를 가렸습니다.'·
+// 'Dec 1, 2026, 8:08 PM, Kim joined')이 앞 메시지 글 뒤에 붙어 답장이 길어지고(답장 길이 점수) 읽은 대화에 날짜·시스템 문장이 섞이던 것 →
+// 날짜·시각으로 시작하는데 메시지 모양이 아닌 줄은 버린다(앞 메시지에 안 붙임). PC판 시스템 문장도 몇 가지 더 거른다.
+const STAMP=/^(\d{4}[년.]\s*\d{1,2}[월.]\s*\d{1,2}[일.]?\s*(?:[가-힣]+요일\s*)?(?:오전|오후)?\s*\d{1,2}:\d{2}|[A-Za-z]{3,9}\.?\s+\d{1,2},\s*\d{4},?\s*(?:at\s+)?\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}\s\d{2}:\d{2})/;
+const SKIP2=/님이 (메시지를 가렸습니다|송금했습니다|선물을 보냈습니다|.+님을 내보냈습니다|방장이 되었습니다)|님을 내보냈습니다|채팅방 (이름|사진|배경)을 (바꿨|변경)|^메시지가 가려졌습니다/;
 const PLACE={'사진':'(사진)','동영상':'(동영상)','이모티콘':'(이모티콘)','삭제된 메시지입니다.':'(삭제된 메시지)','음성메시지':'(음성메시지)','Photo':'(사진)','Photos':'(사진)','Video':'(동영상)','Emoticon':'(이모티콘)','Voice Note':'(음성메시지)','This message has been deleted.':'(삭제된 메시지)','Deleted message':'(삭제된 메시지)'};
 // 12/23 관점③: 폰을 24시간제로 쓰면 내보낸 파일에 오전/오후 없이 '20:01'로 적히는데 12로 나눠 8:01로 바뀌었다(저녁 대화가 아침으로, 답장 간격이 뒤집힘) → 오전/오후·AM/PM이 있을 때만 12시간제로 계산
 function to24(ap,h,m,en){h=parseInt(h,10);const pm=ap==='오후'||String(en||'').toUpperCase()==='PM';if(ap||en){h%=12;if(pm)h+=12}return h*60+parseInt(m,10)}
@@ -41,7 +46,7 @@ function parse(text){
     if((m=line.match(RE_PCDATE))){day=m[1]+m[2].padStart(2,'0')+m[3].padStart(2,'0');last=null;continue}
     if((m=line.match(RE_PC))){last={name:m[1].trim(),text:m[5],min:to24(m[2],m[3],m[4]),day};msgs.push(last);continue}
     if(/^\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*[가-힣]*요일$/.test(line)||/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\./.test(line)&&!line.includes(':')){last=null;continue}
-    if(SKIP.test(line)){last=null;continue}
+    if(SKIP.test(line)||SKIP2.test(line)||STAMP.test(line)){last=null;continue}
     if(last)last.text+=' '+line}
   for(const x of msgs)x.text=clean(x.text);
   const cnt={};for(const x of msgs)if(x.name)cnt[x.name]=(cnt[x.name]||0)+1;
