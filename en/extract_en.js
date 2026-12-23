@@ -35,12 +35,14 @@ function photos(img,bub){const {data,width:W,height:H}=img,px=i=>[data[4*i],data
   const sc=Math.max(1,Math.round(W/260)),w=Math.ceil(W/sc),h=Math.ceil(H/sc),m=new Uint8Array(w*h),top=Math.round(W*0.30);
   for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const X=xx*sc,Y=yy*sc;if(X<W*0.02||Y<top)continue;if(d(px(Y*W+X))>30)m[yy*w+xx]=1}
   for(const r of bub)for(let yy=Math.floor(r.y/sc);yy<=Math.ceil((r.y+r.h)/sc)&&yy<h;yy++)for(let xx=Math.floor(r.x/sc);xx<=Math.ceil((r.x+r.w)/sc)&&xx<w;xx++)m[yy*w+xx]=0;
-  const mm=close(morph(morph(m,w,h,2,false),w,h,2,true),w,h),out=[];for(const r1 of comps(mm,w,h,(w*0.2)**2) /* 먼저 가는 글자(이름표·시각)를 지우고(열기) 사진 속 바탕색 비슷한 구멍을 메움(닫기) */){let k=0;for(let yy=r1.y;yy<r1.y+r1.h;yy++)for(let xx=r1.x;xx<r1.x+r1.w;xx++)k+=mm[yy*w+xx];const r0={...r1,fill:k/(r1.w*r1.h)}; /* 영어판 comps는 채움을 안 돌려줌 */const r={x:r0.x*sc,y:r0.y*sc,w:r0.w*sc,h:r0.h*sc};
+  const mm=close(morph(morph(m,w,h,2,false),w,h,2,true),w,h),out=[];for(const r1 of comps(mm,w,h,(w*0.2)**2) /* 먼저 가는 글자(이름표·시각)를 지우고(열기) 사진 속 바탕색 비슷한 구멍을 메움(닫기) */){let k=0;for(let yy=r1.y;yy<r1.y+r1.h;yy++){let l=-1,rr=-1;for(let xx=r1.x;xx<r1.x+r1.w;xx++)if(mm[yy*w+xx]){if(l<0)l=xx;rr=xx}if(l>=0)k+=rr-l+1}const r0={...r1,fill:k/(r1.w*r1.h)}; /* 영어판 comps는 채움을 안 돌려줌 — 12/24: 한국어판처럼 줄마다 왼끝~오른끝(사진 속 회색·파란 부분이 말풍선으로 빠진 구멍도 채움으로) */const r={x:r0.x*sc,y:r0.y*sc,w:r0.w*sc,h:r0.h*sc};
     if(r.w<W*0.25||r.h<W*0.2||r0.fill<0.8)continue;const who=r.x+r.w>W*0.88&&r.x>W*0.3?'me':r.x<W*0.2&&r.x+r.w<W*0.9?'them':null;if(who)out.push({...r,who,kind:r0.fill>=0.95?'photo':'sticker',fill:r0.fill})} // 꽉 찬 네모 = 사진, 모양이 덜 찬 큰 그림 = 색 있는 이모티콘(전엔 통째로 빠짐)
   return out}
 function bubbles(img,app){const W=img.width,H=img.height,{y,w}=masks(img,app),minA=(W/750)**2*1500;
   const b=[...comps(close(y,W,H),W,H,minA).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.02&&r.x<W*0.2).map(r=>({...r,who:'them'}))];
-  if(b.length)for(const ph of photos(img,b))b.push(ph);
+  // 12/24 05시 관점②(한국어판과 같음): white/blue/green parts inside a photo were picked up as extra bubbles (empty or garbage text) → drop bubbles 80%+ inside a photo/sticker box.
+  if(b.length){const ph=photos(img,b),ov=(r,q)=>Math.max(0,Math.min(r.x+r.w,q.x+q.w)-Math.max(r.x,q.x))*Math.max(0,Math.min(r.y+r.h,q.y+q.h)-Math.max(r.y,q.y));
+    for(let i=b.length-1;i>=0;i--)if(ph.some(q=>ov(b[i],q)>=0.8*b[i].w*b[i].h))b.splice(i,1);for(const q of ph)b.push(q)}
   return b.sort((a,c)=>a.y-c.y||a.x-c.x)}
 // 가림 상자(상대 이름 머리 띠·프로필 원·이름표) — 분석 전에 이미지에서 지운다
 function maskRects(img,bub){const W=img.width,r=[[0,0,W,Math.round(W*0.30)]];let prev=null;

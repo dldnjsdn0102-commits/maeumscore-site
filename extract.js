@@ -70,7 +70,10 @@ function photos(img,bub,top0){const {data,width:W,height:H}=img,px=i=>[data[4*i]
 function bubbles(img){const W=img.width,H=img.height,{y,w}=masks(img),minA=(W/750)**2*1500;
   const all=[...comps(close(y,W,H),W,H,minA).filter(r=>r.x+r.w>W*0.15).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.08).map(r=>({...r,who:'them'}))];
   const b=all.filter(r=>!(r.who==='them'&&isPill(r,W))&&!isSend(r,W,H)).map(r=>classify(r,W)).map(r=>{if(r.kind==='emoticon')return r;const l=replyLine(img,r);return l?{...r,reply:l}:r});b.top=all.length?Math.min(...all.map(r=>r.y)):null;
-  if(all.length)for(const ph of photos(img,b,b.top))b.push(ph);
+  // 관점②(12/24 05시): 사진 속 흰·노란 부분(종이·하늘·노란 물건)이 말풍선으로 따로 잡혀 빈 말·엉뚱한 글자('`배 배')가 한 차례 더 생기던 것 →
+  // 사진(또는 큰 그림) 네모 안에 80% 넘게 들어간 말풍선은 버린다. 사진 바깥의 진짜 말풍선은 겹치지 않아 그대로.
+  if(all.length){const ph=photos(img,b,b.top),ov=(r,q)=>Math.max(0,Math.min(r.x+r.w,q.x+q.w)-Math.max(r.x,q.x))*Math.max(0,Math.min(r.y+r.h,q.y+q.h)-Math.max(r.y,q.y));
+    for(let i=b.length-1;i>=0;i--)if(ph.some(q=>ov(b[i],q)>=0.8*b[i].w*b[i].h))b.splice(i,1);for(const q of ph)b.push(q)}
   return b.sort((a,c)=>a.y-c.y||a.x-c.x)}
 // 가림 상자(상대 이름 머리 띠·프로필 원·이름표) — 분석 전에 이미지에서 지운다
 // 머리 띠: 아이폰 캡처는 상태 바+이름 띠가 폭의 20%를 넘는다 → 첫 말풍선(또는 날짜 띠) 바로 위까지 덮되 폭의 30%를 넘지 않게(m6)
