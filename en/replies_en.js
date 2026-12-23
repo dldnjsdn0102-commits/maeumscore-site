@@ -15,7 +15,8 @@ const P={
  light:['Reply whenever, no rush :)','Let\'s catch up when things calm down!','Hope you get some rest tonight'],
  plan:['We should hang out sometime next week!','Want to pick a day that works for you?','My treat next time, I know a good spot'],
  next:['Good morning! Did you sleep well?','That was fun last night haha any plans today?','Have a good day! Did you eat yet?'],
- warm:['Talking with you always makes time fly lol','That was fun, thanks for the chat :)']};
+ warm:['Talking with you always makes time fly lol','That was fun, thanks for the chat :)','I like talking with you haha what else is new?']};
+// 12/24 보드 897: warm[1]은 대화를 끝내는 말이라 끝인사(bye 등)에만 쓰고, 이어 가는 대화(55점+)에는 warm[0]·warm[2]만
 // 12/23 관점④(17시): 한국어판과 같게 — 질문이면 모두 'Pretty good actually! How about you?'(지난 일 답)가 나와 'do you like sushi?'·'what time do you get off?'에도 맞지 않던 것 →
 // 질문 모양별 답, 안 맞는 질문엔 답 예시 없음. 끝인사·힘든 일·고마움·사과·축하할 일엔 먼저 반응하고, 끝인사·힘든 일엔 약속·새 질문 예시를 뺀다.
 const QA=[[/^\s*(are )?you (ok|okay|alright|good)\s*\?/i,['Yeah I\'m okay :) thanks for asking','I\'m good! Just a long day. You?']],[/how (are|r) (you|u)( doing)?\b|how'?s it going|how have you been/i,['Doing good! How about you?','Pretty good haha how are you?']], // 01h: 'how r u doing?' got 'What about yours?'
@@ -153,7 +154,7 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  // 12/23 관점④: 'Let's catch up when things calm down' assumes they're busy — only offer it when their messages say so (busy/tired/later/work).
  const busy=them.some(m=>/\b(busy|tired|exhausted|sleepy|later|work|working|late|bed|sleep)\b/i.test(askFree(m.text))),LIGHT=busy?P.light:[P.light[0]]; // 01h: 'Hope you get some rest tonight' only when they sound busy/tired (sample mid chat got it first)
  if((p['Short / putting off']||0)<=-8||s<40)add(pick(LIGHT,3));
- if(s>=55)add(pick(P.warm,4));
+ if(s>=55)add(pick([P.warm[0],P.warm[2]],4));
  for(let k=0;out.length<3;k++)add(pick(s>=55||!busy&&k%2?P.ask:LIGHT,k+5));
  return out.slice(0,3)}
 const api={suggest,BAN,P};if(typeof module!=='undefined')module.exports=api;else root.MaeumRepliesEN=api;

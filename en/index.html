@@ -205,10 +205,12 @@ let DEMO_ON=false;let payOpenSent=false,poW=false;function payOpenWatch(){if(pay
 function unlocked(){try{return localStorage.getItem('ms_en_key_ok')==='1'}catch(_){return false}}
 function applyLock(){const on=!unlocked();$('paybox').hidden=!on;if(on)payOpenWatch();
  [...$('sig').children].forEach((li,k)=>{li.classList.toggle('lk',on&&k>0);li.querySelectorAll('a').forEach(a=>a.tabIndex=on&&k>0?-1:0)});[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
- const soon=!CFG.buy;$('payH').textContent=soon?'All 3 signals and 3 replies — coming soon':'Unlock all 3 signals and 3 replies';
+ const soon=!CFG.buy;$('payH').textContent=soon?(DEMO_ON?'This is a sample chat':'All 3 signals and 3 replies — coming soon'):'Unlock all 3 signals and 3 replies';
  $('payNote').hidden=soon;$('soonNote').hidden=!soon;$('keyL').hidden=soon;$('key').hidden=soon;$('unlock').hidden=soon;$('paymsg').hidden=soon;$('demoPay').hidden=soon||!DEMO_ON;
  const buy=$('buy');buy.onclick=null;
- if(soon){buy.removeAttribute('href');buy.setAttribute('aria-disabled','true');buy.textContent='Unlock — coming soon'}
+ // 12/24 보드 897: 샘플 결과 + 결제 준비 전 — 잠긴 칸이 무엇인지 헷갈리지 않게 '내 대화는 지수·신호 1·답장 1 무료' 안내와 '내 대화 해 보기' 버튼
+ if(soon&&DEMO_ON){$('soonNote').textContent='With your own chat, the index, 1 signal and 1 reply idea are free. The other signals and replies are coming soon.';buy.removeAttribute('href');buy.removeAttribute('aria-disabled');buy.textContent='Try my own chat';buy.onclick=e=>{e.preventDefault();$('demoMine').click()}}
+ else if(soon){$('soonNote').textContent='Full signals and reply ideas are coming soon. The index stays free.';buy.removeAttribute('href');buy.setAttribute('aria-disabled','true');buy.textContent='Unlock — coming soon'}
  else if(DEMO_ON){buy.removeAttribute('href');buy.removeAttribute('aria-disabled');buy.textContent='Try my own chat';buy.onclick=e=>{e.preventDefault();$('demoMine').click()}}
  else{buy.href=CFG.buy+(CFG.buy.includes('?')?'&':'?')+'ref='+encodeURIComponent(REF);buy.removeAttribute('aria-disabled');buy.textContent='Unlock for $4.99'}}
 async function unlock(){const k=$('key').value.trim();if(!/^[A-Z0-9]{8}(-[A-Z0-9]{8}){3}$/i.test(k)){$('paymsg').textContent='Please paste the full license key from your Gumroad receipt.';$('key').focus();return}
@@ -229,7 +231,7 @@ addEventListener('load',()=>setTimeout(()=>{/* ⑥: 데이터 절약 모드를 �
 const BAND=s=>s>=75?['Lots of signs they want to keep talking','#ff8fb1']:s>=55?['Interested, but still a bit careful','#ffc27a']:s>=35?['Replies are short and lukewarm','#9fb4ff']:['Not much energy in this chat right now','#8fa0c8'];
 // 12/23 관점④: same as KO — 'Warm words' and 'Short / putting off' notes name what was actually found (list words and counts only)
 function exEN(k,v,msgs){const base=EXPL[k]?EXPL[k][v>0?0:1]:'';let f=null;try{f=MaeumScoreEN.found?MaeumScoreEN.found(msgs):null}catch(_){}if(!f)return base;
-  if(k==='Warm words'&&v>0&&f.pos.length)return 'Warm words like “'+f.pos.slice(0,3).join(' · ')+'” show up';
+  if(k==='Warm words'&&v>0&&f.pos.length){const w=f.pos.slice(0,3).map(x=>'“'+String(x).trim()+'”');return 'Warm words like '+(w.length>1?w.slice(0,-1).join(', ')+' and '+w[w.length-1]:w[0])+' show up'} // 12/24 보드 897: 가운뎃점 → 영어식 'a, b and c'
   if(k==='Short / putting off'&&v<0){const a=[];const x=(n,one,many)=>n+' '+(n>1?many:one);if(f.short)a.push(x(f.short,'one-word reply','one-word replies'));if(f.put)a.push(x(f.put,'“later / busy” reply','“later / busy” replies'));if(f.no)a.push(x(f.no,'turn-down','turn-downs'));if(a.length)return a.join(', ')+' in this chat'}
   if(k==='Laughter'&&v>0&&f.laugh&&f.laugh.length)return '“'+f.laugh.slice(0,3).join(' / ')+'” keeps the mood light';
   // 12/24 viewpoint 4: reply speed from the measured median gap ('They usually reply within 3 min')
