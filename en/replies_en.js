@@ -15,7 +15,7 @@ const P={
  light:['Reply whenever, no rush :)','Let\'s catch up when things calm down!','Hope you get some rest tonight'],
  plan:['We should hang out sometime next week!','Want to pick a day that works for you?','My treat next time, I know a good spot'],
  next:['Good morning! Did you sleep well?','That was fun last night haha any plans today?','Have a good day! Did you eat yet?'],
- warm:['Talking with you always makes time fly lol','That was fun, thanks for the chat :)','I like talking with you haha what else is new?']};
+ warm:['Talking with you always makes time fly lol','That was fun, thanks for the chat :)','Love talking about this with you haha']};
 // 12/24 보드 897: warm[1]은 대화를 끝내는 말이라 끝인사(bye 등)에만 쓰고, 이어 가는 대화(55점+)에는 warm[0]·warm[2]만
 // 12/23 관점④(17시): 한국어판과 같게 — 질문이면 모두 'Pretty good actually! How about you?'(지난 일 답)가 나와 'do you like sushi?'·'what time do you get off?'에도 맞지 않던 것 →
 // 질문 모양별 답, 안 맞는 질문엔 답 예시 없음. 끝인사·힘든 일·고마움·사과·축하할 일엔 먼저 반응하고, 끝인사·힘든 일엔 약속·새 질문 예시를 뺀다.
