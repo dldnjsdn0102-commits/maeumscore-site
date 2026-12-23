@@ -79,6 +79,8 @@ async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.h
     if(!t.replace(/[^가-힣A-Za-z0-9ㄱ-ㅎㅏ-ㅣ]/g,'')&&read.emoji)t='(이모티콘)'; // 이모지만 보낸 말풍선 — 대화 파일의 자리 표시와 같게
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
                           :{x:b.x+b.w,y:b.y+(b.h>>1),w:Math.min(W-b.x-b.w,Math.trunc(W*0.2)),h:b.h-(b.h>>1)};
+    // 12/24 관점②: 사진·큰 이모티콘은 키가 커서 옆 시각 칸(아래 절반)이 너무 높아 작은 시각을 못 읽었다(사진 차례 시각이 늘 비어 속도 계산에서 빠짐) → 맨 아래 폭 7% 높이만 읽는다
+    if(b.kind&&b.h>W*0.12){const hh=Math.round(W*0.07);tr.y=b.y+b.h-hh;tr.h=hh}
     const ts=tr.w>4?await read(timeWorker,c,tr,false):null,tm=ts!=null?E.parseTime(ts):null;msgs.push({who:b.who,text:t,min:tm,ap:tm!=null&&!!(E.hasAP&&E.hasAP(ts)),box:b})}
   // 관점②(12/24 05시): 말 사이 날짜 띠('12월 23일 수요일')가 있으면 그 뒤 첫 말에 '날 바뀜'(brk) 표시 → 점수에서 앞 말과의 간격을 속도에 넣지 않음.
   // '여기까지 읽었습니다' 같은 띠는 날짜 글자가 없어 건너뜀.

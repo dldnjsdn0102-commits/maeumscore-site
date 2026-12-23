@@ -58,6 +58,8 @@ async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.h
     let t=b.kind==='photo'?'(photo)':b.kind?'(media)':E.hide(E.tidy(await read(worker,c,b,multi)));if(!t.replace(/[^A-Za-z0-9]/g,'')&&read.emoji)t='(emoji)'; // emoji-only bubble
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
                           :{x:b.x+b.w,y:b.y+(b.h>>1),w:Math.min(W-b.x-b.w,Math.trunc(W*0.2)),h:b.h-(b.h>>1)};
+    // 12/24 관점②: photos/stickers are tall, so the time strip beside them (lower half) was too tall to read the tiny time → read only the bottom 7%-of-width strip
+    if(b.kind&&b.h>W*0.12){const hh=Math.round(W*0.07);tr.y=b.y+b.h-hh;tr.h=hh}
     const ts=tr.w>4?await read(timeWorker,c,tr,false):null,tm=ts!=null?E.parseTime(ts):null;msgs.push({who:b.who,text:t,min:tm,ap:tm!=null&&!!(E.hasAP&&E.hasAP(ts)),box:b})}
   // 12/24 관점②: a date pill between messages → mark the next message brk (day changed; that gap is left out of reply speed). 'Messages are end-to-end encrypted' etc. have no date words.
   try{for(const pl of (E.datePills?E.datePills(img,bub):[])){const i=msgs.findIndex(m=>m.box.y>pl.y);if(i<=0)continue;
