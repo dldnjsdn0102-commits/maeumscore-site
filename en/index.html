@@ -65,7 +65,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .track b{position:absolute;top:0;bottom:0;border-radius:7px}
 .track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:rgba(255,255,255,.35)}
 .sig{display:grid;gap:10px;padding:0;list-style:none;margin:0}
-.sig li{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px}
+.sig li{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px}.sig .gl{display:inline-block;margin:0 0 -8px;min-height:44px;line-height:44px;font-size:15px;color:#ffd9a8}
 .reply{display:grid;gap:10px}
 .reply button{text-align:left;background:#fff;color:#2b1d4a;border:0;border-radius:16px 16px 4px 16px;padding:12px 14px;font:inherit;font-size:17px;min-height:48px;cursor:pointer;justify-self:end;max-width:92%}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
@@ -204,7 +204,7 @@ try{if(!sessionStorage.getItem('ms_en_v')){sessionStorage.setItem('ms_en_v','1')
 let DEMO_ON=false;let payOpenSent=false,poW=false;function payOpenWatch(){if(payOpenSent||poW||!('IntersectionObserver' in window))return;const el=$('paybox');if(!el)return;poW=true;const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!el.hidden&&!payOpenSent&&!DEMO_ON&&CFG.buy){payOpenSent=true;io.disconnect();try{if(sessionStorage.getItem('ms_en_po'))return;sessionStorage.setItem('ms_en_po','1')}catch(_){}beacon('payopen')}},{threshold:.5});io.observe(el)}
 function unlocked(){try{return localStorage.getItem('ms_en_key_ok')==='1'}catch(_){return false}}
 function applyLock(){const on=!unlocked();$('paybox').hidden=!on;if(on)payOpenWatch();
- [...$('sig').children].forEach((li,k)=>li.classList.toggle('lk',on&&k>0));[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
+ [...$('sig').children].forEach((li,k)=>{li.classList.toggle('lk',on&&k>0);li.querySelectorAll('a').forEach(a=>a.tabIndex=on&&k>0?-1:0)});[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
  const soon=!CFG.buy;$('payH').textContent=soon?'All 3 signals and 3 replies — coming soon':'Unlock all 3 signals and 3 replies';
  $('payNote').hidden=soon;$('soonNote').hidden=!soon;$('keyL').hidden=soon;$('key').hidden=soon;$('unlock').hidden=soon;$('paymsg').hidden=soon;$('demoPay').hidden=soon||!DEMO_ON;
  const buy=$('buy');buy.onclick=null;
@@ -267,13 +267,15 @@ function trendShow(t){const box=$('trendbox');if(!t){box.hidden=true;return}box.
   $('tChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly interest index: ${ws.map(w=>MD(w.week)+' '+w.score).join(', ')}">${g}</svg>`;
   const rows=ws.slice(-6).reverse().map(w=>`<tr><td>${MD(w.week)}</td><td>${w.score}</td><td>${w.lag==null?'-':w.lag<1?'<1 min':w.lag+' min'}</td><td>${w.first}%</td><td>${w.count}</td></tr>`).join('');
   $('tTable').innerHTML=`<thead><tr><th>Week of</th><th>Index</th><th>Reply gap</th><th>They text first</th><th>Messages</th></tr></thead><tbody>${rows}</tbody>`}
+/* 관점⑪(12/24) 신호마다 맞는 영어 가이드(새 탭) */
+const GLE={'Reply speed':'reply-speed','Short / putting off':'short-replies','Questions to you':'question-back','Laughter':'laugh-together','Texts first':'who-texts-first'};
 function render(r,msgs,masked,demo,trend){$('maskedS').textContent=demo?'See the sample':'See the masked screenshot';try{trendShow(trend||null)}catch(_){$('trendbox').hidden=true}beacon('result');netShow(msgs);DEMO_ON=!!demo;$('demoBan').hidden=!demo;$('demoPay').hidden=!demo;const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
   {/* 관점⑪(12/24) 한국어판과 같이: 나·상대를 바꿔 같은 규칙으로 센 '내 쪽 지수' 한 줄(기기 안 계산) */let mine=null;try{mine=MaeumScoreEN.mine(msgs)}catch(_){}
    const bl=$('bal');bl.hidden=mine==null;if(mine!=null){const d=mine-s;bl.innerHTML=`By the same rules, <b>your side scores ${mine}</b>. `+(Math.abs(d)<=10?'You\'re both keeping the chat going about equally.':d>0?'Right now you\'re doing more to keep the chat going.':'Right now they\'re doing more to keep the chat going.')}}
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
     return `<div class="bar"><span>${k}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
-  $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${k}</b><br><span class="note">${exEN(k,v,msgs)}</span></li>`).join('');
+  $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${k}</b><br><span class="note">${exEN(k,v,msgs)}</span>${GLE[k]?`<br><a class="gl" href="/en/guide/${GLE[k]}/" target="_blank" rel="noopener">Read the guide ↗</a>`:''}</li>`).join('');
   {/* 12/23 관점④: same as KO — if your message is last, suggest waiting for their reply; if you said good night, the ideas are for tomorrow */
    let n=0;try{const T=MaeumScoreEN.turns(msgs,MaeumScoreEN.normTimes(msgs));for(let i=T.length-1;i>=0&&T[i].who==='me';i--)n++}catch(_){}
    const bye=n>0&&/good ?night|\bgn\b|sweet dreams|sleep well|night night/i.test(String(msgs[msgs.length-1].text)),ml=$('mineLast');ml.hidden=!n;

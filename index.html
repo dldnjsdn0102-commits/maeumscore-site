@@ -65,7 +65,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .track b{position:absolute;top:0;bottom:0;border-radius:7px}
 .track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:rgba(255,255,255,.35)}
 .sig{display:grid;gap:10px;padding:0;list-style:none;margin:0}
-.sig li{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px}
+.sig li{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px}.sig .gl{display:inline-block;margin:0 0 -8px;min-height:44px;line-height:44px;font-size:15px;color:#ffd9a8}
 .reply{display:grid;gap:10px}
 .reply button{text-align:left;background:#fff;color:#2b1d4a;border:0;border-radius:16px 16px 4px 16px;padding:12px 14px;font:inherit;font-size:17px;min-height:48px;cursor:pointer;justify-self:end;max-width:92%}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
@@ -279,7 +279,7 @@ try{if(!sessionStorage.getItem('ms_v')){sessionStorage.setItem('ms_v','1');beaco
 let payOpenSent=false,poW=false;function payOpenWatch(){if(payOpenSent||poW||!('IntersectionObserver' in window))return;const el=$('paybox');if(!el)return;poW=true;const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!el.hidden&&!payOpenSent&&!SRC.startsWith('예시')){payOpenSent=true;io.disconnect();try{if(sessionStorage.getItem('ms_po'))return;sessionStorage.setItem('ms_po','1')}catch(_){}beacon('payopen')}},{threshold:.5});io.observe(el)}
 function access(){return paidNow}
 function applyLock(){const on=!!PAY.worker&&!access();$('paybox').hidden=!on;if(on)payOpenWatch();
- [...$('sig').children].forEach((li,k)=>li.classList.toggle('lk',on&&k>0));[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
+ [...$('sig').children].forEach((li,k)=>{li.classList.toggle('lk',on&&k>0);li.querySelectorAll('a').forEach(a=>a.tabIndex=on&&k>0?-1:0)});[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
  const tl=on&&trendOn;$('tLock').classList.toggle('lk',tl);$('tLock').setAttribute('aria-hidden',tl?'true':'false');$('tGo').hidden=!tl;rpState(on)}
 async function payStart(){const plan=document.querySelector('input[name=plan]:checked').value,phone=$('phone').value.replace(/\D/g,'');
  if(!$('agree').checked){$('paymsg').textContent='환불 규정·이용약관 동의에 체크해 주세요.';$('agree').focus();return}
@@ -334,6 +334,8 @@ function ex(k,v,msgs){const base=EXPL[k]?EXPL[k][v>0?0:1]:'';let f=null;try{f=ms
   if(k==='답장 속도'&&f.lag!=null){const m=f.lag,t=m<1?'1분':m<60?Math.round(m)+'분':Math.round(m/6)/10+'시간';return v>0?'답장이 보통 '+t+' 안에 와요':'답장까지 보통 '+t+'쯤 걸려요'}
   return base}
 const REPLIES={hi:['주말에 시간 되면 그 카페 같이 가 볼래?','너 얘기 듣는 거 재밌다 ㅋㅋ 다음엔 직접 들려줘','그럼 다음 주에 날 잡자!'],mid:['오늘 하루는 어땠어?','요즘 빠져 있는 거 있어? 궁금하다','바쁜 거 끝나면 편할 때 얘기해 ㅎㅎ'],lo:['요즘 많이 바쁘구나, 무리하지 마!','편할 때 답해 줘 ㅎㅎ','다음에 시간 맞으면 밥 한번 먹자']};
+/* 관점⑪(12/24) 경쟁 앱은 신호를 누르면 설명 글로 이어짐 → 신호마다 맞는 가이드(새 탭이라 결과는 그대로, 대화는 안 넘어감) */
+const GL={'답장 비율':'reply-signals','답장 길이':'reply-length','나에게 질문':'question-back','웃음':'laugh-reply','적극 표현':'reply-signals','단답·미루기':'short-replies','답장 속도':'reply-speed','먼저 말 걸기':'who-texts-first'};
 function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(trend);
   {/* 관점⑫(12/23) 급한 사람: 예시 대화 결과를 내 결과로 착각하고 결제하지 않게 맨 위·결제 상자에 표시 */const dm=SRC.startsWith('예시');$('demoBan').hidden=!dm;$('demoPay').hidden=!dm;
    /* 보드 624 사장 결정(12/23): 예시 결과에서는 1회 결제 대신 '내 대화 올리기'(결제 입력칸 숨김), payopen 집계 안 보냄. 결제 처리 코드는 그대로 */
@@ -346,7 +348,7 @@ function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(tr
   const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
     return `<div class="bar"><span>${NM(k)}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
-  $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${NM(k)}</b><br><span class="note">${ex(k,v,msgs)}</span></li>`).join('');
+  $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${NM(k)}</b><br><span class="note">${ex(k,v,msgs)}</span>${GL[k]?`<br><a class="gl" href="/guide/${GL[k]}/" target="_blank" rel="noopener">이 신호 가이드 읽기 ↗</a>`:''}</li>`).join('');
   const rp=window.MaeumReplies?MaeumReplies.suggest(msgs,r):REPLIES[s>=70?'hi':s>=40?'mid':'lo'];
   {/* 관점④(12/23 17시): 마지막 말이 내 메시지인데(상대 답 전) '다음에 보낼 답장'을 바로 더 보내라는 것처럼 보였음 → 연달아 보내기 부담 안내, 내가 끝인사로 마쳤으면 다음 날 첫 말이라고 알림 */
    let n=0;try{const T=MaeumScore.turns(msgs,MaeumScore.normTimes(msgs));for(let i=T.length-1;i>=0&&T[i].who==='me';i--)n++}catch(_){}
