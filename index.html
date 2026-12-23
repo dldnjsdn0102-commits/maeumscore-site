@@ -294,9 +294,9 @@ async function poll(o,plan,n){if(n>200){$('paymsg').textContent='결제 확인�
 // 510④ 관계 리포트: 결제 후 열림. 폰 안에서 만들고 PDF는 브라우저 인쇄(서버 전송 없음).
 let SRC='대화 캡처';
 function rpState(on){const g=$('rpgo');if(!g)return;$('rpbox').classList.toggle('locked',on);
-  if(on){g.textContent='결제하면 리포트가 열려요 ↓';$('rpsave').hidden=true;$('rpdoc').innerHTML='';$('rpmsg').textContent=''}
+  if(on){g.textContent=SRC.startsWith('예시')?'관계 리포트 예시 보기 ↑':'결제하면 리포트가 열려요 ↑';$('rpsave').hidden=true;$('rpdoc').innerHTML='';$('rpmsg').textContent=''}
   else if(!$('rpdoc').innerHTML){g.textContent='관계 리포트 보기';$('rpsave').hidden=true}}
-function rpOpen(){if(!last)return;if(PAY.worker&&!access()){$('paybox').scrollIntoView({behavior:'smooth',block:'start'});return}
+function rpOpen(){if(!last)return;if(PAY.worker&&!access()){/* 관점⑤(12/24) 결제 상자는 리포트 칸 위에 있음(화살표 ↑). 예시 대화는 결제가 안 되니 리포트 예시를 열어 보여 줌 */if(SRC.startsWith('예시')){if($('rsBox2').hidden)sampleToggle(2);$('rsOpen2').scrollIntoView({behavior:'smooth',block:'start'});return}$('paybox').scrollIntoView({behavior:'smooth',block:'start'});return}
   const tr=trendOn?{svg:$('tChart').innerHTML,dir:$('tDir').textContent}:null;
   const d=new Date(),date=d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
   $('rpdoc').innerHTML=MaeumReport.build({r:last.r,msgs:last.msgs,trend:tr,replies:last.rp,source:SRC,date,sample:SRC.startsWith('예시')});
