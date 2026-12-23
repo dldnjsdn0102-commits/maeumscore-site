@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' https://maeumscore-pay.deloshopdelo.workers.dev; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'none'; base-uri 'self'; object-src 'none'">
+<script>
+// 관점⑧(12/23): 한국어판과 같게 — 이 화면이 밖으로 보내는 요청을 전부 적어 두고 결과 화면에 '보낸 대화 0 bytes'를 보여 준다. 기록은 폰 안에만.
+window.__net=[];(function(){const N=window.__net,rec=(kind,method,url,body)=>{let u;try{u=new URL(url,location.href)}catch(_){u={host:'?',pathname:String(url),search:''}}
+ const b=body==null?'':typeof body==='string'?body:(typeof Blob!=='undefined'&&body instanceof Blob)?'[file '+body.size+' bytes]':String(body);
+ N.push({t:performance.now(),kind,method:String(method||'GET').toUpperCase(),host:u.host,path:u.pathname,q:u.search||'',same:u.host===location.host,body:b,bytes:new TextEncoder().encode(b).length})};
+ const f=window.fetch;if(f)window.fetch=function(i,o){try{rec('fetch',(o&&o.method)||(i&&i.method),typeof i==='string'?i:(i&&i.url)||String(i),o&&o.body)}catch(_){}return f.apply(this,arguments)};
+ const X=XMLHttpRequest.prototype,xo=X.open,xs=X.send;X.open=function(m,u){this.__r=[m,u];return xo.apply(this,arguments)};X.send=function(b){try{rec('xhr',this.__r&&this.__r[0],this.__r&&this.__r[1],b)}catch(_){}return xs.apply(this,arguments)};
+ if(navigator.sendBeacon){const sb=navigator.sendBeacon.bind(navigator);navigator.sendBeacon=function(u,b){try{rec('beacon','POST',u,b)}catch(_){}return sb(u,b)}}})();
+</script>
 <title>Maeum Score — Do they like me? Chat screenshot interest index</title>
 <meta name="description" content="Upload a chat screenshot and get an interest index, key signals and next reply ideas — read on your phone, never uploaded. For fun and reference.">
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -52,6 +61,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 h2{font-size:19px;margin:0 0 10px}
 .note{font-size:16px;color:var(--sub)}
+.net{border-color:rgba(140,230,170,.55);background:linear-gradient(180deg,rgba(120,220,160,.16),rgba(120,220,160,.05))}.net .big{font-size:22px;font-weight:800;margin:0}.net .big b{color:#9ff0bf;white-space:nowrap}.net details{margin-top:8px}.net summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#ffd9a8;font-weight:700;font-size:16px}.net ol{padding-left:20px;margin:6px 0;font-size:15px;color:var(--sub)}.net li{margin:6px 0;overflow-wrap:anywhere}.net code{font-size:14px;color:#fff;background:rgba(0,0,0,.25);border-radius:6px;padding:1px 5px}.net.bad{border-color:rgba(255,150,150,.6);background:rgba(255,120,120,.15)}.net.bad .big b{color:#ffb3b3}
 .err{background:rgba(255,120,120,.15);border-color:rgba(255,150,150,.5)}
 img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;border-radius:14px;margin-top:10px}
 .guide{display:flex;gap:10px;align-items:flex-end;margin-top:16px}
@@ -110,6 +120,12 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <div class="card"><div class="hero">
       <div class="ring" id="ring"><span><span id="score">0</span><small>/ 100</small></span></div>
       <div><div class="note">Interest index</div><div class="one" id="one"></div></div></div></div>
+    <div class="card net" id="netbox" hidden>
+      <p class="big" id="netBig">Chat text sent this time: <b>0 bytes</b></p>
+      <p class="note" id="netSub" style="margin:4px 0 0"></p>
+      <details><summary>See every request this page sent</summary><ol id="netList"></ol>
+        <p class="note" style="margin:6px 0 0">The text reader and its language file are only <b>downloaded</b> from this site the first time (nothing is sent). A browser security rule (CSP) on this page blocks connections to anything except maeumscore.com and our visit-count server. Once the reader is ready (usually 10–20 s), screenshot reading still works in airplane mode.</p></details>
+    </div>
     <div class="card"><h2>What moved the score</h2><div class="bars" id="bars"></div>
       <p class="note" style="margin-top:10px">Right of the center line raised the score; left of it lowered it.</p></div>
     <div class="card"><h2>3 signals worth noticing</h2><ul class="sig" id="sig"></ul></div>
@@ -168,7 +184,21 @@ function waitNote(){const n=$('wnote'),t0=Date.now();n.hidden=false;
 addEventListener('load',()=>setTimeout(()=>{/* ⑥: 데이터 절약 모드를 켠 사람에게는 약 6MB 글자 읽기 도구를 미리 받지 않음(사진을 고를 때 받음) */let sd=false;try{const c=navigator.connection;sd=!!(c&&(c.saveData||/^(slow-)?2g$/.test(c.effectiveType||'')))}catch(_){}if(!sd)getWorkers().catch(()=>{})},1200));
 const BAND=s=>s>=75?['Lots of signs they want to keep talking','#ff8fb1']:s>=55?['Interested, but still a bit careful','#ffc27a']:s>=35?['Replies are short and lukewarm','#9fb4ff']:['Not much energy in this chat right now','#8fa0c8'];
 const EXPL={'Reply ratio':['They add to the chat often','They send fewer messages than you'],'Reply length':['Their replies are long and thoughtful','Their replies are on the short side'],'Questions to you':['They ask about you','They rarely ask back'],'Laughter':['haha / lol keeps the mood light','Little laughter in the chat'],'Warm words':['Words like “together”, “when”, “can\'t wait” show up','Few warm or eager words'],'Short / putting off':['Hardly any one-word or “later” replies','One-word or “later / busy” replies show up'],'Reply speed':['They reply quickly','Long gaps between replies'],'Texts first':['They started the conversation','You started the conversation'],'No replies':['','We couldn\'t see their bubbles']};
-function render(r,msgs,masked,demo){beacon('result');$('demoBan').hidden=!demo;$('demoPay').hidden=!demo;const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
+let T0=0;function netMark(){T0=performance.now()}
+const EVN={visit:'visit',result:'result seen',demo:'sample viewed',payopen:'checkout box seen',paid:'paid'};
+function netShow(msgs){const N=(window.__net||[]).filter(n=>n.t>=T0),txt=msgs.map(m=>String(m.text||'')).filter(t=>[...t].length>=2);
+  const leak=N.filter(n=>{const all=n.body+' '+decodeURIComponent(n.q||'');return txt.some(t=>all.includes(t))});
+  $('netbox').hidden=false;$('netbox').classList.toggle('bad',leak.length>0);
+  $('netBig').innerHTML=leak.length?'Requests containing chat text: <b>'+leak.length+'</b>':'Chat text sent this time: <b>0 bytes</b>';
+  $('netSub').textContent=leak.length?'This should never happen. Please close the page and email deloshopdelo@gmail.com.':(N.length?(N.length>1?'We checked all '+N.length+' requests':'We checked the one request')+' this page sent. None contain your chat.':'This page sent nothing while reading your chat.');
+  const ol=$('netList');ol.textContent='';
+  if(!N.length){const li=document.createElement('li');li.textContent='No requests sent';ol.appendChild(li)}
+  for(const n of N){const li=document.createElement('li');let ev='';try{ev=JSON.parse(n.body).ev||''}catch(_){}
+    const what=n.path==='/v'?'Visit count'+(EVN[ev]?" '"+EVN[ev]+"'":''):n.method==='GET'?'File download':'Request';
+    li.append(what+' · '+n.method+' '+n.host+n.path+' · '+n.bytes+' bytes');
+    if(n.body){li.append(document.createElement('br'),'Exactly what was sent: ');const c=document.createElement('code');c.textContent=n.body.slice(0,200);li.appendChild(c)}
+    ol.appendChild(li)}}
+function render(r,msgs,masked,demo){beacon('result');netShow(msgs);$('demoBan').hidden=!demo;$('demoPay').hidden=!demo;const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
     return `<div class="bar"><span>${k}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
@@ -177,7 +207,7 @@ function render(r,msgs,masked,demo){beacon('result');$('demoBan').hidden=!demo;$
   applyLock();if(masked)$('masked').src=masked.toDataURL('image/jpeg',.8);
   const ol=$('readList');ol.textContent='';for(const m of msgs){const li=document.createElement('li');li.textContent=(m.who==='me'?'You: ':'Them: ')+m.text;ol.appendChild(li)}
   last={s,one,col,parts};$('cardImg').hidden=true;$('cardAct').hidden=true;show('result');$('score').textContent=s}
-async function go(file){if(!file)return;show('work');step(0);let stop=null;
+async function go(file){if(!file)return;netMark();show('work');step(0);let stop=null;
   try{const bmp=await createImageBitmap(file);if(!wReady)stop=waitNote();const [w,tw]=await getWorkers();if(stop){stop();stop=null}step(2);const out=await MaeumPipelineEN.analyze(w,tw,bmp);step(3);
     if(out.msgs.length<2){$('failT').textContent=FAIL0[0];$('failD').textContent=FAIL0[1];show('fail');return}render(out.result,out.msgs,out.masked)}
   catch(e){if(stop){stop();$('failT').textContent="Couldn't download the text reader";$('failD').textContent='Check your internet connection and choose the photo again.'}
@@ -211,7 +241,7 @@ const DEMO={demo:[{who:'me',text:'How did your presentation go today?',min:1260}
  demoMid:[{who:'me',text:'What are you up to this weekend?',min:1200},{who:'them',text:'Not sure yet',min:1230},{who:'me',text:'There is a movie out that looks good',min:1232},{who:'them',text:'Oh really? Which one?',min:1290},{who:'me',text:'The space one',min:1291},{who:'them',text:'Sounds fun, I should watch it sometime',min:1350}],
  demoLo:[{who:'me',text:'The weather was so nice today! Did you go for a walk?',min:1140},{who:'them',text:'yeah',min:1260},{who:'me',text:'I went to the park too, it was packed haha',min:1262},{who:'them',text:'busy, later',min:1400},{who:'me',text:'Sure, text me whenever',min:1401},{who:'them',text:'ok',min:1500}]};
 function demoCanvas(){const c=document.createElement('canvas');c.width=900;c.height=360;const x=c.getContext('2d');x.fillStyle='#2b1d4a';x.fillRect(0,0,900,360);x.fillStyle='#fff';x.textAlign='center';x.font='700 44px sans-serif';x.fillText('Sample chat (not a real person)',450,160);x.fillStyle='#d9cff3';x.font='500 32px sans-serif';x.fillText('Your own chat is read the same way',450,220);return c}
-for(const id in DEMO)$(id).onclick=()=>{beacon('demo');render(MaeumScoreEN.interest(DEMO[id]),DEMO[id],demoCanvas(),true)};
+for(const id in DEMO)$(id).onclick=()=>{netMark();beacon('demo');render(MaeumScoreEN.interest(DEMO[id]),DEMO[id],demoCanvas(),true)};
 $('failDemo').onclick=()=>$('demo').click();
 $('demoMine').onclick=()=>{show('start');const d=document.querySelector('.drop');if(d)d.scrollIntoView({block:'center'})};
 // 관점⑤(12/23): 준비 전에 고른 파일·누른 예시 버튼을 이어서 처리
