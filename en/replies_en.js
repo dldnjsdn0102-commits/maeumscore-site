@@ -3,7 +3,7 @@
 (function(root){
 // 12/23 관점④: 한국어판과 같게 — not/don't/never·hate 붙은 말은 주제로 안 씀(추위 제외), work는 묻는 말·쉬었다는 말이면 안 씀, weather와 cold 나눔
 const NEGT=/\b(not|don'?t|doesn'?t|didn'?t|never|no longer|hate|isn'?t|aren'?t|not really)\b|n't\b/;
-function topicOk(t,m){if(t==='cold')return !/(caught|have|got|had) a cold/.test(m);if(NEGT.test(m))return false;if(t==='work'&&/work(ing)? ?out/.test(m))return false;if(t==='work'&&(/\?\s*$/.test(m)||/day off|off today|vacation|holiday/.test(m)))return false;return true}
+function topicOk(t,m){if(t==='photo'&&/send me|send (a|one)|can (you|u) send|thanks for (sending|the)|show me|\?\s*$/.test(m))return false;if(t==='cold')return !/(caught|have|got|had) a cold/.test(m);if(NEGT.test(m))return false;if(t==='work'&&/work(ing)? ?out/.test(m))return false;if(t==='work'&&(/\?\s*$/.test(m)||/day off|off today|vacation|holiday/.test(m)))return false;return true}
 // 12/23 22시 관점④(보드 770): 'coffee'만 나와도 'That cafe looks cozy'(카페 사진을 본 듯한 말)가 나오던 것 → coffee·cafe 나눔, 사진 없이도 맞는 말로.
 // 낱말 앞부분만 맞춰 'pick a day'·'picnic'이 사진, 'workout'이 일로 잡히던 것 → 낱말 끝까지 맞춤(복수·-ing·-ed만 허용).
 const TOPIC=[['coffee','coffee'],['cafe','cafe'],['movie','movie'],['film','movie'],['restaurant','food'],['ramen','food'],['dinner','food'],['lunch','food'],['pic','photo'],['photo','photo'],['weekend','weekend'],['weather','weather'],['cold','cold'],['freezing','cold'],['work','work'],['busy','work'],['project','work'],['hike','outdoors'],['hiking','outdoors']];
@@ -29,6 +29,21 @@ const QA=[[/what time (do|will) you (get off|finish|be done)|when (do|will) you 
  [/\bor\b[^?]*\?\s*$/i,['Both sound good lol, what are you craving more?','Ooh tough call haha which one are you leaning to?']],
  // 12/24 viewpoint 4 (45 sample last lines, 22 off): common getting-to-know-you questions had no answer, so 'We should hang out sometime next week!' came first
  // (ignoring the question) → answer first and ask back; guess/ask-back instead of inventing facts. Holidays join the weekend plans question.
+ // 12/24 viewpoint 4, 2nd pass (18 more lines, all off): 'why didn't you text me?', 'what do you think of me?', 'what are you doing tomorrow?' (got 'Just finished my stuff!'),
+ // 'can i call you?', 'did you sleep well?', 'your type', siblings/school/sign, 'where are you' (ask back without 'where are you?', which reads like checking up)
+ [/why (didn'?t|didnt|did ?n'?t|haven'?t|havent) (you|u) (text|reply|answer|call)|why (are|r) (you|u) (so )?(late|slow) (to|replying)/i,['Sorry! It got a bit hectic. How was your day?','Sorry :( things finally calmed down']],
+ [/what do (you|u) think of me|how do (you|u) see me/i,['You\'re really fun to talk to :)','You seem great haha why do you ask?']],
+ [/(think|thought|thinking) (about|of) me/i,['Haha yes :) did you?','Of course haha did you?']],
+ [/(doing|up to|plans).{0,6}(tomorrow|tmrw|tmr)/i,['Probably just relaxing at home haha you?','No plans yet! What about you?']],
+ [/can i (call|facetime|ft)|(call|facetime) (me|now|later)\?|wanna (call|facetime)/i,['Sure! I\'m free now :)','Can we do it in 10 min? Then I\'m free!']],
+ [/your type|ideal type/i,['Someone easy to talk to haha you?','Someone who laughs a lot? haha what\'s yours?']],
+ [/\bdo (you|u) drink\b|drink much/i,['Not much lol do you?','A little haha you?']],
+ [/siblings|brothers?|sisters?|only child|where did (you|u) go to school|what did (you|u) study|your major|your (star )?sign|zodiac|hometown|where are (you|u) from/i,['Guess lol what about you?','You first haha!']],
+ [/where are (you|u)( rn| right now| now)?\?|^wya\b/i,['Home haha you?','Just stepped out! You?']],
+ [/who are (you|u) with/i,['With a friend :)','Just chilling alone! You?']],
+ [/sleep well|sweet dreams\?|how did (you|u) sleep/i,['Yep slept great haha you?','Not really :( did you?']],
+ [/(are|r) (you|u) home|home yet/i,['Yep just got home! You?','Not yet, heading there soon!']],
+ [/what are (you|u) wearing/i,['Just comfy clothes lol you?']],
  [/\b(are|r) (you|u) single\b/i,['Yep haha are you?','I am lol what about you?']],
  [/\b(boyfriend|girlfriend|bf|gf)\b|\b(seeing|dating) (someone|anyone)\b/i,['Nope haha what about you?','Not right now! Do you?']],
  [/how old|your age|what year were you born/i,['Guess lol how old are you?','You first haha how old are you?']],
@@ -54,6 +69,7 @@ const REACT=[
  ['cold',/don'?t want to (see|meet|talk)|don'?t miss (you|u)\b|not interested|leave me alone|stop texting/i,['Okay, no worries. Take care :)','Got it, talk whenever you feel like it']],
  ['xmas',/merry (christmas|xmas|x-?mas)|happy holidays/i,['Merry Christmas! 🎄 Have a cozy day','Merry Christmas to you too :) any plans today?']],
  ['newyear',/happy new year|\bhny\b/i,['Happy New Year to you too :)','Happy New Year! Here\'s to a great one']],
+ ['photoask',/\b(send|show) (me )?(a |one )?(pic|photo|selfie)s?\b/i,['Haha one sec','Shy lol I\'ll send one later!']],
  ['love',/\blove (you|u|ya)\b|\bily\b/i,['Love you too :)','Aww ❤️']],
  ['miss',/\bmiss(ed|ing)? (you|u|ya)\b/i,['Miss you too :)','Me too haha let\'s meet soon!']],
  ['funday',/\b(had (so much |such |a lot of |a )?(fun|great time|good time|nice time))\b.*\b(today|tonight|with you|yesterday)\b|\b(today|tonight) was (so |really )?(fun|great)\b|\b(thanks for|loved) (today|tonight)\b/i,['I had so much fun too :)','Me too! Let\'s do it again']],
@@ -67,7 +83,7 @@ const REACT=[
  // 12/23 22h viewpoint 4 (40 sample last messages, 18 off): offers to meet → pick a day (no topic/plan lines), trips, rain/snow, workouts, waking up, sleepy, pets, hair, payday, plans to go somewhere
  ['offer',/\b(let'?s|we should)\s+(get|grab|go|hang|meet|do|see)\b|\b(wanna|want to)\s+(get|grab|hang|meet)\b.*\b(sometime|together|with me)\b/i,['Yes! When works for you?','I\'d love that, let\'s pick a day!']],
  ['sick',/\b(sick|caught a cold|have a cold|got a cold|fever|flu|headache)\b/i,['Oh no, are you okay? Did you take something?','Feel better soon! Get some rest tonight','That sounds rough :( take it easy']],
- ['care',/\b(broke up|got dumped|break ?up|tired|exhausted|sick|caught a cold|have a cold|got a cold|fever|flu|sad|stressed|rough day|bad day|(today|day|work|week|it) was (so |really )?(rough|hard)|long day|depressed|got yelled|worn out|headache)\b/i,['Oh no, are you okay? Get some rest tonight','That sounds rough :( take it easy','Want to talk about it? I\'m here']],
+ ['care',/\b(something on my mind|been thinking a lot|broke up|got dumped|break ?up|tired|exhausted|sick|caught a cold|have a cold|got a cold|fever|flu|sad|stressed|rough day|bad day|(today|day|work|week|it) was (so |really )?(rough|hard)|long day|depressed|got yelled|worn out|headache)\b/i,['Oh no, are you okay? Get some rest tonight','That sounds rough :( take it easy','Want to talk about it? I\'m here']],
  ['morning',/good ?morning|\bgm\b|just (woke|got) up/i,['Good morning! Have a great day :)','Morning! Did you sleep well?']],
  ['sleepy',/\b(sleepy|so tired today)\b/i,['Late night? Try to sleep early tonight haha','Coffee time! Hang in there :(']],
  ['drinks',/team dinner|work dinner|drinks (tonight|later)|happy hour|company party|office party/i,['Have fun! Get home safe :)','Enjoy, don\'t stay out too late haha']],
@@ -97,7 +113,7 @@ const REACT=[
  ['sorry',/\b(sorry|my bad)\b/i,['No worries at all!','All good, don\'t worry about it :)']],
  ['hungry',/\b(hungry|starving)\b/i,['What are you craving?','Go eat something good!']]];
 const NOTCARE=/\b(not|no longer|isn'?t|wasn'?t|never)\s+(that\s+|so\s+|too\s+)?(tired|sick|sad|stressed)\b|feel(ing)? better/i;
-function react(t){t=String(t);if(/\?\s*$/.test(t))return null;for(const r of REACT)if(r[1].test(t)&&!(r[0]==='care'&&NOTCARE.test(t))&&!(r[0]==='funday'&&/\b(friends?|family|mom|dad|sister|brother|coworkers?|the movie|the show|the concert|the game)\b/i.test(t))&&!(r[0]==='miss'&&/\b(don'?t|do not|never|won'?t) miss\b/i.test(t))&&!(r[0]==='callme'&&/\bi'?ll\b/i.test(t))&&!(r[0]==='luck'&&/\b(went|was|did|done|over|finished|passed|failed|bombed)\b/i.test(t)))return r;return null}
+function react(t){t=String(t);if(/\?\s*$/.test(t))return null;for(const r of REACT)if(r[1].test(t)&&!(r[0]==='care'&&NOTCARE.test(t))&&!(r[0]==='funday'&&/\b(friends?|family|mom|dad|sister|brother|coworkers?|the movie|the show|the concert|the game)\b/i.test(t))&&!(r[0]==='miss'&&/\b(don'?t|do not|never|won'?t) miss\b/i.test(t))&&!(r[0]==='callme'&&/\bi'?ll\b/i.test(t))&&!(r[0]==='photoask'&&/thanks|sent|saw/i.test(t))&&!(r[0]==='luck'&&/\b(went|was|did|done|over|finished|passed|failed|bombed)\b/i.test(t)))return r;return null}
 // 'are you busy?' asked to me is not 'they are busy'
 const askFree=t=>String(t).replace(/\b(?:are\s+)?(?:you|u)\s+busy\b/gi,' ');
 const PDAY=/^(?!.*\b(was|did|went|had|how was)\b)(?=.*\b((mon|tues|wednes|thurs|fri|satur|sun)day|weekend|tomorrow|tonight)\b).*\b(want|wanna|let'?s|how about|works?|free|grab|meet|see you|should we|shall we|down)\b/i,PAGREE=/^(sounds (good|great|perfect)|deal|perfect|works for me|see you)\b|\b(it'?s a date|see you then|works for me)\b/i;
