@@ -227,11 +227,12 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
       <p class="note">지수는 그대로 무료예요. 전체 신호·답장 예시·관계 리포트는 결제 후 바로 열려요.</p>
       <button type="button" class="rsbtn" id="rsOpen2" aria-expanded="false" style="margin:0 0 12px">관계 리포트 예시 보기</button>
       <div id="rsBox2" hidden></div>
-      <div class="plans"><label><input type="radio" name="plan" value="once" checked> 이번 대화 1회 · 4,900원</label></div>
+      <div id="payForm"><div class="plans"><label><input type="radio" name="plan" value="once" checked> 이번 대화 1회 · 4,900원</label></div>
       <p class="note" id="planNote" style="margin:8px 0 12px">1회는 지금 이 화면의 대화에만 열려요. 화면을 닫거나 다른 대화를 올리면 다시 잠기니 리포트는 PDF로 저장해 두세요. 한 번만 결제되고 자동 결제는 없어요.</p>
       <label class="note" for="phone">결제 안내를 받을 휴대폰 번호</label>
       <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01012345678">
       <label class="note" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;min-height:44px"><input type="checkbox" id="agree" style="width:22px;height:22px;flex:0 0 22px;margin-top:3px;accent-color:var(--gold)"> <span>결제 즉시 전체 결과가 열리는 디지털 콘텐츠라 열린 뒤에는 청약철회가 제한돼요(무료 지수·신호 1개·답장 1개로 미리 확인). <a href="/refund/" style="color:#ffd9a8">환불 규정</a>·<a href="/terms/" style="color:#ffd9a8">이용약관</a>에 동의합니다.</span></label>
+      </div>
       <button class="btn" id="paygo" type="button" style="width:100%;margin-top:12px">결제하고 전체 보기</button>
       <p class="note" id="paymsg" role="status">결제는 페이앱 창에서 진행돼요. 대화 내용은 결제에 쓰이지 않아요.</p>
     </div>
@@ -274,7 +275,7 @@ const PAY=Object.assign({worker:''},window.MS_PAY||{});let paidNow=false,trendOn
 function beacon(ev){if(!PAY.worker)return;try{fetch(PAY.worker+'/v',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({ref:REF,ev}),keepalive:true}).catch(()=>{})}catch(_){}}
 try{if(!sessionStorage.getItem('ms_v')){sessionStorage.setItem('ms_v','1');beacon('visit')}}catch(_){beacon('visit')}
 /* ⑥: 결과→결제 사이 빈칸 — 결제 상자가 화면에 실제로 보였을 때 한 번(세션당) 'payopen'(결제 상자 봄). 숫자만, 대화 내용 없음 */
-let payOpenSent=false,poW=false;function payOpenWatch(){if(payOpenSent||poW||!('IntersectionObserver' in window))return;const el=$('paybox');if(!el)return;poW=true;const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!el.hidden&&!payOpenSent){payOpenSent=true;io.disconnect();try{if(sessionStorage.getItem('ms_po'))return;sessionStorage.setItem('ms_po','1')}catch(_){}beacon('payopen')}},{threshold:.5});io.observe(el)}
+let payOpenSent=false,poW=false;function payOpenWatch(){if(payOpenSent||poW||!('IntersectionObserver' in window))return;const el=$('paybox');if(!el)return;poW=true;const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!el.hidden&&!payOpenSent&&!SRC.startsWith('예시')){payOpenSent=true;io.disconnect();try{if(sessionStorage.getItem('ms_po'))return;sessionStorage.setItem('ms_po','1')}catch(_){}beacon('payopen')}},{threshold:.5});io.observe(el)}
 function access(){return paidNow}
 function applyLock(){const on=!!PAY.worker&&!access();$('paybox').hidden=!on;if(on)payOpenWatch();
  [...$('sig').children].forEach((li,k)=>li.classList.toggle('lk',on&&k>0));[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
@@ -330,7 +331,9 @@ function ex(k,v,msgs){const base=EXPL[k]?EXPL[k][v>0?0:1]:'';let f=null;try{f=ms
   return base}
 const REPLIES={hi:['주말에 시간 되면 그 카페 같이 가 볼래?','너 얘기 듣는 거 재밌다 ㅋㅋ 다음엔 직접 들려줘','그럼 다음 주에 날 잡자!'],mid:['오늘 하루는 어땠어?','요즘 빠져 있는 거 있어? 궁금하다','바쁜 거 끝나면 편할 때 얘기해 ㅎㅎ'],lo:['요즘 많이 바쁘구나, 무리하지 마!','편할 때 답해 줘 ㅎㅎ','다음에 시간 맞으면 밥 한번 먹자']};
 function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(trend);
-  {/* 관점⑫(12/23) 급한 사람: 예시 대화 결과를 내 결과로 착각하고 결제하지 않게 맨 위·결제 상자에 표시 */const dm=SRC.startsWith('예시');$('demoBan').hidden=!dm;$('demoPay').hidden=!dm}
+  {/* 관점⑫(12/23) 급한 사람: 예시 대화 결과를 내 결과로 착각하고 결제하지 않게 맨 위·결제 상자에 표시 */const dm=SRC.startsWith('예시');$('demoBan').hidden=!dm;$('demoPay').hidden=!dm;
+   /* 보드 624 사장 결정(12/23): 예시 결과에서는 1회 결제 대신 '내 대화 올리기'(결제 입력칸 숨김), payopen 집계 안 보냄. 결제 처리 코드는 그대로 */
+   $('payForm').hidden=dm;$('paygo').textContent=dm?'내 대화 올리기':'결제하고 전체 보기';$('paymsg').textContent=dm?'예시 대화에는 결제할 수 없어요. 내 대화를 올리면 그 대화로 결제할 수 있어요.':'결제는 페이앱 창에서 진행돼요. 대화 내용은 결제에 쓰이지 않아요.'}
   const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;
   const parts=Object.entries(r.parts);
@@ -480,7 +483,7 @@ $('again1').onclick=()=>{show('start');try{$(FAILK?'kfile':'file').click()}catch
 $('pickBack').onclick=()=>{show('start');try{$('kfile').click()}catch(_){}};
 $('share').onclick=card;$('save').onclick=saveCard;$('send').onclick=sendCard;$('gNext').onclick=nextLine;$('gSkip').onclick=skipAll;
 $('link').onclick=async()=>{const u='https://maeumscore.com/?ref=share-copy';try{await navigator.clipboard.writeText(u);$('link').textContent='복사했어요'}catch(_){$('link').textContent=u}};
-$('paygo').onclick=payStart;$('rpgo').onclick=rpOpen;$('rpsave').onclick=rpSave;
+$('paygo').onclick=()=>{if(SRC.startsWith('예시')){$('demoMine').click();return}payStart()};$('rpgo').onclick=rpOpen;$('rpsave').onclick=rpSave;
 $('reply').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(b.textContent);$('copied').textContent='복사했어요: '+b.textContent}catch(_){$('copied').textContent='길게 눌러 복사해 주세요'}});
 // 관점⑤(12/23): 준비 전에 고른 파일·누른 예시 버튼을 이어서 처리
 window.__ready=true;try{if($('file').files&&$('file').files[0])go($('file').files[0]);else if($('kfile').files&&$('kfile').files[0])goText($('kfile').files[0]);else if(window.__early&&$(window.__early))$(window.__early).click()}catch(_){}

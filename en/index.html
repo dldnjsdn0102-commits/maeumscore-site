@@ -134,11 +134,12 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <div class="card"><h2>3 signals worth noticing</h2><ul class="sig" id="sig"></ul></div>
     <div class="card"><h2>Next reply ideas</h2><p class="note" id="mineLast" hidden style="margin:0 0 8px"></p><div class="reply" id="reply"></div><p class="note" id="copied" style="margin-top:8px">Tap to copy.</p></div>
     <div class="card pay" id="paybox" hidden>
-      <h2>Unlock all 3 signals and 3 replies</h2>
+      <h2 id="payH">Unlock all 3 signals and 3 replies</h2>
       <p class="note demopay" id="demoPay" hidden>This is a sample chat. A purchase unlocks the chat on screen, so upload your own chat before buying.</p>
-      <p class="note">The index stays free. The full signals and reply ideas unlock right after purchase.</p>
+      <p class="note" id="payNote">The index stays free. The full signals and reply ideas unlock right after purchase.</p>
+      <p class="note" id="soonNote" hidden>Full signals and reply ideas are coming soon. The index stays free.</p>
       <a class="btn" id="buy" href="#" target="_blank" rel="noopener" style="width:100%;margin-top:6px">Unlock for $4.99</a>
-      <label class="note" for="key" style="display:block;margin-top:14px">Already bought? Paste your license key</label>
+      <label class="note" id="keyL" for="key" style="display:block;margin-top:14px">Already bought? Paste your license key</label>
       <input id="key" type="text" autocomplete="off" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" style="width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:inherit;padding:0 12px">
       <button class="btn ghost" id="unlock" type="button" style="width:100%;margin-top:10px">Unlock</button>
       <p class="note" id="paymsg" role="status">Payment is handled by Gumroad. Your chat is never part of the payment.</p>
@@ -165,11 +166,17 @@ const REF=(()=>{const r0=(new URLSearchParams(location.search).get('ref'))||'dir
 let workers=null,last=null,lastCanvas=null,wReady=false,wPhase='';
 function beacon(ev){if(!CFG.worker)return;try{fetch(CFG.worker+'/v',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({ref:REF,ev}),keepalive:true}).catch(()=>{})}catch(_){}}
 try{if(!sessionStorage.getItem('ms_en_v')){sessionStorage.setItem('ms_en_v','1');beacon('visit')}}catch(_){beacon('visit')}
-let payOpenSent=false,poW=false;function payOpenWatch(){if(payOpenSent||poW||!('IntersectionObserver' in window))return;const el=$('paybox');if(!el)return;poW=true;const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!el.hidden&&!payOpenSent){payOpenSent=true;io.disconnect();try{if(sessionStorage.getItem('ms_en_po'))return;sessionStorage.setItem('ms_en_po','1')}catch(_){}beacon('payopen')}},{threshold:.5});io.observe(el)}
+/* 보드 624·671(12/23): 예시 결과·결제 준비 전에는 결제 상자 봄(payopen)을 세지 않고, 결제가 없을 땐 구매 문구·라이선스 칸을 숨김 */
+let DEMO_ON=false;let payOpenSent=false,poW=false;function payOpenWatch(){if(payOpenSent||poW||!('IntersectionObserver' in window))return;const el=$('paybox');if(!el)return;poW=true;const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!el.hidden&&!payOpenSent&&!DEMO_ON&&CFG.buy){payOpenSent=true;io.disconnect();try{if(sessionStorage.getItem('ms_en_po'))return;sessionStorage.setItem('ms_en_po','1')}catch(_){}beacon('payopen')}},{threshold:.5});io.observe(el)}
 function unlocked(){try{return localStorage.getItem('ms_en_key_ok')==='1'}catch(_){return false}}
 function applyLock(){const on=!unlocked();$('paybox').hidden=!on;if(on)payOpenWatch();
  [...$('sig').children].forEach((li,k)=>li.classList.toggle('lk',on&&k>0));[...$('reply').children].forEach((b,k)=>{b.classList.toggle('lk',on&&k>0);b.tabIndex=on&&k>0?-1:0});
- const buy=$('buy');if(CFG.buy){buy.href=CFG.buy+(CFG.buy.includes('?')?'&':'?')+'ref='+encodeURIComponent(REF);buy.removeAttribute('aria-disabled');buy.textContent='Unlock for $4.99'}else{buy.removeAttribute('href');buy.setAttribute('aria-disabled','true');buy.textContent='Unlock — coming soon'}}
+ const soon=!CFG.buy;$('payH').textContent=soon?'All 3 signals and 3 replies — coming soon':'Unlock all 3 signals and 3 replies';
+ $('payNote').hidden=soon;$('soonNote').hidden=!soon;$('keyL').hidden=soon;$('key').hidden=soon;$('unlock').hidden=soon;$('paymsg').hidden=soon;$('demoPay').hidden=soon||!DEMO_ON;
+ const buy=$('buy');buy.onclick=null;
+ if(soon){buy.removeAttribute('href');buy.setAttribute('aria-disabled','true');buy.textContent='Unlock — coming soon'}
+ else if(DEMO_ON){buy.removeAttribute('href');buy.removeAttribute('aria-disabled');buy.textContent='Upload my own chat';buy.onclick=e=>{e.preventDefault();$('demoMine').click()}}
+ else{buy.href=CFG.buy+(CFG.buy.includes('?')?'&':'?')+'ref='+encodeURIComponent(REF);buy.removeAttribute('aria-disabled');buy.textContent='Unlock for $4.99'}}
 async function unlock(){const k=$('key').value.trim();if(!/^[A-Z0-9]{8}(-[A-Z0-9]{8}){3}$/i.test(k)){$('paymsg').textContent='Please paste the full license key from your Gumroad receipt.';$('key').focus();return}
  if(!CFG.verify){$('paymsg').textContent='Unlocking isn\'t open yet. Please try again soon.';return}
  $('paymsg').textContent='Checking your key…';try{const j=await (await fetch(CFG.verify,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:k})})).json();
@@ -206,7 +213,7 @@ function netShow(msgs){const N=(window.__net||[]).filter(n=>n.t>=T0),txt=msgs.ma
     li.append(what+' · '+n.method+' '+n.host+n.path+' · '+n.bytes+' bytes');
     if(n.body){li.append(document.createElement('br'),'Exactly what was sent: ');const c=document.createElement('code');c.textContent=n.body.slice(0,200);li.appendChild(c)}
     ol.appendChild(li)}}
-function render(r,msgs,masked,demo){beacon('result');netShow(msgs);$('demoBan').hidden=!demo;$('demoPay').hidden=!demo;const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
+function render(r,msgs,masked,demo){beacon('result');netShow(msgs);DEMO_ON=!!demo;$('demoBan').hidden=!demo;$('demoPay').hidden=!demo;const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
     return `<div class="bar"><span>${k}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');

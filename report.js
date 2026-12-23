@@ -46,7 +46,7 @@ const SIT=[
 function times(msgs){const M=SC||root.MaeumScore;return M&&M.normTimes?M.normTimes(msgs):msgs.map(m=>m.min??null)}
 // 12/22 보드 592: 점수와 같은 기준 — 같은 사람이 이어 보낸 말풍선은 한 차례(score.js turns)
 function turnsOf(msgs){const M=SC||root.MaeumScore;return M&&M.turns?M.turns(msgs,times(msgs)):msgs.map(m=>{const t=m.min??null;return {who:m.who,text:String(m.text),t0:t,t1:t,n:1}})}
-function lagMedian(msgs){const T=turnsOf(msgs),a=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!=null&&T[i-1].t1!=null)a.push(Math.max(0,T[i].t0-T[i-1].t1));
+function lagMedian(msgs){const T=turnsOf(msgs),a=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!=null&&T[i-1].t1!=null&&T[i].t0-T[i-1].t1<=360)a.push(Math.max(0,T[i].t0-T[i-1].t1));
   if(!a.length)return null;a.sort((x,y)=>x-y);const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2}
 const fmtLag=m=>m==null?'시간 정보가 없어 계산하지 않았어요':m<1?'1분 안':m<60?Math.round(m)+'분':Math.round(m/60*10)/10+'시간';
 // 신호별 근거 숫자·예시 문장(상대 말 최대 2개, 짧은 것부터 — 같은 대화면 같은 예시)

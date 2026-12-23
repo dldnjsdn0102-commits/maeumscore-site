@@ -15,10 +15,18 @@ const clamp=(lo,hi,v)=>Math.max(lo,Math.min(hi,v));
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
 function r1(x){return Math.round(x*10)/10}
-function normTimes(msgs){let prev=null;const out=[];for(const m of msgs){let t=m.min??null;
- if(t!==null&&prev!==null){const c=[((t%720)+720)%720,((t%720)+720)%720+720].filter(c=>c>=prev-2);
-  t=c.length?c.reduce((a,b)=>(b-prev<a-prev?b:a)):null; if(t!==null&&t-prev>360)t=null;}
- out.push(t); if(t!==null)prev=t;} return out}
+// 보드 672(12/23): 한국어판과 같이 6시간 넘은 답장은 속도에서 뺌(/en/science/ 안내와 일치)
+const MAXLAG=360;
+// 시각 x(분)를 앞 시각 prev 바로 뒤의 같은 시각(12시간 단위)으로 — 자정을 넘겨도 이어짐(예전엔 자정 뒤 시각이 사라짐)
+const nextT=(x,prev)=>{const b=((x%720)+720)%720;return b+720*Math.max(0,Math.ceil((prev-2-b)/720))};
+function normTimes(msgs){
+ let prev=null,pend=null,off=0;const out=[];for(const m of msgs){let t=m.min??null,raw=t;
+ if(t!==null&&prev!==null){t=nextT(t,prev); if(t-prev>360)t=null;
+  // 12/23 관점①: 6시간 넘게 쉬거나 밤을 넘긴 뒤 시각이 끝까지 사라지던 것 — 끊긴 뒤 첫 시각을 기억했다가 다음 시각이 60분 안에 이어지면 새 구간으로 이어 셈(구간 사이 간격은 MAXLAG를 넘겨 속도에서 빠짐). 한 번 잘못 읽힌 시각은 이어지는 시각이 없으면 전처럼 버림.
+  if(t===null&&pend!==null){const t2=nextT(raw,pend.v);
+   if(t2-pend.v<=60){off+=100000;out[pend.i]=pend.v+off;prev=pend.v;t=t2;pend=null}}
+  if(t===null){pend={i:out.length,v:((raw%1440)+1440)%1440};out.push(null);continue}}
+ if(t!==null)pend=null;out.push(t===null?null:t+off); if(t!==null)prev=t;} return out}
 // OCR fix-ups: common misreads of cue words (whole word only)
 const FIX={'0k':'ok','okey':'ok','lmfao':'lmao','hahah':'haha','w0w':'wow','bussy':'busy','1dk':'idk','idc':'idk'};
 function canon(t){return t.toLowerCase().replace(/[’`]/g,"'").split(' ').map(w=>{const m=w.match(/^([a-z0-9']+)([^a-z0-9']*)$/);return m&&FIX[m[1]]?FIX[m[1]]+m[2]:w}).join(' ')}
@@ -49,7 +57,7 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=n
  const pos=them.filter(m=>POS.some(w=>hitCue(m.text,w))).length/them.length;
  const neg=them.filter(m=>NEG.some(w=>askFree(m.text).includes(w))||isShortEn(m.text)||REJ.has(words(m.text).join(' '))||isDecline(m.text)).length/them.length;
  p['Warm words']=Math.min(14,pos*24);p['Short / putting off']=-Math.min(20,neg*30);
- const lags=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null)lags.push(Math.max(0,T[i].t0-T[i-1].t1));
+ const lags=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null&&T[i].t0-T[i-1].t1<=MAXLAG)lags.push(Math.max(0,T[i].t0-T[i-1].t1));
  if(lags.length){const md=median(lags);p['Reply speed']=md<=5?10:md<=20?4:md<=60?-4:-12}
  p['Texts first']=msgs[0].who==='them'?6:0;
  const raw=Object.values(p).reduce((a,b)=>a+b,0),s=50+48*Math.tanh(raw/45);
