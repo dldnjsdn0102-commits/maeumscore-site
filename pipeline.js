@@ -11,16 +11,41 @@ function corners(a,w,h){const rad=Math.max(2,Math.min(Math.round(h*0.5),Math.rou
   for(const [cx,cy] of [[0,0],[w-1,0],[0,h-1],[w-1,h-1]]){const c0=at(cx,cy);if(far(c0)<=40)continue;const st=[[cx,cy]],seen=new Set([cy*w+cx]);
     while(st.length){const [x,y]=st.pop(),i=at(x,y);if(far(i)<=40)continue;a[i]=R;a[i+1]=G;a[i+2]=B; /* 말풍선 색에 닿으면 멈춤(글자와 귀퉁이 사이엔 늘 말풍선 여백이 있다) */
       for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h||Math.abs(X-cx)>rad||Math.abs(Y-cy)>rad)continue;const k=Y*w+X;if(!seen.has(k)){seen.add(k);st.push([X,Y])}}}}}
+// 이모지(관점② 12/23 15시): 말풍선 안 컬러 이모지(😂·👍·❤️)를 글자로 읽어 '조 늘 … 68'·'수'·'\\' 같은 엉뚱한 글자가 붙던 것 →
+// 글자는 말풍선 색과 무채색(검정·흰색) 사이 색만 쓰므로, 그 사이로 설명이 안 되는 색 점 덩어리를 찾아 그 상자를 말풍선 색으로 칠한다.
+function emoji(a,w,h){const at=(x,y)=>4*(y*w+x),ref=at(w>>1,Math.min(h-1,Math.max(1,Math.round(h*0.04)))),R=a[ref],G=a[ref+1],B=a[ref+2];
+  const neutral=Math.max(R,G,B)-Math.min(R,G,B)<30,m=new Uint8Array(w*h);
+  // 유채색 말풍선(노랑): p ≈ α·말풍선색 + β·(1,1,1) 최소제곱 잔차, 무채색 말풍선(흰·회색): 채도
+  const uu=R*R+G*G+B*B,uv=R+G+B,det=uu*3-uv*uv;
+  for(let i=0;i<w*h;i++){const r=a[4*i],g=a[4*i+1],b=a[4*i+2];let bad;
+    if(neutral||det<1e3)bad=Math.max(r,g,b)-Math.min(r,g,b)>70;
+    else{const pu=r*R+g*G+b*B,pv=r+g+b,al=(pu*3-uv*pv)/det,be=(uu*pv-uv*pu)/det,er=r-al*R-be,eg=g-al*G-be,eb=b-al*B-be;bad=Math.sqrt(er*er+eg*eg+eb*eb)>12}
+    if(bad)m[i]=1}
+  const seen=new Uint8Array(w*h),min=Math.max(12,Math.round(h*h*0.004)),pad=Math.max(2,Math.round(h*0.08));let n=0;
+  for(let s=0;s<w*h;s++){if(!m[s]||seen[s])continue;const st=[s];seen[s]=1;let x0=w,y0=h,x1=0,y1=0,k=0;
+    while(st.length){const i=st.pop(),x=i%w,y=(i-x)/w;k++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(j>=0&&m[j]&&!seen[j]){seen[j]=1;st.push(j)}}
+    if(k<min||(y1-y0)<h*0.12||k<0.35*(x1-x0+1)*(y1-y0+1))continue;n++; // 글자 가장자리의 작은 색 번짐·가는 획(파란 링크 글자)은 건너뜀 — 이모지는 속이 찬 덩어리
+    for(let y=Math.max(0,y0-pad);y<=Math.min(h-1,y1+pad);y++)for(let x=Math.max(0,x0-pad);x<=Math.min(w-1,x1+pad);x++){const i=at(x,y);a[i]=R;a[i+1]=G;a[i+2]=B}}
+  return n}
 // 말풍선 조각을 회색·확대·이진화·여백 — extract.py의 _ocr1과 같은 전처리
 function prep(src,r,scale){const w=Math.max(1,Math.round(r.w*scale)),h=Math.max(1,Math.round(r.h*scale)),c=document.createElement('canvas');
   c.width=w+40;c.height=h+40;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';
-  x.drawImage(src,r.x,r.y,r.w,r.h,20,20,w,h);const d=x.getImageData(20,20,w,h),g=new Uint8Array(w*h);corners(d.data,w,h);
+  x.drawImage(src,r.x,r.y,r.w,r.h,20,20,w,h);const d=x.getImageData(20,20,w,h),g=new Uint8Array(w*h);corners(d.data,w,h);c.emoji=emoji(d.data,w,h);
   for(let i=0;i<w*h;i++)g[i]=Math.round(0.299*d.data[4*i]+0.587*d.data[4*i+1]+0.114*d.data[4*i+2]);
   const t=otsu(g);let wh=0;for(let i=0;i<w*h;i++)if(g[i]>t)wh++;const inv=wh<w*h/2; // 어두운 바탕(다크모드)이면 흑백 뒤집기
-  for(let i=0;i<w*h;i++){const v=(g[i]>t)!==inv?255:0;d.data[4*i]=d.data[4*i+1]=d.data[4*i+2]=v}x.putImageData(d,20,20);return c}
+  for(let i=0;i<w*h;i++){const v=(g[i]>t)!==inv?255:0;d.data[4*i]=d.data[4*i+1]=d.data[4*i+2]=v}
+  if(c.emoji)edge(d.data,w,h); // 이모지를 지운 말풍선은 테두리 번짐만 남아 '스 = 수 배타'처럼 읽혔다 → 가장자리에 닿은 잉크를 지운다(글자는 말풍선 여백 안쪽)
+  x.putImageData(d,20,20);return c}
+function edge(a,w,h){const seen=new Uint8Array(w*h),min=Math.max(8,Math.round(h*h*0.006)),all=[];let big=false; // 가장자리에 닿은 잉크(테두리 번짐)를 지우고, 남은 게 자잘한 점뿐이면(이모지만 보낸 말풍선) 모두 지운다 — 'i'의 점·'?'는 글자가 있을 땐 남긴다
+  for(let s=0;s<w*h;s++){if(seen[s]||a[4*s]!==0)continue;const st=[s],cc=[];seen[s]=1;let touch=false;
+    while(st.length){const i=st.pop(),x=i%w;cc.push(i);if(x===0||x===w-1||i<w||i>=w*(h-1))touch=true;
+      for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,i>=w?i-w:-1,i<w*(h-1)?i+w:-1])if(j>=0&&!seen[j]&&a[4*j]===0){seen[j]=1;st.push(j)}}
+    if(touch)for(const i of cc)a[4*i]=a[4*i+1]=a[4*i+2]=255;else{all.push(cc);if(cc.length>=min)big=true}}
+  if(!big)for(const cc of all)for(const i of cc)a[4*i]=a[4*i+1]=a[4*i+2]=255}
 async function read(worker,src,r,multi){const base=multi?2.0:64/Math.max(1,r.h);let best=['',-1];
   for(const k of [1.0,1.5]){await worker.setParameters({tessedit_pageseg_mode:multi?'6':'7'});
-    const o=await worker.recognize(prep(src,r,base*k));const ws=(o.data.words||[]).filter(w=>w.text.trim());
+    const cv=prep(src,r,base*k);read.emoji=cv.emoji;const o=await worker.recognize(cv);const ws=(o.data.words||[]).filter(w=>w.text.trim());
     const conf=ws.length?ws.reduce((s,w)=>s+w.confidence,0)/ws.length:-1;if(conf>best[1])best=[o.data.text.replace(/\n/g,' '),conf]}
   return best[0]}
 // 짧은 'ㅋㅋ'는 실제 캡처에서 'ㅇㅋ'(단답)를 잘못 읽은 경우가 많다(m6, 12/20 시험 4/32장) → 글자 모양으로 다시 본다:
@@ -40,7 +65,8 @@ async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.h
   const x=c.getContext('2d');x.drawImage(bitmap,0,0);const img=x.getImageData(0,0,W,H),bub=E.bubbles(img),msgs=[];
   for(const b0 of bub){const b=b0.reply?{...b0,y:b0.reply.bottom+Math.round(W*0.006),h:b0.y+b0.h-b0.reply.bottom-Math.round(W*0.006)}:b0,multi=Math.max(1,Math.round(b.h/(W*0.05)))>1; // 답장 말풍선은 줄 아래 새 말만
     // 이모티콘·스티커는 글자를 읽지 않는다(그림을 읽으면 엉뚱한 글자가 나온다) — 대화 파일과 같은 '(이모티콘)' 자리 표시
-    const t=b.kind==='emoticon'?'(이모티콘)':E.hide(fixShort(E.tidy(await read(worker,c,b,multi)),c,b));
+    let t=b.kind==='emoticon'?'(이모티콘)':E.hide(fixShort(E.tidy(await read(worker,c,b,multi)),c,b));
+    if(!t.replace(/[^가-힣A-Za-z0-9ㄱ-ㅎㅏ-ㅣ]/g,'')&&read.emoji)t='(이모티콘)'; // 이모지만 보낸 말풍선 — 대화 파일의 자리 표시와 같게
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
                           :{x:b.x+b.w,y:b.y+(b.h>>1),w:Math.min(W-b.x-b.w,Math.trunc(W*0.2)),h:b.h-(b.h>>1)};
     const tm=tr.w>4?E.parseTime(await read(timeWorker,c,tr,false)):null;msgs.push({who:b.who,text:t,min:tm,box:b})}
@@ -49,5 +75,5 @@ async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.h
   for(const b of bub)if(b.reply)x.fillRect(b.x,b.y,b.w,b.reply.top-b.y); // 답장 말풍선 위쪽('OO에게 답장'·원문) 가림
   for(const m of msgs)if(m.text.includes('[번호 가림]')||m.text.includes('[메일 가림]'))x.fillRect(m.box.x,m.box.y,m.box.w,m.box.h);
   return {msgs:msgs.map(({who,text,min})=>({who,text,min})),result:S.interest(msgs),masked:c}}
-root.MaeumPipeline={analyze,prep,otsu,corners,glyphHoles,fixShort};
+root.MaeumPipeline={analyze,prep,otsu,corners,emoji,glyphHoles,fixShort};
 })(this);
