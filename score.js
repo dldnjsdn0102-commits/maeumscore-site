@@ -12,7 +12,8 @@ const isShort=t=>SHORT.has(String(t).replace(/[\s.!~,…·^=\-_|]+/g,''));
 // 12/22 관점①: '만나기 싫어'·'안 좋아'·'별로 안 궁금해'·'보고 싶지 않아'가 다가오는 말(+14)로 세지던 것 → 바로 앞 '안·못·별로' 또는
 // 바로 뒤 '~지 않/~지 마/~기 싫'이 붙은 낱말은 세지 않는다. 물음표가 있는 말('안 궁금해?'·'재밌지 않아?')은 되묻는 말이라 그대로 센다.
 const NEG_BEFORE=/(?:^|[\s,.~!])(?:안|못|별로)\s?$/;
-const NEG_AFTER=/^[가-힣]{0,3}\s?[가-힣]{0,2}\s?(?:지\s?않|진\s?않|지는\s?않|지\s?마|지\s?말|기\s?싫|긴\s?싫|기는\s?싫|게\s?싫)/;
+// 12/24 04시 관점①: '당분간은 만나기 어려울 것 같아'의 '만나'가 다가오는 말(+8)로 세져 정중한 거절 대화가 72점이던 것 → '~기 어렵/힘들/곤란'도 부정으로 봄
+const NEG_AFTER=/^[가-힣]{0,3}\s?[가-힣]{0,2}\s?(?:지\s?않|진\s?않|지는\s?않|지\s?마|지\s?말|기\s?싫|긴\s?싫|기는\s?싫|게\s?싫|기\s?(?:어렵|어려|힘들|힘드|곤란)|긴\s?(?:어렵|어려|힘들|힘드))/;
 function hitWord(t,w,strict){if(!strict&&(t.includes('?')||t.includes('？')))return t.includes(w);let i=t.indexOf(w);
  while(i>=0){if(!NEG_BEFORE.test(t.slice(Math.max(0,i-4),i))&&!NEG_AFTER.test(t.slice(i+w.length,i+w.length+9)))return true;i=t.indexOf(w,i+1)}return false}
 const isPos=t=>POS.some(w=>hitWord(t,w));
@@ -27,7 +28,10 @@ const CARE=/수고\s?(했|많|하셨|하셨어|하셨네)/g;
 // 12/23 관점①: 한 마디로 거절하는 '싫어'·'됐어'·'싫은데'가 아무 신호도 아닌 말(57점)로 세지던 것 → 그 말만 보냈을 때 단답·미루기로 센다('싫어 ㅋㅋ 장난'은 그대로).
 const REJECT=new Set(['싫어','됐어','싫은데','싫다','됐다','안돼','안 돼']);
 const isReject=t=>REJECT.has(String(t).replace(/[.!~,…·^]+/g,'').trim());
-const isNeg=t=>{const u=t.replace(ASKNEG,' ').replace(CARE,' ');return NEG.some(w=>hitWord(u,w,true))||isShort(t)||isReject(t)||isDecline(t)};
+// 12/24 04시 관점①: '다음 주도 힘들 것 같아'·'안 될 것 같아'·'당분간 어려워' 같은 에두른 거절이 아무 신호도 아닌 말로 세지던 것 → 미루기로 셈.
+// 물음표가 있는 말('이번 주는 힘들 것 같은데 다음 주 어때?')은 다른 날을 묻는 말이라 세지 않음. '오늘 일 힘들었어'처럼 '것 같'이 없는 말도 그대로.
+const SOFTNO=/(?:어려울|힘들|안\s?될|못\s?갈|못\s?할|못\s?볼)\s?(?:것|거)\s?같|당분간/;
+const isNeg=t=>{const u=t.replace(ASKNEG,' ').replace(CARE,' ');return NEG.some(w=>hitWord(u,w,true))||isShort(t)||isReject(t)||isDecline(t)||(!/[?？]/.test(t)&&SOFTNO.test(t))};
 // 12/23 22시 관점①: 카톡은 물음표 없이 묻는 일이 많아 '넌 뭐했어'·'너 오늘 뭐 했어'·'ㅇㅇ 너는'·'밥 먹었니'가 질문으로 안 세지던 것 →
 // 끝이 '너는/넌/너도'(되묻기), 의문사(뭐·언제·어디·누구·왜·어떻게·몇)+물음 끝맺음, '-니/-냐'(었니·했냐 등 동사 뒤)로 끝나면 질문.
 // 12/24 01시 관점①: 줄임말·사투리·존댓말로 물음표 없이 묻는 말('머해'·'뭐함'·'뭐하노'·'어디 사노'·'언제 시간 됨'·'뭐 먹음'·'어디세요'·'밥 묵었나')이 '나에게 질문'으로 안 세지던 것 →
