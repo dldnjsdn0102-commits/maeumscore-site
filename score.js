@@ -100,10 +100,13 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim
  return {score:Math.trunc(pyround(clamp(1,99,s))),parts}}
 // 12/23 관점④: 결과 화면 신호 설명을 이 대화에서 실제로 찾은 말로 쓰기 위한 도우미(점수 계산에는 안 씀).
 // 다가오는 말은 목록 낱말만, 단답·미루기는 종류별 개수만 돌려줌 — 대화 글·이름을 그대로 내보내지 않음.
+// 12/24 관점④: 무료로 보이는 '답장 속도' 설명이 어느 대화든 '답장이 빨리 와요'뿐이라, 이 대화에서 잰 답장 간격 가운데값(점수와 같은 기준, 6시간 넘은 답장 뺌)을 돌려줌(숫자만).
+function lagMed(msgs){const ts=normTimes(msgs),T=turns(msgs,ts),a=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null&&T[i].t0-T[i-1].t1<=MAXLAG)a.push(Math.max(0,T[i].t0-T[i-1].t1));
+ return a.length?median(a):null}
 function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>PH.test(String(m.text).trim())?'··':canon(String(m.text)));
  const pos=[];for(const t of them)for(const w of POS)if(hitWord(t,w)&&!pos.includes(w.replace('보고싶','보고 싶')))pos.push(w.replace('보고싶','보고 싶'));
  let short=0,put=0,no=0;for(const t of them){if(!isNeg(t))continue;if(isShort(t))short++;else if(isReject(t)||isDecline(t))no++;else put++}
- return {pos,short,put,no}}
+ let lag=null;try{lag=lagMed(msgs)}catch(_){}return {pos,short,put,no,lag}}
 const api={interest,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg,found};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScore=api;
 })(this);

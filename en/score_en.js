@@ -69,10 +69,13 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=n
  const parts={};for(const k in p)parts[k]=r1(p[k]);
  return {score:Math.trunc(Math.round(clamp(1,99,s))),parts}}
 // 12/23 관점④: signal notes use the words actually found (cue words from the list and counts only — never chat text). Not used for the score.
+// 12/24 viewpoint 4: reply-speed note uses the measured median gap (same rule as the score, gaps over 6 h left out) — a number only.
+function lagMed(msgs){const ts=normTimes(msgs),T=turns(msgs,ts),a=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null&&T[i].t0-T[i-1].t1<=MAXLAG)a.push(Math.max(0,T[i].t0-T[i-1].t1));
+ return a.length?median(a):null}
 function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>canon(String(m.text)));const pos=[];
  for(const t of them)for(const w of POS)if(hitCue(t,w)){const x=w.trim();if(!pos.includes(x))pos.push(x)}
  let short=0,put=0,no=0;for(const t of them){if(isShortEn(t))short++;else if(REJ.has(words(t).join(' '))||isDecline(t))no++;else if(NEG.some(w=>askFree(t).includes(w)))put++}
- return {pos,short,put,no}}
+ let lag=null;try{lag=lagMed(msgs)}catch(_){}return {pos,short,put,no,lag}}
 const api={interest,turns,normTimes,canon,found};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScoreEN=api;
 })(this);

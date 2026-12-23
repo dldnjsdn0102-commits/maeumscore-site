@@ -328,6 +328,8 @@ const EXPL={'답장 비율':['상대도 내 말에 거의 매번 답해요','상
 function ex(k,v,msgs){const base=EXPL[k]?EXPL[k][v>0?0:1]:'';let f=null;try{f=msgs&&MaeumScore.found?MaeumScore.found(msgs):null}catch(_){}if(!f)return base;
   if(k==='적극 표현'&&v>0&&f.pos.length){const SH={'어땠':'어땠어','보고 싶':'보고 싶다','만나':'만나자','궁금':'궁금해','재밌':'재밌다','사랑한':'사랑해'},w=[...new Set(f.pos.map(x=>SH[x]||x))];return '“'+w.slice(0,3).join('·')+'” 같은 다가오는 말이 보여요'};
   if(k==='단답·미루기'&&v<0){const a=[];if(f.short)a.push('“응·ㅇㅇ” 같은 단답 '+f.short+'번');if(f.put)a.push('“나중에·글쎄” 같은 미루는 말 '+f.put+'번');if(f.no)a.push('“싫어·됐어” 같은 거절하는 말 '+f.no+'번');if(a.length)return a.join(', ')+'이 보여요'}
+  // 12/24 관점④: '답장 속도'는 이 대화에서 잰 가운데값으로(예: '답장이 보통 3분 안에 와요')
+  if(k==='답장 속도'&&f.lag!=null){const m=f.lag,t=m<1?'1분':m<60?Math.round(m)+'분':Math.round(m/6)/10+'시간';return v>0?'답장이 보통 '+t+' 안에 와요':'답장까지 보통 '+t+'쯤 걸려요'}
   return base}
 const REPLIES={hi:['주말에 시간 되면 그 카페 같이 가 볼래?','너 얘기 듣는 거 재밌다 ㅋㅋ 다음엔 직접 들려줘','그럼 다음 주에 날 잡자!'],mid:['오늘 하루는 어땠어?','요즘 빠져 있는 거 있어? 궁금하다','바쁜 거 끝나면 편할 때 얘기해 ㅎㅎ'],lo:['요즘 많이 바쁘구나, 무리하지 마!','편할 때 답해 줘 ㅎㅎ','다음에 시간 맞으면 밥 한번 먹자']};
 function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(trend);
