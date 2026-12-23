@@ -55,6 +55,11 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=n
  const raw=Object.values(p).reduce((a,b)=>a+b,0),s=50+48*Math.tanh(raw/45);
  const parts={};for(const k in p)parts[k]=r1(p[k]);
  return {score:Math.trunc(Math.round(clamp(1,99,s))),parts}}
-const api={interest,turns,normTimes,canon};
+// 12/23 관점④: signal notes use the words actually found (cue words from the list and counts only — never chat text). Not used for the score.
+function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>canon(String(m.text)));const pos=[];
+ for(const t of them)for(const w of POS)if(hitCue(t,w)){const x=w.trim();if(!pos.includes(x))pos.push(x)}
+ let short=0,put=0,no=0;for(const t of them){if(isShortEn(t))short++;else if(REJ.has(words(t).join(' '))||isDecline(t))no++;else if(NEG.some(w=>askFree(t).includes(w)))put++}
+ return {pos,short,put,no}}
+const api={interest,turns,normTimes,canon,found};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScoreEN=api;
 })(this);

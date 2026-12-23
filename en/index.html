@@ -186,6 +186,11 @@ function waitNote(){const n=$('wnote'),t0=Date.now();n.hidden=false;
   tick();const iv=setInterval(tick,1000);return()=>{clearInterval(iv);n.hidden=true}}
 addEventListener('load',()=>setTimeout(()=>{/* ⑥: 데이터 절약 모드를 켠 사람에게는 약 6MB 글자 읽기 도구를 미리 받지 않음(사진을 고를 때 받음) */let sd=false;try{const c=navigator.connection;sd=!!(c&&(c.saveData||/^(slow-)?2g$/.test(c.effectiveType||'')))}catch(_){}if(!sd)getWorkers().catch(()=>{})},1200));
 const BAND=s=>s>=75?['Lots of signs they want to keep talking','#ff8fb1']:s>=55?['Interested, but still a bit careful','#ffc27a']:s>=35?['Replies are short and lukewarm','#9fb4ff']:['Not much energy in this chat right now','#8fa0c8'];
+// 12/23 관점④: same as KO — 'Warm words' and 'Short / putting off' notes name what was actually found (list words and counts only)
+function exEN(k,v,msgs){const base=EXPL[k]?EXPL[k][v>0?0:1]:'';let f=null;try{f=MaeumScoreEN.found?MaeumScoreEN.found(msgs):null}catch(_){}if(!f)return base;
+  if(k==='Warm words'&&v>0&&f.pos.length)return 'Warm words like “'+f.pos.slice(0,3).join(' · ')+'” show up';
+  if(k==='Short / putting off'&&v<0){const a=[];const x=(n,one,many)=>n+' '+(n>1?many:one);if(f.short)a.push(x(f.short,'one-word reply','one-word replies'));if(f.put)a.push(x(f.put,'“later / busy” reply','“later / busy” replies'));if(f.no)a.push(x(f.no,'turn-down','turn-downs'));if(a.length)return a.join(', ')+' in this chat'}
+  return base}
 const EXPL={'Reply ratio':['They reply to almost every message of yours','They send fewer messages than you'],'Reply length':['They reply about as long as you, or longer','Their replies are short compared with yours'],'Questions to you':['They ask about you','They rarely ask back'],'Laughter':['haha / lol keeps the mood light','Little laughter in the chat'],'Warm words':['Words like “together”, “when”, “can\'t wait” show up','Few warm or eager words'],'Short / putting off':['Hardly any one-word or “later” replies','One-word or “later / busy” replies show up'],'Reply speed':['They reply quickly','Long gaps between replies'],'Texts first':['They started the conversation','You started the conversation'],'No replies':['','We couldn\'t see their bubbles']};
 let T0=0;function netMark(){T0=performance.now()}
 const EVN={visit:'visit',result:'result seen',demo:'sample viewed',payopen:'checkout box seen',paid:'paid'};
@@ -205,7 +210,7 @@ function render(r,msgs,masked,demo){beacon('result');netShow(msgs);$('demoBan').
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
     return `<div class="bar"><span>${k}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
-  $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${k}</b><br><span class="note">${EXPL[k]?EXPL[k][v>0?0:1]:''}</span></li>`).join('');
+  $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${k}</b><br><span class="note">${exEN(k,v,msgs)}</span></li>`).join('');
   {/* 12/23 관점④: same as KO — if your message is last, suggest waiting for their reply; if you said good night, the ideas are for tomorrow */
    let n=0;try{const T=MaeumScoreEN.turns(msgs,MaeumScoreEN.normTimes(msgs));for(let i=T.length-1;i>=0&&T[i].who==='me';i--)n++}catch(_){}
    const bye=n>0&&/good ?night|\bgn\b|sweet dreams|sleep well|night night/i.test(String(msgs[msgs.length-1].text)),ml=$('mineLast');ml.hidden=!n;
