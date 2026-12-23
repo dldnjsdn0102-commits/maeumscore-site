@@ -50,7 +50,7 @@ function lagMedian(msgs){const T=turnsOf(msgs),a=[];for(let i=1;i<T.length;i++)i
   if(!a.length)return null;a.sort((x,y)=>x-y);const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2}
 const fmtLag=m=>m==null?'시간 정보가 없어 계산하지 않았어요':m<1?'1분 안':m<60?Math.round(m)+'분':Math.round(m/60*10)/10+'시간';
 // 신호별 근거 숫자·예시 문장(상대 말 최대 2개, 짧은 것부터 — 같은 대화면 같은 예시)
-const PH=/^\((사진|동영상|이모티콘|삭제된 메시지|음성메시지|파일|통화|통화 시도)\)$/; // 12/23: 통화 기록 자리 표시도 근거로 인용하지 않음(kakao.js와 같게)
+const PH=/^\((사진|동영상|이모티콘|삭제된 메시지|음성메시지|파일|통화|통화 시도|지도|연락처|샵검색)\)$/; // 12/23: 통화 기록 자리 표시도 근거로 인용하지 않음(kakao.js와 같게)
 function evidence(sg,msgs){const T=turnsOf(msgs),them=T.filter(m=>m.who==='them'&&!PH.test(String(m.text).trim())),me=T.filter(m=>m.who==='me');
   const avg=a=>a.length?Math.round(a.reduce((s,m)=>s+len(m.text),0)/a.length):0;let fact='',ex=[];
   if(sg.k==='답장 비율')fact=`상대 ${them.length}차례 · 나 ${me.length}차례 (이어 보낸 말풍선은 한 차례)`;
