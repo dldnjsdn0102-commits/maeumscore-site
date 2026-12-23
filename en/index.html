@@ -286,10 +286,16 @@ async function go(file){if(!file)return;netMark();FAILF=false;$('again1').textCo
 function card(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#5b3fa8');g.addColorStop(1,'#170f2b');x.fillStyle=g;x.fillRect(0,0,1080,1920);
   x.textAlign='center';x.fillStyle='#d9cff3';x.font='600 54px sans-serif';x.fillText('Maeum Score · Interest index',540,330);
+  // 12/23 관점⑫: sample-chat cards are labelled; top 3 signal bars like the Korean card
+  if(DEMO_ON){x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.roundRect?x.roundRect(310,180,460,76,38):x.rect(310,180,460,76);x.fill();x.fillStyle='#ffc27a';x.font='700 40px sans-serif';x.fillText('Sample (made-up) chat',540,232)}
   x.lineWidth=60;x.strokeStyle='rgba(255,255,255,.15)';x.beginPath();x.arc(540,820,300,0,Math.PI*2);x.stroke();
   x.strokeStyle=last.col;x.lineCap='round';x.beginPath();x.arc(540,820,300,-Math.PI/2,-Math.PI/2+Math.PI*2*last.s/100);x.stroke();
   x.fillStyle='#fff';x.font='800 220px sans-serif';x.fillText(String(last.s),540,895);
   x.font='800 52px sans-serif';x.fillText(last.one,540,1290);
+  const top=last.parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
+  x.textAlign='left';top.forEach(([k,v],i)=>{const y=1390+i*78;x.fillStyle='#d9cff3';x.font='600 38px sans-serif';x.fillText(k,130,y+14);
+    x.fillStyle='rgba(255,255,255,.14)';x.fillRect(530,y-12,400,28);x.fillStyle=v>0?'#ff8fb1':'#9fb4ff';x.fillRect(v>0?730:730-Math.min(200,Math.abs(v)/15*200),y-12,Math.min(200,Math.abs(v)/15*200),28);
+    x.fillStyle='#fff';x.fillRect(729,y-20,2,44)});x.textAlign='center';
   x.fillStyle='#d9cff3';x.font='500 40px sans-serif';x.fillText('An index for fun, not a probability',540,1640);
   x.fillStyle='#ffc27a';x.font='700 52px sans-serif';x.fillText('maeumscore.com/en',540,1750);x.fillStyle='#d9cff3';x.font='500 40px sans-serif';x.fillText('Score your own chat',540,1815);
   lastCanvas=c;$('cardImg').src=c.toDataURL('image/png');$('cardImg').hidden=false;$('cardAct').hidden=false}
