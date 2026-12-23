@@ -11,7 +11,7 @@ const P={
   photo:['Great shot! Where was that?'],weekend:['Any plans for the weekend?'],cold:['It\'s so cold lately, stay warm!'],weather:['Weather really changes my mood haha, how was your day?'],work:['Sounds like a lot on your plate, don\'t overdo it!'],outdoors:['Love that, do you have a favorite trail?']},
  ask:['What have you been into lately?','What do you usually do on your days off?','What\'s the best thing that happened this week?'],
  light:['Reply whenever, no rush :)','Let\'s catch up when things calm down!','Hope you get some rest tonight'],
- plan:['We should go together sometime next week!','Want to pick a day that works for you?','My treat next time, I know a good spot'],
+ plan:['We should hang out sometime next week!','Want to pick a day that works for you?','My treat next time, I know a good spot'],
  next:['Good morning! Did you sleep well?','That was fun last night haha any plans today?','Have a good day! Did you eat yet?'],
  warm:['Talking with you always makes time fly lol','That was fun, thanks for the chat :)']};
 // 12/23 관점④(17시): 한국어판과 같게 — 질문이면 모두 'Pretty good actually! How about you?'(지난 일 답)가 나와 'do you like sushi?'·'what time do you get off?'에도 맞지 않던 것 →
@@ -31,6 +31,7 @@ const QA=[[/what time (do|will) you (get off|finish|be done)|when (do|will) you 
 const REACT=[['bye',/good ?night|\bgn\b|going to (bed|sleep)|gonna (sleep|crash)|heading to bed|sweet dreams/i,['Good night! Sweet dreams :)','That was fun, sleep well!','Night! Talk tomorrow :)']],
  ['care',/\b(tired|exhausted|sick|caught a cold|have a cold|got a cold|fever|flu|sad|stressed|rough day|bad day|depressed|got yelled|worn out|headache)\b/i,['Oh no, are you okay? Get some rest tonight','That sounds rough :( take it easy','Want to talk about it? I\'m here']],
  ['morning',/good ?morning|\bgm\b/i,['Good morning! Have a great day :)','Morning! Did you sleep well?']],
+ ['gotcong',/congrat|happy (birth|b-?)day|\bhbd\b|happy belated/i,['Thank you!! That made my day :)','Aww thanks, that means a lot!']], // 12/23: partner congratulating me → thank, not congratulate back
  ['bday',/birthday|bday/i,['Happy birthday!! Any plans today?','Happy birthday! Hope it\'s a great one']],
  ['yay',/\b(passed|got the job|got promoted|finished my exams?|nailed it|i did it|went (really )?(well|great))\b/i,['Congrats!! You totally earned it','That\'s amazing! Go celebrate :)']],
  ['later',/\b(driving|in a meeting|in class|at the gym|eating now|ttyl|brb|text you later|talk later|call you later)\b/i,['No rush, talk later :)','Sure! Text me when you\'re free']],
