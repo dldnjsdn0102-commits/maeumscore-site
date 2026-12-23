@@ -14,7 +14,8 @@ const NAMEMSG=/^([^:]{1,60}?):\s?([\s\S]*)$/;
 const PLACE=[[/^<?(media omitted|image omitted|video omitted|gif omitted|sticker omitted|audio omitted|document omitted|contact card omitted|photo omitted)>?$/i,'(media)'],
   [/^.*\.(jpe?g|png|webp|heic|mp4|mov|opus|ogg|m4a|pdf|vcf|webp) \(file attached\)$/i,'(media)'],[/^<attached: [^>]+>$/i,'(media)'],
   [/^(this message was deleted|you deleted this message)\.?$/i,'(deleted)'],[/^(missed )?(voice|video) call(, ?\d+ ?(sec|min|hr)\w*)?$/i,'(call)'],
-  [/^(null|<this message was edited>)$/i,'']];
+  [/^(location: \(link\)|live location shared\.?|live location ended\.?)$/i,'(location)'], // 12/23 22h: Android 'location: https://maps…' was kept as text 'location: (link)'
+  [/^(null|<this message was edited>|waiting for this message\b.*)$/i,'']];
 const SYS=/(end-to-end encrypted|created group|added you|changed the subject|changed this group|changed the group|left$|joined using|security code changed|changed their phone number|is a contact|disappearing messages|pinned a message|You're now an admin)/i;
 const pad=n=>String(n).padStart(2,'0');
 function clean(t){t=String(t||'').replace(/\s*<This message was edited>\s*$/i,'').replace(URL,'(link)').replace(EMAIL,'(email)').replace(PHONE,x=>x.replace(/\D/g,'').length>=9?'(number)':x).replace(/\s+/g,' ').trim();
