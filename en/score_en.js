@@ -43,6 +43,10 @@ const NEGW=/(?:^|\s)(?:not|don't|dont|do not|never|didn't|didnt|won't|wont|would
 function hitCue(t,w){const s=' '+t+' ';if(t.includes('?'))return s.includes(w);let i=s.indexOf(w);
  while(i>=0){if(!NEGW.test(s.slice(Math.max(0,i-40),i+(w.startsWith(' ')?1:0))))return true;i=s.indexOf(w,i+1)}return false}
 const isDecline=t=>!t.includes('?')&&POS.some(w=>(' '+t+' ').includes(w)&&!hitCue(t,w));
+// 12/24 04h viewpoint 1 (same as Korean '힘들 것 같아'): soft no's ('I don't think I can', 'won't work', 'can't make it', 'rain check') read as neutral,
+// so a polite turn-down scored 64 → count as putting off when there's no '?' ('can't do Friday, how about Sat?' is a counter-offer and stays neutral).
+const SOFTNO=/\b(?:can'?t make it|cannot make it|can'?t do (?:it|that|this|today|tonight|tomorrow)|won'?t work|wont work|not gonna work|don'?t think i can|dont think i can|rain ?check|not (?:really )?free)\b/;
+const softNo=t=>!t.includes('?')&&SOFTNO.test(t);
 // 12/22 (perspective 1, board 592): people who split one message into 2-3 bubbles lost 3-11 points (length, question, laugh and warm rates per bubble).
 // Bubbles the same person sends in a row (within 2 minutes, or with no visible time as in screenshots) now count as one turn.
 const GAP=2;
@@ -64,7 +68,7 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=n
  // 01h: stretched 'lmaooo' wasn't counted as laughter while 'lmao' was
  const lol=them.reduce((s,m)=>s+(m.text.match(/\ba?(ha){2,}h?\b|\bhe(he)+\b|\blo[lo]*l\b|\blma+o+\b|\brofl\b|😂|🤣|😆|😹|💀|ㅋ{2,}|ㅎ{2,}/g)||[]).length,0)/them.length;p['Laughter']=Math.min(8,lol*10);
  const pos=them.filter(m=>POS.some(w=>hitCue(m.text,w))).length/them.length;
- const neg=them.filter(m=>NEG.some(w=>askFree(m.text).includes(w))||isShortEn(m.text)||REJ.has(words(m.text).join(' '))||isDecline(m.text)).length/them.length;
+ const neg=them.filter(m=>NEG.some(w=>askFree(m.text).includes(w))||isShortEn(m.text)||REJ.has(words(m.text).join(' '))||isDecline(m.text)||softNo(m.text)).length/them.length;
  p['Warm words']=Math.min(14,pos*24);p['Short / putting off']=-Math.min(20,neg*30);
  const lags=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null&&T[i].t0-T[i-1].t1<=MAXLAG)lags.push(Math.max(0,T[i].t0-T[i-1].t1));
  if(lags.length){const md=median(lags);p['Reply speed']=md<=5?10:md<=20?4:md<=60?-4:-12}
@@ -78,7 +82,7 @@ function lagMed(msgs){const ts=normTimes(msgs),T=turns(msgs,ts),a=[];for(let i=1
  return a.length?median(a):null}
 function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>canon(String(m.text)));const pos=[];
  for(const t of them)for(const w of POS)if(hitCue(t,w)){const x=w.trim();if(!pos.includes(x))pos.push(x)}
- let short=0,put=0,no=0;for(const t of them){if(isShortEn(t))short++;else if(REJ.has(words(t).join(' '))||isDecline(t))no++;else if(NEG.some(w=>askFree(t).includes(w)))put++}
+ let short=0,put=0,no=0;for(const t of them){if(isShortEn(t))short++;else if(REJ.has(words(t).join(' '))||isDecline(t)||softNo(t))no++;else if(NEG.some(w=>askFree(t).includes(w)))put++}
  let lag=null;try{lag=lagMed(msgs)}catch(_){}
  const laugh=[];for(const [re,w] of [[/\ba?(ha){2,}h?\b/i,'haha'],[/\blo[lo]*l\b/i,'lol'],[/\blma+o+\b|\brofl\b/i,'lmao'],[/😂|🤣|😆|😹|💀/,'😂'],[/ㅋ{2,}|ㅎ{2,}/,'ㅋㅋ']])if(them.some(t=>re.test(t)))laugh.push(w);
  return {pos,short,put,no,lag,laugh}}
