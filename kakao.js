@@ -80,7 +80,10 @@ function hideNames(t,res){t=String(t||'').replace(/@\S+/g,'@○○');for(const r
 function pick(parsed,me,them,max){max=max||60;const all=parsed.msgs.filter(x=>x.name===me||x.name===them);
   const res=nameRes([me,them,...(parsed.speakers||[]).map(x=>x.name)]);
   const tail=all.slice(-max);return tail.map(x=>({who:x.name===me?'me':'them',text:hideNames(x.text,res),min:x.min,day:x.day}))}
-function decode(buf){const u=new TextDecoder('utf-8').decode(buf);const bad=(u.match(/\uFFFD/g)||[]).length;
+// 관점⑫(12/24) 헤매는 사람: 윈도 메모장에서 열었다 '유니코드'로 다시 저장한 파일(UTF-16)은 한 줄도 못 읽어 '대화를 읽지 못했어요'였음 → 앞머리 표시(BOM)나 0바이트 모양으로 UTF-16을 알아보고 읽음.
+function utf16(buf){const u=new Uint8Array(buf);if(u.length<4)return null;if(u[0]===0xFF&&u[1]===0xFE)return 'utf-16le';if(u[0]===0xFE&&u[1]===0xFF)return 'utf-16be';
+  const n=Math.min(u.length&~1,2000);let ev=0,od=0;for(let i=0;i<n;i+=2){if(u[i]===0)ev++;if(u[i+1]===0)od++}return od>n/8&&ev<n/50?'utf-16le':ev>n/8&&od<n/50?'utf-16be':null}
+function decode(buf){const w=utf16(buf);if(w){try{return new TextDecoder(w).decode(buf)}catch(_){}}const u=new TextDecoder('utf-8').decode(buf);const bad=(u.match(/\uFFFD/g)||[]).length;
   if(bad>20){try{return new TextDecoder('euc-kr').decode(buf)}catch(_){}}return u}
 // 관점⑫(12/24) 헤매는 사람: 압축 파일(.zip)로 저장된 내보내기 파일 → 브라우저 안에서 안의 .txt만 꺼냄(서버 전송 없음). 영어판 unzipText와 같은 방식.
 // 바이트 그대로 돌려줘 decode의 euc-kr 판별이 그대로 동작. .txt가 여러 개면 KakaoTalk 이름 → 가장 큰 것.
