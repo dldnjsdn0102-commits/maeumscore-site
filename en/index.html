@@ -171,7 +171,7 @@ function render(r,msgs,masked){beacon('result');const s=r.score,[one,col]=BAND(s
   last={s,one,col,parts};$('cardImg').hidden=true;$('cardAct').hidden=true;show('result');$('score').textContent=s}
 async function go(file){if(!file)return;show('work');step(0);let stop=null;
   try{const bmp=await createImageBitmap(file);if(!wReady)stop=waitNote();const [w,tw]=await getWorkers();if(stop){stop();stop=null}step(2);const out=await MaeumPipelineEN.analyze(w,tw,bmp);step(3);
-    if(out.msgs.length<2){show('fail');return}render(out.result,out.msgs,out.masked)}
+    if(out.msgs.length<2){$('failT').textContent=FAIL0[0];$('failD').textContent=FAIL0[1];show('fail');return}render(out.result,out.msgs,out.masked)}
   catch(e){if(stop){stop();$('failT').textContent="Couldn't download the text reader";$('failD').textContent='Check your internet connection and choose the photo again.'}
     else{$('failT').textContent='Something went wrong while reading';$('failD').textContent='Please choose the photo again. If it keeps happening, try another browser.'}show('fail')}
   finally{if(stop)stop();$('file').value=''}}
@@ -191,7 +191,10 @@ async function sendCard(){if(!lastCanvas)return;try{const b=await new Promise(r=
   if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'My chat interest index: '+last.s+' · '+CARD_URL});return}
   if(navigator.share){await navigator.share({text:'My chat interest index: '+last.s,url:CARD_URL});return}
   await navigator.clipboard.writeText(CARD_URL);$('send').textContent='Link copied'}catch(_){$('send').textContent='Save the image and post it'}}
-$('file').addEventListener('change',e=>go(e.target.files[0]));$('again1').onclick=$('again2').onclick=()=>show('start');
+$('file').addEventListener('change',e=>go(e.target.files[0]));
+// 12/23 viewpoint 12: after a network error, a later 'no bubbles' failure kept the old error text; the retry button now opens the photo picker directly
+const FAIL0=[$('failT').textContent,$('failD').textContent];
+$('again2').onclick=()=>show('start');$('again1').onclick=()=>{show('start');try{$('file').click()}catch(_){}};
 $('share').onclick=card;$('save').onclick=saveCard;$('send').onclick=sendCard;$('unlock').onclick=unlock;
 $('link').onclick=async()=>{const u='https://maeumscore.com/en/?ref=share-copy';try{await navigator.clipboard.writeText(u);$('link').textContent='Copied'}catch(_){$('link').textContent=u}};
 $('reply').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.classList.contains('lk'))return;try{await navigator.clipboard.writeText(b.textContent);$('copied').textContent='Copied: '+b.textContent}catch(_){$('copied').textContent='Long-press to copy'}});

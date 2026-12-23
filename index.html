@@ -176,6 +176,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <h2 id="pickT">대화에서 '나'는 누구예요?</h2>
     <p class="note" id="pickD">파일에 나온 이름이에요. 이름은 이 폰에서만 쓰고 결과에는 '나·상대'로만 보여요.</p>
     <div class="who" id="who"></div>
+    <div class="row"><button class="btn ghost" id="pickBack" type="button">다른 파일 고르기</button></div>
   </section>
 
   <section id="fail" class="card err" hidden>
@@ -386,11 +387,14 @@ async function go(file){
   if(!file)return;netMark();show('work');step(0);let stop=null;
   try{const bmp=await createImageBitmap(file);if(!wReady)stop=waitNote();const [w,tw]=await getWorkers();if(stop){stop();stop=null}step(2);
     const out=await MaeumPipeline.analyze(w,tw,bmp);step(3);
-    if(out.msgs.length<2){show('fail');return}
+    if(out.msgs.length<2){ifail();return}
     SRC='대화 캡처';render(out.result,out.msgs,out.masked)}
-  catch(e){if(stop){stop();$('failT').textContent='글자 읽기 도구를 받지 못했어요';$('failD').textContent='인터넷 연결을 확인하고 사진을 다시 골라 주세요. 카톡 대화 파일(.txt)은 이 도구 없이 바로 읽어요.'}
-    else{$('failT').textContent='읽는 중 문제가 생겼어요';$('failD').textContent='사진을 다시 골라 주세요. 계속되면 다른 브라우저로 열어 주세요.'}show('fail')}
+  catch(e){if(stop){stop();ifail('글자 읽기 도구를 받지 못했어요','인터넷 연결을 확인하고 사진을 다시 골라 주세요. 카톡 대화 파일(.txt)은 이 도구 없이 바로 읽어요.')}
+    else ifail('읽는 중 문제가 생겼어요','사진을 다시 골라 주세요. 계속되면 다른 브라우저로 열어 주세요.')}
   finally{if(stop)stop();$('file').value=''}}
+// 12/23 관점⑫: 실패 화면 글·첫 버튼을 사진/대화 파일에 맞춤. 대화 파일 실패 뒤 사진이 실패하면 '.txt 확인' 글이 남던 것, 대화 파일 실패에 '다른 캡처 올리기'가 나오던 것 고침.
+const FAIL0=['말풍선을 찾지 못했어요','카카오톡 대화 화면을 그대로 캡처해 주세요(밝은·다크 모드 모두 돼요). 채팅방 배경을 사진으로 바꿨다면 기본 배경으로 바꾼 뒤 다시 찍어 주세요.'];let FAILK=false;
+function ifail(t,d){FAILK=false;$('failT').textContent=t||FAIL0[0];$('failD').textContent=d||FAIL0[1];$('again1').textContent='다른 캡처 올리기';$('failK').hidden=false;show('fail')}
 function card(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#5b3fa8');g.addColorStop(1,'#170f2b');x.fillStyle=g;x.fillRect(0,0,1080,1920);
   x.textAlign='center';x.fillStyle='#d9cff3';x.font='600 54px sans-serif';x.fillText('마음 점수 · 관심 지수',540,330);
@@ -420,7 +424,8 @@ function textCanvas(n){const c=document.createElement('canvas');c.width=900;c.he
   const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,'#3b2a6e');g.addColorStop(1,'#1a1233');x.fillStyle=g;x.fillRect(0,0,900,360);
   x.fillStyle='#fff';x.textAlign='center';x.font='700 44px sans-serif';x.fillText('카톡 대화 파일에서 읽은 대화',450,150);
   x.fillStyle='#d9cff3';x.font='500 34px sans-serif';x.fillText('최근 메시지 '+n+'개 · 이름은 나/상대로 바꿨어요',450,220);return c}
-function kfail(t,d){$('failT').textContent=t;$('failD').textContent=d;$('failK').hidden=true;show('fail')}
+const DEV=(()=>{try{return matchMedia('(hover:hover) and (pointer:fine)').matches&&!('ontouchstart' in window)?'이 컴퓨터':'이 폰'}catch(_){return '이 폰'}})();
+function kfail(t,d){FAILK=true;$('failT').textContent=t;$('failD').textContent=d;$('again1').textContent='다른 파일 고르기';$('failK').hidden=true;show('fail')}
 function whoButtons(list,cb){const box=$('who');box.textContent='';for(const sp of list.slice(0,8)){const b=document.createElement('button');b.type='button';
   b.textContent=sp.name;const sm=document.createElement('small');sm.textContent='메시지 '+sp.n+'개';b.appendChild(sm);b.onclick=()=>cb(sp.name);box.appendChild(b)}}
 async function goText(file){
@@ -430,7 +435,8 @@ async function goText(file){
     beacon('kakao_file');
     const done=(me,them)=>{const msgs=MaeumKakao.pick(P,me,them,60);if(msgs.filter(m=>m.who==='them').length<1||msgs.length<2){kfail('상대 메시지가 부족해요','두 사람이 주고받은 대화가 있는 파일로 다시 시도해 주세요.');return}
       const r=MaeumScore.interest(msgs);let t=null;try{t=MaeumTrend.analyze(P,me,them)}catch(_){}SRC='카톡 대화 파일';render(r,msgs,textCanvas(msgs.length),t)};
-    $('pickT').textContent="대화에서 '나'는 누구예요?";show('pick');
+    $('pickT').textContent="대화에서 '나'는 누구예요?";
+    $('pickD').textContent=P.speakers.length>2?"여러 사람이 있는 단체방 파일이에요. 고른 두 사람이 주고받은 말만 읽어요. 단체방에선 다른 사람에게 한 말도 섞여 점수가 덜 정확해요 — 1:1 대화방 파일을 권해요. 이름은 "+DEV+"에서만 쓰고 결과에는 '나·상대'로만 보여요.":"파일에 나온 이름이에요. 이름은 "+DEV+"에서만 쓰고 결과에는 '나·상대'로만 보여요.";show('pick');
     whoButtons(P.speakers,me=>{const rest=P.speakers.filter(x=>x.name!==me);
       if(rest.length===1){done(me,rest[0].name);return}
       $('pickT').textContent='점수를 볼 상대는 누구예요?';whoButtons(rest,them=>done(me,them))})}
@@ -456,7 +462,9 @@ function sampleToggle(n){const b=$('rsOpen'+n),box=$('rsBox'+n),open=box.hidden;
   if(open&&!box.innerHTML)box.innerHTML='<div class="rsamp" tabindex="0" aria-label="관계 리포트 예시, 옆으로 넘겨 보기">'+sampleHtml()+'</div><p class="rsnote">가상 대화로 만든 예시예요. 옆으로 넘겨 보세요. 실제 리포트는 내 대화로 만들어지고, 신호 8가지·주의할 신호·계산 방법과 참고문헌까지 담겨요.</p>';
   b.textContent=open?'예시 닫기':(n===1?'결제하면 받는 ‘관계 리포트’ 예시 보기':'관계 리포트 예시 보기')}
 $('rsOpen1').onclick=()=>sampleToggle(1);$('rsOpen2').onclick=()=>sampleToggle(2);
-$('again1').onclick=$('again2').onclick=()=>show('start');
+$('again2').onclick=()=>show('start');
+$('again1').onclick=()=>{show('start');try{$(FAILK?'kfile':'file').click()}catch(_){}};
+$('pickBack').onclick=()=>{show('start');try{$('kfile').click()}catch(_){}};
 $('share').onclick=card;$('save').onclick=saveCard;$('send').onclick=sendCard;$('gNext').onclick=nextLine;$('gSkip').onclick=skipAll;
 $('link').onclick=async()=>{const u='https://maeumscore.com/?ref=share-copy';try{await navigator.clipboard.writeText(u);$('link').textContent='복사했어요'}catch(_){$('link').textContent=u}};
 $('paygo').onclick=payStart;$('rpgo').onclick=rpOpen;$('rpsave').onclick=rpSave;$('unsub').onclick=unsub;
