@@ -1,4 +1,6 @@
 // 510④ 관계 리포트 — 결제 후 열림. 브라우저 안에서만 만들고, PDF는 브라우저 '인쇄 → PDF로 저장'(서버 전송 없음).
+// 12/23 관점⑤⑦: PC(마우스)에서는 첫 화면처럼 '이 컴퓨터' — 리포트는 안내 글 바꾸기 뒤에 만들어져 '이 폰'으로 남던 것
+const msDev=()=>{try{return (typeof matchMedia==='function'&&matchMedia('(hover:hover) and (pointer:fine)').matches&&!('ontouchstart' in window))?'컴퓨터':'폰'}catch(_){return '폰'}};
 // 원칙: 이름 대신 '나/상대', 예시 문장의 전화번호·메일·링크는 가림, 상대 마음 단정·감시·재촉 문구 금지, 같은 대화면 같은 리포트(결정적).
 (function(root){
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,7 +21,7 @@ const isQ=t=>SC?SC.isAsk(t):(t.includes('?')||t.includes('？')||t.includes('어
 const SIG=[
  {k:'나에게 질문',see:'상대가 내 이야기에 되묻는지(물음표, “어땠어”, “궁금”)',ref:'질문을 많이 하는 사람이 상대에게 더 호감을 얻었다는 대화·스피드 데이트 연구 (Huang 외, 2017, JPSP) — 질문하는 쪽이 호감을 얻는다는 결과라, 질문하는 상대의 마음을 직접 보여 주진 않아요',ex:m=>isQ(m.text)},
  {k:'답장 속도',see:'내 말 다음 상대 답장까지 걸린 시간의 가운데값',ref:'대화에서 빨리 받아 말할수록 서로 더 연결돼 있다고 느낀다는 연구 (Templeton 외, 2022, PNAS) — 말로 하는 대화 연구라 카톡에 그대로 옮길 수는 없어요',ex:null},
- {k:'웃음',name:'같이 웃기',see:'상대 말 속 ㅋㅋ·ㅎㅎ 같은 웃음',ref:'함께 웃는 비율이 높은 커플일수록 관계 만족·친밀감이 높게 나타났다는 연구 (Kurtz·Algoe, 2015, Personal Relationships) — 마주 앉은 대화 연구라 카톡 웃음에 그대로 옮길 수는 없어요',ex:m=>/[ㅋㅎ]{2,}/.test(m.text)},
+ {k:'웃음',name:'같이 웃기',see:'상대 말 속 ㅋㅋ·ㅎㅎ 같은 웃음',ref:'함께 웃는 시간이 긴 커플일수록 더 가깝고 서로 지지받는다고 느꼈다는 연구 (Kurtz·Algoe, 2015, Personal Relationships) — 마주 앉은 대화 연구라 카톡 웃음에 그대로 옮길 수는 없어요',ex:m=>/[ㅋㅎ]{2,}/.test(m.text)},
  {k:'적극 표현',name:'다가오는 말',see:'“같이·만나·궁금” 같은 다가오는 말',ref:'마음을 여는 사람을 더 좋아하고, 좋아하는 사람에게 더 털어놓는 경향을 모은 메타분석 (Collins·Miller, 1994, Psychological Bulletin) — 다가오는 말은 이 흐름의 한 모습일 수 있어요',ex:m=>SC?SC.isPos(m.text):POS.some(w=>m.text.includes(w))},
  {k:'답장 비율',see:'내가 보낸 차례에 비해 상대가 보낸 차례(이어 보낸 말풍선은 한 차례)',ref:'',ex:null},
  {k:'답장 길이',see:'내 한 차례 평균 길이에 비해 상대 한 차례 길이',ref:'',ex:null},
@@ -83,7 +85,7 @@ ${e.ex.length?`<div class="rq">${e.ex.map(t=>`<p><span>상대</span>${esc(t)}</p
 <section class="rp rc"><p class="rk">마음 점수 · 관계 리포트${d.sample?' · <b>예시</b>':''}</p><div class="rbig">${s}<small>/100</small></div><p class="rone">${esc(BAND(s))}</p>
 <p class="rsum">${top.length?`가장 크게 점수를 올린 건 ${top.map(x=>'‘'+esc(x)+'’').join('·')}이에요. `:''}${neg.length?`조금 내린 건 ‘${esc(neg[0].name||neg[0].k)}’이에요.`:''}</p>
 <ul class="rmeta"><li>읽은 메시지 ${msgs.length}개(상대 ${them.length}개)</li><li>${esc(d.source||'')}</li><li>만든 날 ${esc(d.date||'')}</li></ul>
-<p class="rn">이 리포트는 이 폰 안에서만 만들었고 서버에 저장되지 않아요. 이름 대신 ‘나·상대’로 적었고, 예시 문장의 전화번호·메일·링크는 가렸어요.</p></section>
+<p class="rn">이 리포트는 이 ${msDev()} 안에서만 만들었고 서버에 저장되지 않아요. 이름 대신 ‘나·상대’로 적었고, 예시 문장의 전화번호·메일·링크는 가렸어요.</p></section>
 <section class="rp"><h3>8가지 신호와 내 대화 속 예시</h3><p class="rn">막대가 가운데보다 오른쪽이면 점수를 올린 신호, 왼쪽이면 내린 신호예요. ‘연구 근거’ 4가지는 원문을 확인한 심리학 연구가 있는 신호, ‘대화 모양’ 4가지는 연구 표시 없이 대화의 모양만 센 신호예요.</p>${sigHtml}</section>
 ${trendHtml}
 <section class="rp"><h3>주의해서 볼 신호</h3><ul class="rl">${warn}</ul></section>
