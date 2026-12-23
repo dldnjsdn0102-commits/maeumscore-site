@@ -132,7 +132,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <div class="card"><h2>What moved the score</h2><div class="bars" id="bars"></div>
       <p class="note" style="margin-top:10px">Right of the center line raised the score; left of it lowered it.</p></div>
     <div class="card"><h2>3 signals worth noticing</h2><ul class="sig" id="sig"></ul></div>
-    <div class="card"><h2>Next reply ideas</h2><div class="reply" id="reply"></div><p class="note" id="copied" style="margin-top:8px">Tap to copy.</p></div>
+    <div class="card"><h2>Next reply ideas</h2><p class="note" id="mineLast" hidden style="margin:0 0 8px"></p><div class="reply" id="reply"></div><p class="note" id="copied" style="margin-top:8px">Tap to copy.</p></div>
     <div class="card pay" id="paybox" hidden>
       <h2>Unlock all 3 signals and 3 replies</h2>
       <p class="note demopay" id="demoPay" hidden>This is a sample chat. A purchase unlocks the chat on screen, so upload your own chat before buying.</p>
@@ -206,6 +206,10 @@ function render(r,msgs,masked,demo){beacon('result');netShow(msgs);$('demoBan').
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
     return `<div class="bar"><span>${k}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
   $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${k}</b><br><span class="note">${EXPL[k]?EXPL[k][v>0?0:1]:''}</span></li>`).join('');
+  {/* 12/23 관점④: same as KO — if your message is last, suggest waiting for their reply; if you said good night, the ideas are for tomorrow */
+   let n=0;try{const T=MaeumScoreEN.turns(msgs,MaeumScoreEN.normTimes(msgs));for(let i=T.length-1;i>=0&&T[i].who==='me';i--)n++}catch(_){}
+   const bye=n>0&&/good ?night|\bgn\b|sweet dreams|sleep well|night night/i.test(String(msgs[msgs.length-1].text)),ml=$('mineLast');ml.hidden=!n;
+   ml.textContent=bye?'You ended the chat with a good night. These are ideas for starting the chat tomorrow.':n>=2?'You sent the last '+n+' messages in a row. These ideas work best after they reply; more messages before then can feel like pressure.':'The last message is yours. These ideas work best after they reply.'}
   const rp=MaeumRepliesEN.suggest(msgs,r);const rl=$('reply');rl.textContent='';for(const t of rp){const b=document.createElement('button');b.type='button';b.textContent=t;rl.appendChild(b)}
   applyLock();if(masked)$('masked').src=masked.toDataURL('image/jpeg',.8);
   const ol=$('readList');ol.textContent='';for(const m of msgs){const li=document.createElement('li');li.textContent=(m.who==='me'?'You: ':'Them: ')+m.text;ol.appendChild(li)}

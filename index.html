@@ -210,6 +210,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <div class="card"><h2>눈여겨볼 신호 3개</h2><ul class="sig" id="sig"></ul></div>
     <div class="card">
       <h2>다음에 보낼 답장 예시</h2>
+      <p class="note" id="mineLast" hidden style="margin:0 0 8px"></p>
       <div class="reply" id="reply"></div>
       <p class="note" id="copied" style="margin-top:8px">누르면 복사돼요.</p>
     </div>
@@ -337,6 +338,10 @@ function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(tr
     return `<div class="bar"><span>${NM(k)}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
   $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${NM(k)}</b><br><span class="note">${ex(k,v,msgs)}</span></li>`).join('');
   const rp=window.MaeumReplies?MaeumReplies.suggest(msgs,r):REPLIES[s>=70?'hi':s>=40?'mid':'lo'];
+  {/* 관점④(12/23 17시): 마지막 말이 내 메시지인데(상대 답 전) '다음에 보낼 답장'을 바로 더 보내라는 것처럼 보였음 → 연달아 보내기 부담 안내, 내가 끝인사로 마쳤으면 다음 날 첫 말이라고 알림 */
+   let n=0;try{const T=MaeumScore.turns(msgs,MaeumScore.normTimes(msgs));for(let i=T.length-1;i>=0&&T[i].who==='me';i--)n++}catch(_){}
+   const bye=n>0&&/잘 ?자|잘게|굿나잇|좋은 ?꿈/.test(String(msgs[msgs.length-1].text)),ml=$('mineLast');ml.hidden=!n;
+   ml.textContent=bye?'내가 끝인사로 대화를 마쳤어요. 아래는 다음 날 먼저 말을 걸 때 쓸 수 있는 예시예요.':n>=2?'마지막에 내가 '+n+'번 이어서 보냈어요. 아래 예시는 상대 답이 온 뒤에 쓰는 걸 권해요. 답이 오기 전에 더 보내면 부담이 될 수 있어요.':'마지막 말이 내 메시지예요. 아래 예시는 상대 답이 온 뒤에 쓰는 걸 권해요.'}
   $('reply').innerHTML=rp.map(t=>`<button type="button">${t}</button>`).join('');
   $('rpdoc').innerHTML='';$('rpprint').innerHTML='';
   paidNow=false;applyLock();

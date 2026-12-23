@@ -12,6 +12,7 @@ const P={
  ask:['What have you been into lately?','What do you usually do on your days off?','What\'s the best thing that happened this week?'],
  light:['Reply whenever, no rush :)','Let\'s catch up when things calm down!','Hope you get some rest tonight'],
  plan:['We should go together sometime next week!','Want to pick a day that works for you?','My treat next time, I know a good spot'],
+ next:['Good morning! Did you sleep well?','That was fun last night haha any plans today?','Have a good day! Did you eat yet?'],
  warm:['Talking with you always makes time fly lol','That was fun, thanks for the chat :)']};
 // 12/23 관점④(17시): 한국어판과 같게 — 질문이면 모두 'Pretty good actually! How about you?'(지난 일 답)가 나와 'do you like sushi?'·'what time do you get off?'에도 맞지 않던 것 →
 // 질문 모양별 답, 안 맞는 질문엔 답 예시 없음. 끝인사·힘든 일·고마움·사과·축하할 일엔 먼저 반응하고, 끝인사·힘든 일엔 약속·새 질문 예시를 뺀다.
@@ -43,6 +44,7 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&t.length<=60)out.push(t)};
  const last=msgs[msgs.length-1];
  if(last&&last.who==='them'&&/\?|how was|wbu|hbu|what about you/i.test(last.text)){const hit=(QA.find(([re])=>re.test(last.text))||[])[1];if(hit)add(pick(hit))}
+ if(last&&last.who==='me'){const r0=react(last.text);if(r0&&r0[0]==='bye'){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}}
  const re=last&&last.who==='them'&&!out.length?react(last.text):null,mode=re?re[0]:'';if(re)add(pick(re[2]));
  if(mode==='bye'||mode==='care'){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else add(P.light[0]);return out.slice(0,3)}
  const tp=[];for(const m of [...them].reverse()){const lt=m.text.toLowerCase();for(const [w,t] of TOPIC)if(new RegExp('\\b'+w).test(lt)&&!tp.includes(t)&&topicOk(t,lt))tp.push(t)}

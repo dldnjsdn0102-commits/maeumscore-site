@@ -40,6 +40,7 @@ const P={
  ask:['요즘 빠져 있는 거 있어? 궁금하다','너는 쉬는 날 주로 뭐 해?','최근에 제일 재밌었던 일 뭐야?'], // 상대가 되묻지 않을 때 — 가벼운 열린 질문
  light:['편할 때 답해 줘 ㅎㅎ','바쁜 거 끝나면 얘기하자!','오늘도 수고했어, 푹 쉬어'], // 단답·미루기가 많을 때 — 부담 줄이기
  plan:['다음 주에 시간 맞으면 같이 가자!','그럼 날 한번 잡아 볼까?','이번엔 내가 맛있는 데 데려갈게 ㅎㅎ'], // 관심 높을 때 — 약속 잡기
+ next:['좋은 아침! 잘 잤어? ㅎㅎ','어제 얘기 재밌었어 ㅎㅎ 오늘은 뭐 해?','오늘 하루도 힘내! 점심은 먹었어?'], // 내가 끝인사로 마친 뒤 — 다음 날 첫 말
  warm:['너랑 얘기하면 시간 가는 줄 모르겠다 ㅋㅋ','오늘 얘기 재밌었어 ㅎㅎ']};
 // 관점④(12/23 17시): 상대 마지막 말이 끝인사('잘게·잘 자')·힘든 일('피곤해·감기·혼났어')·고마움·사과·축하할 일인데
 // 예시가 '그럼 날 한번 잡아 볼까?'·'이번엔 내가 맛있는 데 데려갈게'·'최근에 제일 재밌었던 일 뭐야?'처럼 흐름과 어긋나던 것(가상 40문장 중 19개) →
@@ -64,6 +65,8 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&[...t].length<=40)out.push(t)};
  const last=msgs[msgs.length-1];
  if(last&&last.who==='them'&&(/[?？]/.test(last.text)||(/어때|어땠|뭐해|했어|봤어|먹었어/.test(last.text)&&!/^(나|난|나는|나도|저|저는|저도)\s/.test(last.text.trim())))){const q=last.text.trim(),hit=P.answer[q]||(P.qa.find(([re])=>re.test(q))||[])[1];if(hit)add(pick(hit))}
+ // 12/23 관점④: 내가 '잘 자'로 대화를 끝냈으면 지금 더 보낼 말이 아니라 다음 날 먼저 말 걸 때 쓸 예시를 준다(밤에 연달아 보내기 방지).
+ if(last&&last.who==='me'){const r0=react(last.text);if(r0&&r0[0]==='bye'){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}}
  const re=last&&last.who==='them'&&!out.length?react(last.text):null,mode=re?re[0]:'';if(re)add(pick(re[2]));
  const quiet=mode==='bye'||mode==='care'; // 끝인사·힘든 일: 약속 잡기·새 질문·'얘기 재밌다' 예시 빼고 같은 흐름의 말로 채움
  if(quiet){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else add(P.light[0]);return out.slice(0,3)}
