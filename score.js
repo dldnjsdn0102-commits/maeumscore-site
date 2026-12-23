@@ -63,6 +63,8 @@ function normTimes(msgs){
   return msgs.map(m=>m.min==null?null:DN(m.day)*1440+m.min);
  // 12/23 23시: pap = 앞 시각이 '하루 안 정확한 틀'인지. 오전·오후(또는 24시간제 13시 이상)가 없는 시각으로 시작한 뒤 정확한 시각이 나오면 그 차이(SH)로 틀을 맞춰 이어 셈 — 정확한 시각끼리 12시간 넘게 벌어져 보이던 것 방지
  let prev=null,pend=null,off=0,pap=false,SH=0;const out=[];for(const m of msgs){let t=m.min??null,raw=t,fresh=prev===null;
+ // 12/24 관점②: 캡처 속 날짜 띠 뒤 첫 말(brk) — 날이 바뀌었으니 앞 말과의 간격을 속도에 넣지 않고 새 구간으로 시작(시각 틀도 새로)
+ if(m.brk&&prev!==null){off+=100000;prev=null;pend=null;fresh=true;pap=false;SH=0}
  if(t!==null&&prev!==null){t=(pap&&m.ap)?nextT(t+SH,prev,true):nextT(t,prev,false); if(t-prev>360)t=null;
   // 12/23 관점①: 6시간 넘게 쉬거나 밤을 넘긴 뒤 시각이 끝까지 사라지던 것 — 끊긴 뒤 첫 시각을 기억했다가 다음 시각이 60분 안에 이어지면 새 구간으로 이어 셈(구간 사이 간격은 MAXLAG를 넘겨 속도에서 빠짐). 한 번 잘못 읽힌 시각은 이어지는 시각이 없으면 전처럼 버림.
   if(t===null&&pend!==null){const t2=nextT(raw,pend.v,pend.ap&&!!m.ap);

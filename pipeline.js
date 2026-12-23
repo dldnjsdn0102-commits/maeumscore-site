@@ -80,11 +80,15 @@ async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.h
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
                           :{x:b.x+b.w,y:b.y+(b.h>>1),w:Math.min(W-b.x-b.w,Math.trunc(W*0.2)),h:b.h-(b.h>>1)};
     const ts=tr.w>4?await read(timeWorker,c,tr,false):null,tm=ts!=null?E.parseTime(ts):null;msgs.push({who:b.who,text:t,min:tm,ap:tm!=null&&!!(E.hasAP&&E.hasAP(ts)),box:b})}
+  // 관점②(12/24 05시): 말 사이 날짜 띠('12월 23일 수요일')가 있으면 그 뒤 첫 말에 '날 바뀜'(brk) 표시 → 점수에서 앞 말과의 간격을 속도에 넣지 않음.
+  // '여기까지 읽었습니다' 같은 띠는 날짜 글자가 없어 건너뜀.
+  try{for(const pl of (E.datePills?E.datePills(img,bub):[])){const i=msgs.findIndex(m=>m.box.y>pl.y);if(i<=0)continue;
+    const t=await read(timeWorker,c,pl,false);if(/\d{1,2}\s*월\s*\d{1,2}\s*일|[월화수목금토일]요일|\d{4}\s*[.년]\s*\d{1,2}/.test(t))msgs[i].brk=true}}catch(_){}
   // 가림: 이름·프로필 자리 + 번호가 보인 말풍선
   x.fillStyle='#282828';for(const r of E.maskRects(img,bub))x.fillRect(r[0],r[1],r[2]-r[0],r[3]-r[1]);
   for(const b of bub)if(b.kind==='photo')x.fillRect(b.x,b.y,b.w,b.h); // 사진 말풍선은 가린 캡처에서 덮는다(얼굴·장소가 보일 수 있음)
   for(const b of bub)if(b.reply)x.fillRect(b.x,b.y,b.w,b.reply.top-b.y); // 답장 말풍선 위쪽('OO에게 답장'·원문) 가림
   for(const m of msgs)if(m.text.includes('[번호 가림]')||m.text.includes('[메일 가림]'))x.fillRect(m.box.x,m.box.y,m.box.w,m.box.h);
-  return {msgs:msgs.map(({who,text,min})=>({who,text,min})),result:S.interest(msgs),masked:c}}
+  return {msgs:msgs.map(({who,text,min,brk})=>brk?{who,text,min,brk}:{who,text,min}),result:S.interest(msgs),masked:c}}
 root.MaeumPipeline={analyze,prep,otsu,corners,emoji,glyphHoles,fixShort};
 })(this);
