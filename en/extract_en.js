@@ -37,7 +37,7 @@ function maskRects(img,bub){const W=img.width,r=[[0,0,W,Math.round(W*0.30)]];let
       r.push([0,Math.max(0,b.y-Math.trunc(W*0.05)),b.x-4,b.y+b.h]);r.push([b.x,Math.max(0,b.y-Math.trunc(W*0.045)),b.x+Math.trunc(W*0.3),b.y-2])}
     prev={who:b.who,bottom:b.y+b.h}}
   return r}
-function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/^[.,_·\-'`~"“”]+|[.,_·\-'`~"“”]+$/g,'').trim();const c=t.replace(/ /g,'');
+function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/(^| )\|(?=[ ']|$)/g,'$1I') /* 12/23: 대문자 I를 '|'로 읽던 것 */.replace(/^[.,_·\-'`~"“”]+|[.,_·\-'`~"“”]+$/g,'').trim();const c=t.replace(/ /g,'');
   if(/^(ha){2,}h?$/i.test(c))return 'haha';return t}
 function parseTime(s){const m=s.match(/(\d{1,2})[:.;](\d{2})\s*(AM|PM|am|pm)?/);if(!m)return null;const pm=/pm/i.test(m[3]||'');return (parseInt(m[1])%12+(pm?12:0))*60+parseInt(m[2])}
 const hide=t=>t.replace(PHONE,'[number hidden]').replace(EMAIL,'[email hidden]');

@@ -35,7 +35,7 @@ function prep(src,r,scale){const w=Math.max(1,Math.round(r.w*scale)),h=Math.max(
   for(let i=0;i<w*h;i++)g[i]=Math.round(0.299*d.data[4*i]+0.587*d.data[4*i+1]+0.114*d.data[4*i+2]);
   const t=otsu(g);let wh=0;for(let i=0;i<w*h;i++)if(g[i]>t)wh++;const inv=wh<w*h/2; // 어두운 바탕(다크모드)이면 흑백 뒤집기
   for(let i=0;i<w*h;i++){const v=(g[i]>t)!==inv?255:0;d.data[4*i]=d.data[4*i+1]=d.data[4*i+2]=v}
-  if(c.emoji)edge(d.data,w,h); // 이모지를 지운 말풍선은 테두리 번짐만 남아 '스 = 수 배타'처럼 읽혔다 → 가장자리에 닿은 잉크를 지운다(글자는 말풍선 여백 안쪽)
+  if(c.emoji){edge(d.data,w,h);let k=0;for(let i=0;i<w*h;i++)if(d.data[4*i]===0)k++;c.ink=k} // 이모지를 지운 말풍선은 테두리 번짐만 남아 '스 = 수 배타'처럼 읽혔다 → 가장자리에 닿은 잉크를 지운다(글자는 말풍선 여백 안쪽)
   x.putImageData(d,20,20);return c}
 function edge(a,w,h){const seen=new Uint8Array(w*h),min=Math.max(8,Math.round(h*h*0.006)),all=[];let big=false; // 가장자리에 닿은 잉크(테두리 번짐)를 지우고, 남은 게 자잘한 점뿐이면(이모지만 보낸 말풍선) 모두 지운다 — 'i'의 점·'?'는 글자가 있을 땐 남긴다
   for(let s=0;s<w*h;s++){if(seen[s]||a[4*s]!==0)continue;const st=[s],cc=[];seen[s]=1;let touch=false;
@@ -45,7 +45,7 @@ function edge(a,w,h){const seen=new Uint8Array(w*h),min=Math.max(8,Math.round(h*
   if(!big)for(const cc of all)for(const i of cc)a[4*i]=a[4*i+1]=a[4*i+2]=255}
 async function read(worker,src,r,multi){const base=multi?2.0:64/Math.max(1,r.h);let best=['',-1];
   for(const k of [1.0,1.5]){await worker.setParameters({tessedit_pageseg_mode:multi?'6':'7'});
-    const cv=prep(src,r,base*k);read.emoji=cv.emoji;const o=await worker.recognize(cv);const ws=(o.data.words||[]).filter(w=>w.text.trim());
+    const cv=prep(src,r,base*k);read.emoji=cv.emoji;if(cv.ink===0)continue; /* 이모지를 지우고 빈 조각이면 읽지 않음(빈 그림을 한 줄로 읽으면 '2'·'Co' 같은 글자를 지어냄) */const o=await worker.recognize(cv);const ws=(o.data.words||[]).filter(w=>w.text.trim());
     const conf=ws.length?ws.reduce((s,w)=>s+w.confidence,0)/ws.length:-1;if(conf>best[1])best=[o.data.text.replace(/\n/g,' '),conf]}
   return best[0]}
 // 짧은 'ㅋㅋ'는 실제 캡처에서 'ㅇㅋ'(단답)를 잘못 읽은 경우가 많다(m6, 12/20 시험 4/32장) → 글자 모양으로 다시 본다:
@@ -61,9 +61,13 @@ function glyphHoles(cv){const W=cv.width,H=cv.height,d=cv.getContext('2d').getIm
     let hole=0;for(let yy=0;yy<bh;yy++)for(let xx=0;xx<bw;xx++)if(!seen[yy*bw+xx]&&bg(xx,yy))hole++;return hole>=(bh*bh)/200})}
 function fixShort(t,src,r){if(t.replace(/ /g,'')!=='ㅋㅋ')return t;const h=glyphHoles(prep(src,r,64/Math.max(1,r.h)));
   return h&&h[0]&&!h[1]?'ㅇㅋ':t}
+// 글자 줄 수: 이진화한 조각의 가로줄 잉크 묶음 중 가장 큰 것의 1/4 넘는 묶음 수(한 글자 '응'처럼 줄 안에 빈 줄이 생기면 2 이상 → 예전처럼 여러 줄 모드)
+function lines(src,r){const cv=prep(src,r,128/Math.max(1,r.h)),W=cv.width,H=cv.height,d=cv.getContext('2d').getImageData(0,0,W,H).data,run=[];let s=-1;
+  for(let y=0;y<=H;y++){let on=false;if(y<H)for(let x=0;x<W;x++)if(d[4*(y*W+x)]<128){on=true;break}if(on&&s<0)s=y;if(!on&&s>=0){run.push(y-s);s=-1}}
+  const mx=Math.max(0,...run);return run.filter(h=>h>mx/4).length}
 async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.height,c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');x.drawImage(bitmap,0,0);const img=x.getImageData(0,0,W,H),bub=E.bubbles(img),msgs=[];
-  for(const b0 of bub){const b=b0.reply?{...b0,y:b0.reply.bottom+Math.round(W*0.006),h:b0.y+b0.h-b0.reply.bottom-Math.round(W*0.006)}:b0,multi=Math.max(1,Math.round(b.h/(W*0.05)))>1; // 답장 말풍선은 줄 아래 새 말만
+  for(const b0 of bub){const b=b0.reply?{...b0,y:b0.reply.bottom+Math.round(W*0.006),h:b0.y+b0.h-b0.reply.bottom-Math.round(W*0.006)}:b0,multi=b.h>W*0.16||(b.h>W*0.075&&lines(c,b)>1) /* 12/23: 한 줄 말풍선(높이 약 0.095W)도 round(h/0.05W)=2라 여러 줄 모드(psm6·2배)로 읽혀 주말→수말·헐→얼 — 글자 줄 수를 세어 한 줄이면 한 줄 모드 */; // 답장 말풍선은 줄 아래 새 말만
     // 이모티콘·스티커는 글자를 읽지 않는다(그림을 읽으면 엉뚱한 글자가 나온다) — 대화 파일과 같은 '(이모티콘)' 자리 표시
     let t=b.kind==='emoticon'?'(이모티콘)':E.hide(fixShort(E.tidy(await read(worker,c,b,multi)),c,b));
     if(!t.replace(/[^가-힣A-Za-z0-9ㄱ-ㅎㅏ-ㅣ]/g,'')&&read.emoji)t='(이모티콘)'; // 이모지만 보낸 말풍선 — 대화 파일의 자리 표시와 같게
