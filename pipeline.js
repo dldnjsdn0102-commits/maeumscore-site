@@ -47,7 +47,7 @@ async function read(worker,src,r,multi){const base=multi?2.0:64/Math.max(1,r.h);
   for(const k of [1.0,1.5]){await worker.setParameters({tessedit_pageseg_mode:multi?'6':'7'});
     const cv=prep(src,r,base*k);read.emoji=cv.emoji;if(cv.ink===0)continue; /* 이모지를 지우고 빈 조각이면 읽지 않음(빈 그림을 한 줄로 읽으면 '2'·'Co' 같은 글자를 지어냄) */const o=await worker.recognize(cv);const ws=(o.data.words||[]).filter(w=>w.text.trim());
     const conf=ws.length?ws.reduce((s,w)=>s+w.confidence,0)/ws.length:-1;if(conf>best[1])best=[o.data.text.replace(/\n/g,' '),conf]}
-  return best[0]}
+  read.conf=best[1];return best[0]}
 // 짧은 'ㅋㅋ'는 실제 캡처에서 'ㅇㅋ'(단답)를 잘못 읽은 경우가 많다(m6, 12/20 시험 4/32장) → 글자 모양으로 다시 본다:
 // 이진화한 조각을 세로 빈 줄로 글자 2개로 나누고, 왼쪽 글자에 막힌 구멍(ㅇ의 가운데)이 있고 오른쪽에 없으면 'ㅇㅋ'.
 function glyphHoles(cv){const W=cv.width,H=cv.height,d=cv.getContext('2d').getImageData(0,0,W,H).data,ink=i=>d[4*i]<128;
@@ -65,11 +65,17 @@ function fixShort(t,src,r){if(t.replace(/ /g,'')!=='ㅋㅋ')return t;const h=gly
 function lines(src,r){const cv=prep(src,r,128/Math.max(1,r.h)),W=cv.width,H=cv.height,d=cv.getContext('2d').getImageData(0,0,W,H).data,run=[];let s=-1;
   for(let y=0;y<=H;y++){let on=false;if(y<H)for(let x=0;x<W;x++)if(d[4*(y*W+x)]<128){on=true;break}if(on&&s<0)s=y;if(!on&&s>=0){run.push(y-s);s=-1}}
   const mx=Math.max(0,...run);return run.filter(h=>h>mx/4).length}
+// 12/23 21시 관점②: 받침 있는 한 글자 단답('응'·'웅'·'엉'·'넵')은 윗글자와 받침 사이 빈 줄 때문에 글자 줄이 2개로 세져
+// 여러 줄 모드로 읽혀 '으 ='·'으 으'·'어 2'·'너| 버'가 됨(단답이 단답으로 안 세져 관심 없는 상대 점수가 올라감).
+// 좁은 말풍선(가로가 세로의 1.6배 미만 = 1~2글자)이고 높이가 두 줄 상한 아래면 한 줄 모드로도 읽어 확신도가 높은 쪽을 쓴다.
+async function readBest(worker,c,b,multi,W){const t=await read(worker,c,b,multi);if(!multi||b.h>W*0.16||b.w>=b.h*1.6)return t;
+  const c1=read.conf,e1=read.emoji,t1=await read(worker,c,b,false);if(read.conf>c1)return t1;read.emoji=e1;return t}
 async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.height,c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');x.drawImage(bitmap,0,0);const img=x.getImageData(0,0,W,H),bub=E.bubbles(img),msgs=[];
   for(const b0 of bub){const b=b0.reply?{...b0,y:b0.reply.bottom+Math.round(W*0.006),h:b0.y+b0.h-b0.reply.bottom-Math.round(W*0.006)}:b0,multi=b.h>W*0.16||(b.h>W*0.075&&lines(c,b)>1) /* 12/23: 한 줄 말풍선(높이 약 0.095W)도 round(h/0.05W)=2라 여러 줄 모드(psm6·2배)로 읽혀 주말→수말·헐→얼 — 글자 줄 수를 세어 한 줄이면 한 줄 모드 */; // 답장 말풍선은 줄 아래 새 말만
     // 이모티콘·스티커는 글자를 읽지 않는다(그림을 읽으면 엉뚱한 글자가 나온다) — 대화 파일과 같은 '(이모티콘)' 자리 표시
-    let t=b.kind==='emoticon'?'(이모티콘)':E.hide(fixShort(E.tidy(await read(worker,c,b,multi)),c,b));
+    let t=b.kind==='emoticon'?'(이모티콘)':E.hide(fixShort(E.tidy(await readBest(worker,c,b,multi,W)),c,b));
+    if(/^[0oO]$/.test(t.trim())&&b.w<b.h*1.3)t='어'; // 12/23 관점②: 한 글자 말풍선 '어'가 1.5배 읽기에서 '0'(확신도 더 높음)으로 읽힘 — 한 글자짜리 카톡 말이 숫자 0만인 경우보다 '어'가 훨씬 흔함('ㅇ'은 그대로 'ㅇ'으로 읽힘)
     if(!t.replace(/[^가-힣A-Za-z0-9ㄱ-ㅎㅏ-ㅣ]/g,'')&&read.emoji)t='(이모티콘)'; // 이모지만 보낸 말풍선 — 대화 파일의 자리 표시와 같게
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
                           :{x:b.x+b.w,y:b.y+(b.h>>1),w:Math.min(W-b.x-b.w,Math.trunc(W*0.2)),h:b.h-(b.h>>1)};
