@@ -33,7 +33,24 @@ function direction(ws){if(ws.length<3)return {dir:'few',diff:0};
   const m=a=>a.reduce((s,x)=>s+x.score,0)/a.length;
   const recent=ws.length>=4?ws.slice(-2):ws.slice(-1),before=ws.length>=4?ws.slice(-6,-2):ws.slice(-3,-1);
   const diff=Math.round(m(recent)-m(before));return {dir:diff>=TH?'up':diff<=-TH?'down':'flat',diff}}
-function analyze(parsed,me,them,sc){const weeks=weekly(parsed,me,them,sc);return Object.assign({weeks},direction(weeks))}
-const api={analyze,weekly,direction,weekKey,TH,MIN_MSGS};
+// 12/24 08시 관점⑪(경쟁 앱 2곳 모두 '시간대별' 분석이 있고 우리는 없었음): 두 사람 대화가 가장 많이 오간 시간대(두 사람 메시지 합).
+// 상대 한 사람의 활동 시각을 따로 보여 주지 않는다(감시 유도 금지) — 두 사람 합계와, 그 시간대에 '나 → 상대'로 이어진 답장 간격 가운데값만.
+// 띠: 새벽 2~6 · 오전 6~12 · 낮 12~18 · 저녁 18~22 · 밤 22~2. 메시지 20개·이틀 미만이거나 가장 많은 띠가 35% 미만이면 '고르게 퍼짐'.
+const BANDS=[['dawn',120,360],['am',360,720],['day',720,1080],['eve',1080,1320],['night',1320,1560]];
+const bandOf=min=>{const m=min<120?min+1440:min;for(const [k,a,b] of BANDS)if(m>=a&&m<b)return k;return null};
+function hours(parsed,me,them){
+  const xs=parsed.msgs.filter(x=>(x.name===me||x.name===them)&&x.min!=null&&x.min>=0&&x.min<1440);
+  const days=new Set(xs.map(x=>x.day));
+  if(xs.length<20||days.size<2)return {band:null,reason:'few',total:xs.length};
+  const cnt={};for(const x of xs){const k=bandOf(x.min);cnt[k]=(cnt[k]||0)+1}
+  const order=BANDS.map(b=>b[0]);const top=order.slice().sort((a,b)=>(cnt[b]||0)-(cnt[a]||0)||order.indexOf(a)-order.indexOf(b))[0];
+  const share=Math.round((cnt[top]||0)/xs.length*100);
+  if(share<35)return {band:null,reason:'spread',total:xs.length,share};
+  const DN=d=>/^\d{8}$/.test(d||'')?Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8))/864e5:null;
+  const lags=[];for(let i=1;i<xs.length;i++){const a=xs[i-1],b=xs[i];
+    if(a.name===me&&b.name===them&&bandOf(b.min)===top&&DN(a.day)!==null&&DN(b.day)!==null){const g=(DN(b.day)-DN(a.day))*1440+b.min-a.min;if(g>=0&&g<=360)lags.push(g)}}
+  return {band:top,share,total:xs.length,lag:lags.length>=3?Math.round(median(lags)):null}}
+function analyze(parsed,me,them,sc){const weeks=weekly(parsed,me,them,sc);let hr=null;try{hr=hours(parsed,me,them)}catch(_){}return Object.assign({weeks,hours:hr},direction(weeks))}
+const api={analyze,weekly,direction,weekKey,hours,bandOf,TH,MIN_MSGS};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumTrend=api;
 })(typeof window!=='undefined'?window:globalThis);

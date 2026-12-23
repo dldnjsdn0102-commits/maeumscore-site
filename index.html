@@ -106,7 +106,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 @media(prefers-reduced-motion:no-preference){.ring{transition:background .6s}}
 @media(min-width:900px){main{max-width:640px;padding-top:44px}h1{font-size:42px}}
 .lk{filter:blur(6px);pointer-events:none;user-select:none}
-.trend .tlast{font-size:17px;margin:4px 0 8px}.trend .tlast b{color:#ffd9a8;font-size:20px}.trend .tdir{font-size:17px;font-weight:700;margin:6px 0 8px}.trend svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}.trend .tgl{stroke:rgba(255,255,255,.14);stroke-width:1}.trend .tln{fill:none;stroke:#ff8fb1;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.tln2{fill:none;stroke:#9fb4ff;stroke-width:2;stroke-dasharray:5 4;opacity:.9}.trend .tpt{fill:#fff;stroke:#ff8fb1;stroke-width:2.5}.trend .ttx{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle}.trend .tax{fill:#cfc4ea;font-size:14px;text-anchor:middle}.trend table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}.trend td:first-child{white-space:nowrap}.trend th,.trend td{padding:6px 2px;text-align:center;border-bottom:1px solid rgba(255,255,255,.1)}.trend th{color:var(--sub);font-weight:600}.trend .tgo{display:inline-flex;align-items:center;min-height:44px;color:#ffd9a8;font-weight:700;font-size:16px;text-decoration:none}
+.trend .tlast{font-size:17px;margin:4px 0 8px}.trend .tlast b{color:#ffd9a8;font-size:20px}.trend .thour{font-size:15px;line-height:1.55;margin:0 0 8px;color:var(--sub)}.trend .thour b{color:#ffd9a8}.trend .tdir{font-size:17px;font-weight:700;margin:6px 0 8px}.trend svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}.trend .tgl{stroke:rgba(255,255,255,.14);stroke-width:1}.trend .tln{fill:none;stroke:#ff8fb1;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.tln2{fill:none;stroke:#9fb4ff;stroke-width:2;stroke-dasharray:5 4;opacity:.9}.trend .tpt{fill:#fff;stroke:#ff8fb1;stroke-width:2.5}.trend .ttx{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle}.trend .tax{fill:#cfc4ea;font-size:14px;text-anchor:middle}.trend table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}.trend td:first-child{white-space:nowrap}.trend th,.trend td{padding:6px 2px;text-align:center;border-bottom:1px solid rgba(255,255,255,.1)}.trend th{color:var(--sub);font-weight:600}.trend .tgo{display:inline-flex;align-items:center;min-height:44px;color:#ffd9a8;font-weight:700;font-size:16px;text-decoration:none}
 .demoban{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:0 0 14px;padding:12px 16px;border-radius:16px;border:1px solid rgba(255,194,122,.6);background:rgba(255,194,122,.14);font-size:16px;color:#fff}.demoban .btn{min-height:44px;padding:0 16px;font-size:15px}.demopay{color:#ffd9a8;font-weight:600;margin:4px 0 10px}
 .pay{border:1px solid rgba(255,194,122,.5);background:linear-gradient(180deg,rgba(255,194,122,.16),rgba(255,255,255,.05))}
 .plans{display:grid;gap:10px;margin:12px 0}.plans label{display:flex;gap:10px;align-items:center;min-height:56px;padding:10px 14px;border-radius:16px;border:2px solid var(--line);cursor:pointer}
@@ -219,6 +219,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <div class="card trend" id="trendbox" hidden>
       <h2>주별 관심 변화</h2>
       <p class="tlast" id="tLast"></p>
+      <p class="thour" id="tHour" hidden></p>
       <div id="tLock"><p class="tdir" id="tDir"></p><div id="tChart"></div><table id="tTable"></table></div>
       <a class="tgo" id="tGo" href="#paybox" hidden>결제하면 주별 그래프와 흐름이 열려요 ↓</a>
       <p class="note" id="tNote" style="margin:8px 0 0"></p>
@@ -367,7 +368,11 @@ function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(tr
 // 509②: 분석을 시작한 때부터 이 화면이 보낸 요청을 모아, 대화 글이 들어 있는 요청이 있는지 직접 확인해 보여 준다.
 // 509③: 카톡 대화 파일일 때만 주별 관심 변화. 무료는 최근 주 지수, 그래프·흐름·표는 결제 후(applyLock).
 const md=k=>(+k.slice(4,6))+'/'+(+k.slice(6,8));
-function trendShow(t){const box=$('trendbox');trendOn=false;if(!t){box.hidden=true;return}box.hidden=false;
+// 12/24 08시 관점⑪: 두 사람 대화가 가장 많이 오간 시간대(무료 한 줄). 상대 한 사람의 활동 시각은 따로 안 보여 줌.
+const HB={dawn:'새벽(2~6시)',am:'오전(6~12시)',day:'낮(12~18시)',eve:'저녁(18~22시)',night:'밤(22~2시)'};
+function hourShow(h){const e=$('tHour');if(!h||!h.band){e.hidden=true;e.textContent='';return}e.hidden=false;
+  e.innerHTML=`두 사람 대화가 가장 많이 오간 때는 <b>${HB[h.band]}</b>이에요(${h.share>=100?'메시지 전부':'메시지의 '+h.share+'%'})`+(h.lag!=null?`. 이 시간대에 내가 보낸 말에 답이 오기까지 가운데값 ${h.lag<1?'1분 안':h.lag+'분'}.`:'.')+' 다음 메시지를 보낼 때 참고해 보세요.'}
+function trendShow(t){const box=$('trendbox');trendOn=false;if(!t){box.hidden=true;return}box.hidden=false;hourShow(t.hours);
   const ws=t.weeks,n=ws.length,lastW=ws[n-1];
   $('tLast').innerHTML=n?`최근 대화 주(${md(lastW.week)}~) 관심 지수 <b>${lastW.score}점</b> · 대화가 있는 ${n}주를 읽었어요`:'한 주에 메시지가 6개 이상인 주가 없어 주별로 나눌 수 없어요';
   $('tNote').textContent=(ws.length&&ws.every(w=>w.me!=null)?'분홍 실선은 상대, 파란 점선은 같은 기준으로 센 내 쪽 지수예요. ':'')+'같은 파일은 언제나 같은 그래프예요. 메시지가 6개 미만인 주는 빼고 그렸어요. 흐름은 대화 모양의 변화일 뿐 상대의 마음을 단정하지 않아요.';

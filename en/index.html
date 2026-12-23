@@ -33,7 +33,7 @@ h1 b{background:linear-gradient(90deg,#ff9cc0,#ffcf8a);-webkit-background-clip:t
 .drop{display:block;border:2px dashed rgba(255,255,255,.35);border-radius:22px;padding:26px 18px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));box-shadow:0 14px 36px rgba(0,0,0,.35);cursor:pointer}
 .drop strong{display:block;font-size:19px;margin-bottom:6px}
 .drop2{margin-top:12px}
-.trend .tlast{font-size:17px;margin:4px 0 8px}.trend .tlast b{color:#ffd9a8;font-size:20px}.trend .tdir{font-size:17px;font-weight:700;margin:6px 0 8px}
+.trend .tlast{font-size:17px;margin:4px 0 8px}.trend .tlast b{color:#ffd9a8;font-size:20px}.trend .thour{font-size:15px;line-height:1.55;margin:0 0 8px;color:var(--sub)}.trend .thour b{color:#ffd9a8}.trend .tdir{font-size:17px;font-weight:700;margin:6px 0 8px}
 .trend svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}.trend .tgl{stroke:rgba(255,255,255,.14);stroke-width:1}
 .trend .tln{fill:none;stroke:#ff8fb1;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.tln2{fill:none;stroke:#9fb4ff;stroke-width:2;stroke-dasharray:5 4;opacity:.9}.trend .tpt{fill:#fff;stroke:#ff8fb1;stroke-width:2.5}
 .trend .ttx{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle}.trend .tax{fill:#cfc4ea;font-size:14px;text-anchor:middle}
@@ -164,6 +164,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <div class="card trend" id="trendbox" hidden>
       <h2>Interest week by week</h2>
       <p class="tlast" id="tLast"></p>
+      <p class="thour" id="tHour" hidden></p>
       <p class="tdir" id="tDir"></p><div id="tChart"></div><table id="tTable"></table>
       <p class="note" id="tNote" style="margin:8px 0 0"></p>
     </div>
@@ -245,7 +246,7 @@ function netShow(msgs){const N=(window.__net||[]).filter(n=>n.t>=T0),txt=msgs.ma
   const leak=N.filter(n=>{const all=n.body+' '+decodeURIComponent(n.q||'');return txt.some(t=>all.includes(t))});
   $('netbox').hidden=false;$('netbox').classList.toggle('bad',leak.length>0);
   $('netBig').innerHTML=leak.length?'Requests containing chat text: <b>'+leak.length+'</b>':'Chat text sent this time: <b>0 bytes</b>';
-  $('netSub').textContent=leak.length?'This should never happen. Please close the page and email deloshopdelo@gmail.com.':(N.length?(N.length>1?'We checked all '+N.length+' requests':'We checked the one request')+' this page sent. None contain your chat.':'This page sent nothing while reading your chat.');
+  $('netSub').textContent=leak.length?'This should never happen. Please close the page and email deloshopdelo@gmail.com.':(N.length?(N.length>2?'We checked all '+N.length+' requests':N.length===2?'We checked both requests':'We checked the one request')+' this page sent. None contain your chat.':'This page sent nothing while reading your chat.');
   const ol=$('netList');ol.textContent='';
   if(!N.length){const li=document.createElement('li');li.textContent='No requests sent';ol.appendChild(li)}
   for(const n of N){const li=document.createElement('li');let ev='';try{ev=JSON.parse(n.body).ev||''}catch(_){}
@@ -256,7 +257,11 @@ function netShow(msgs){const N=(window.__net||[]).filter(n=>n.t>=T0),txt=msgs.ma
 // 12/23 NB28: weekly trend from a WhatsApp chat file (same rules as the Korean KakaoTalk file: weeks with 6+ messages, flow only when 3+ weeks and a 10-point gap).
 // 사장 결정: free in English — the English paid unlock is defined as 3 signals + 3 replies (FAQ·pay box), and English isn't on sale.
 const MD=k=>{const m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+k.slice(4,6)-1];return m+' '+(+k.slice(6,8))};
-function trendShow(t){const box=$('trendbox');if(!t){box.hidden=true;return}box.hidden=false;const ws=t.weeks,n=ws.length,lastW=ws[n-1];
+// 12/24 08h: when the two of you text the most (both people's messages together; never one person's activity alone).
+const HB={dawn:'early morning (2–6 a.m.)',am:'morning (6 a.m.–noon)',day:'afternoon (noon–6 p.m.)',eve:'evening (6–10 p.m.)',night:'late night (10 p.m.–2 a.m.)'};
+function hourShow(h){const e=$('tHour');if(!h||!h.band){e.hidden=true;e.textContent='';return}e.hidden=false;
+  e.innerHTML=`You two text the most in the <b>${HB[h.band]}</b> (${h.share>=100?'all messages':h.share+'% of messages'})`+(h.lag!=null?`. In that window, replies to your messages took a median of ${h.lag<1?'under a minute':h.lag===1?'1 minute':h.lag+' minutes'}.`:'.')+' Worth keeping in mind for your next message.'}
+function trendShow(t){const box=$('trendbox');if(!t){box.hidden=true;return}box.hidden=false;hourShow(t.hours);const ws=t.weeks,n=ws.length,lastW=ws[n-1];
   $('tLast').innerHTML=n?`Latest week with chats (from ${MD(lastW.week)}): index <b>${lastW.score}</b> · ${n} week${n>1?'s':''} read`:'No week has 6 or more messages, so we can\'t split it by week.';
   $('tNote').textContent=(ws.length&&ws.every(w=>w.me!=null)?'Pink line: them. Blue dashed line: your side, by the same rules. ':'')+'The same file always gives the same chart. Weeks with fewer than 6 messages are left out. The flow shows how the chat changed — it never decides how someone feels.';
   if(t.dir==='few'){$('tDir').textContent=n?`The weekly flow appears once there are 3 or more weeks with chats (now ${n}). Export an older, longer chat to see it.`:'';$('tChart').innerHTML='';$('tTable').innerHTML='';return}
