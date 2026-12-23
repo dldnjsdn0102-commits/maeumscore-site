@@ -77,9 +77,15 @@ function build(d){const r=d.r,msgs=d.msgs||[],s=r.score,p=r.parts||{},them=msgs.
 ${e.ex.length?`<div class="rq">${e.ex.map(t=>`<p><span>상대</span>${esc(t)}</p>`).join('')}</div>`:''}
 <p class="rn">보는 것: ${esc(sg.see)}</p>${sg.ref?`<p class="rn">왜 보나: ${esc(sg.ref)}</p>`:''}</div>`}).join('');
   const neg=parts.filter(sg=>p[sg.k]<0).sort((a,b)=>p[a.k]-p[b.k]);
-  const warn=neg.length?neg.slice(0,3).map(sg=>`<li><b>${esc(sg.name||sg.k)} (${Math.round(p[sg.k])})</b> — ${esc(EXPL[sg.k][1])}. 바쁜 때·말투 습관일 수도 있어 이것만으로 마음을 판단하지 않아요.</li>`).join(''):'<li>점수를 크게 내린 신호가 없어요.</li>';
+  // 12/23 관점④: 결과 화면과 같게 — 단답·미루기는 이 대화에서 찾은 종류·횟수로(개수만, 대화 글 안 옮김)
+  let F=null;try{F=SC&&SC.found?SC.found(msgs):null}catch(_){}
+  const wx=k=>{if(k==='단답·미루기'&&F){const a=[];if(F.short)a.push('“응·ㅇㅇ” 같은 단답 '+F.short+'번');if(F.put)a.push('“나중에·글쎄” 같은 미루는 말 '+F.put+'번');if(F.no)a.push('“싫어·됐어” 같은 거절하는 말 '+F.no+'번');if(a.length)return a.join(', ')+'이 보여요'}return EXPL[k][1]};
+  const warn=neg.length?neg.slice(0,3).map(sg=>`<li><b>${esc(sg.name||sg.k)} (${Math.round(p[sg.k])})</b> — ${esc(wx(sg.k))}. 바쁜 때·말투 습관일 수도 있어 이것만으로 마음을 판단하지 않아요.</li>`).join(''):'<li>점수를 크게 내린 신호가 없어요.</li>';
   const top=parts.filter(sg=>p[sg.k]>0).sort((a,b)=>p[b.k]-p[a.k]).slice(0,2).map(sg=>sg.name||sg.k);
   const own=(d.replies||[]).map(t=>`<li class="ro">${esc(t)}</li>`).join('');
+  // 12/23 관점④: 마지막 말이 내 메시지면 결과 화면과 같은 안내(상대 답 뒤에 쓰기)
+  let mine=0;{const T=turnsOf(msgs);for(let i=T.length-1;i>=0&&T[i].who==='me';i--)mine++}
+  const mineNote=mine?(/잘 ?자|잘게|굿나잇|좋은 ?꿈/.test(String(msgs[msgs.length-1].text))?'내가 끝인사로 대화를 마쳐서, 아래는 다음 날 먼저 말을 걸 때 쓸 수 있는 예시예요.':'마지막 말이 내 메시지예요'+(mine>=2?'('+mine+'번 이어서)':'')+'. 아래 예시는 상대 답이 온 뒤에 쓰는 걸 권해요.'):'';
   const t=d.trend;const trendHtml=t&&t.svg?`<section class="rp"><h3>주별 관심 변화</h3><p class="rd">${esc(t.dir||'')}</p><div class="rsvg">${t.svg}</div><p class="rn">같은 파일은 언제나 같은 그래프예요. 메시지가 6개 미만인 주는 빼고 그렸어요. 흐름은 대화 모양의 변화일 뿐 상대의 마음을 단정하지 않아요.</p></section>`:'';
   return `<article class="rpt" aria-label="관계 리포트">
 <section class="rp rc"><p class="rk">마음 점수 · 관계 리포트${d.sample?' · <b>예시</b>':''}</p><div class="rbig">${s}<small>/100</small></div><p class="rone">${esc(BAND(s))}</p>
@@ -90,7 +96,7 @@ ${e.ex.length?`<div class="rq">${e.ex.map(t=>`<p><span>상대</span>${esc(t)}</p
 ${trendHtml}
 <section class="rp"><h3>주의해서 볼 신호</h3><ul class="rl">${warn}</ul></section>
 <section class="rp"><h3>다음 2주, 이렇게 해 보세요</h3><ol class="rl">${plan(s,p).map(([h,b])=>`<li><b>${esc(h)}</b><br>${esc(b)}</li>`).join('')}</ol></section>
-<section class="rp"><h3>상황별 답장 예시</h3>${own?`<p class="rn">이 대화에 맞춘 답장</p><ul class="rl">${own}</ul>`:''}<p class="rn">자주 만나는 상황 10가지</p><ol class="rl rsit">${SIT.map(([a,b,c])=>`<li><b>${esc(a)}</b> — ${esc(b)}<br><span class="rr">“${esc(c)}”</span></li>`).join('')}</ol></section>
+<section class="rp"><h3>상황별 답장 예시</h3>${own?`<p class="rn">이 대화에 맞춘 답장${mineNote?' — '+esc(mineNote):''}</p><ul class="rl">${own}</ul>`:''}<p class="rn">자주 만나는 상황 10가지</p><ol class="rl rsit">${SIT.map(([a,b,c])=>`<li><b>${esc(a)}</b> — ${esc(b)}<br><span class="rr">“${esc(c)}”</span></li>`).join('')}</ol></section>
 <section class="rp"><h3>계산 방법과 한계</h3><ul class="rl"><li>관심 지수는 위 8가지 신호를 정해진 규칙으로 더해 0~100으로 바꾼 값이에요. AI가 그때그때 판단하지 않아 같은 대화는 언제나 같은 점수예요.</li><li>점수는 확률이 아니에요. 대화의 모양을 센 지수라 상대의 마음을 단정하지 않아요. 재미·참고용으로 봐 주세요.</li><li>캡처는 화면에 보이는 대화만, 대화 파일은 최근 메시지 위주로 읽어요. 짧은 대화일수록 점수가 크게 흔들릴 수 있어요.</li><li>답장 속도 연구는 말로 하는 대화를 본 것이라 카톡 답장에 그대로 옮길 수는 없어요.</li></ul>
 <p class="rn">참고 문헌</p><ol class="rl rref"><li>Huang, Yeomans, Brooks, Minson, Gino (2017). It doesn't hurt to ask: Question-asking increases liking. Journal of Personality and Social Psychology, 113(3), 430–452.</li><li>Templeton, Chang, Reynolds, Cone LeBeaumont, Wheatley (2022). Fast response times signal social connection in conversation. PNAS, 119(4), e2116915119.</li><li>Kurtz, Algoe (2015). Putting laughter in context: Shared laughter as behavioral indicator of relationship well-being. Personal Relationships, 22(4), 573–590.</li><li>Collins, Miller (1994). Self-disclosure and liking: A meta-analytic review. Psychological Bulletin, 116(3), 457–475.</li></ol>
 <p class="rn">maeumscore.com · DELO(델로)</p></section></article>`}
