@@ -47,9 +47,11 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  if(tp.length)add(pick(P.topic[tp[0]]));
  if(s>=70)add(pick(P.plan,1));
  if(s>=40&&(p['나에게 질문']||0)<4)add(pick(P.ask,2));
- if((p['단답·미루기']||0)<=-8||s<40)add(pick(P.light,3));
+ // 12/23 관점④: '바쁜 거 끝나면 얘기하자'는 상대가 바쁘다·피곤하다·나중에라고 했을 때만.
+ const busy=them.some(m=>/바쁘|바빠|바빴|피곤|나중에|이따|야근|회사|출근|퇴근|졸려|자야|잘게|일하|일 많|수업|시험/.test(String(m.text).replace(/(요즘|지금|오늘|많이)?\s*바빠\s*\?/g,' '))),LIGHT=busy?P.light:[P.light[0],P.light[2]];
+ if((p['단답·미루기']||0)<=-8||s<40)add(pick(LIGHT,3));
  if(s>=55)add(pick(P.warm,4));
- for(let k=0;out.length<3;k++)add(pick(s>=55?P.ask:P.light,k+5));
+ for(let k=0;out.length<3;k++)add(pick(s>=55||!busy&&k%2?P.ask:LIGHT,k+5));
  return out.slice(0,3)}
 const api={suggest,BAN};if(typeof module!=='undefined')module.exports=api;else root.MaeumReplies=api;
 })(this);
