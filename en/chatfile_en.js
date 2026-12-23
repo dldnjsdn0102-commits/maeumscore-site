@@ -1,0 +1,60 @@
+// WhatsApp 'Export chat' file (.txt) → message list. Read in the browser only, never sent to a server. (NB28 12/23, English edition of kakao.js)
+// Formats: iPhone '[12/1/26, 8:03:12 PM] Name: text', Android '12/1/26, 8:03 PM - Name: text', 24-hour clocks, d/m/y or m/d/y, dots or dashes,
+// 2- or 4-digit years, ISO '2026-12-01'. Multi-line messages are joined to the message above. System lines (encryption notice, 'joined',
+// 'changed the subject') have no 'Name: ' and are dropped. Media/deleted/call lines become neutral placeholders with no score words.
+(function(root){
+const PHONE=/\+?\d[\d\s().-]{7,}\d/g, EMAIL=/[\w.+-]+@[\w-]+\.[\w.]+/g, URL=/\bhttps?:\/\/\S+/gi;
+const INV=/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+// date part: a/b/c with / . or - ; or ISO yyyy-mm-dd
+const D='(\\d{1,4})[./-](\\d{1,2})[./-](\\d{1,4})';
+const T='(\\d{1,2})[:.](\\d{2})(?:[:.]\\d{2})?(?:[\\s\\u202f\\u00a0]*([AaPp])\\.?\\s?[Mm]\\.?)?';
+const RE_IOS=new RegExp('^\\['+D+',?\\s+'+T+'\\]\\s*(.*)$');
+const RE_AND=new RegExp('^'+D+',?\\s+'+T+'\\s+[-\\u2013]\\s+(.*)$');
+const NAMEMSG=/^([^:]{1,60}?):\s?([\s\S]*)$/;
+const PLACE=[[/^<?(media omitted|image omitted|video omitted|gif omitted|sticker omitted|audio omitted|document omitted|contact card omitted|photo omitted)>?$/i,'(media)'],
+  [/^.*\.(jpe?g|png|webp|heic|mp4|mov|opus|ogg|m4a|pdf|vcf|webp) \(file attached\)$/i,'(media)'],[/^<attached: [^>]+>$/i,'(media)'],
+  [/^(this message was deleted|you deleted this message)\.?$/i,'(deleted)'],[/^(missed )?(voice|video) call(, ?\d+ ?(sec|min|hr)\w*)?$/i,'(call)'],
+  [/^(null|<this message was edited>)$/i,'']];
+const SYS=/(end-to-end encrypted|created group|added you|changed the subject|changed this group|changed the group|left$|joined using|security code changed|changed their phone number|is a contact|disappearing messages|pinned a message|You're now an admin)/i;
+const pad=n=>String(n).padStart(2,'0');
+function clean(t){t=String(t||'').replace(/\s*<This message was edited>\s*$/i,'').replace(URL,'(link)').replace(EMAIL,'(email)').replace(PHONE,x=>x.replace(/\D/g,'').length>=9?'(number)':x).replace(/\s+/g,' ').trim();
+  for(const [re,p] of PLACE)if(re.test(t))return p;return t}
+function head(line){let m=line.match(RE_IOS)||line.match(RE_AND);if(!m)return null;return {a:+m[1],b:+m[2],c:+m[3],al:m[1].length,cl:m[3].length,h:+m[4],mi:+m[5],ap:m[6]||'',rest:m[7],dot:/^\[?\d{1,2}\.\d{1,2}\./.test(line)}}
+function parse(text){
+  text=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const raw=[];let last=null;
+  for(const r of text.split('\n')){const line=r.replace(INV,'').trim();if(!line)continue;const h=head(line);
+    if(h){const nm=h.rest.match(NAMEMSG);if(!nm||SYS.test(nm[1])){last=null;continue}
+      const name=nm[1].trim();if(!name||/^(messages and calls|you created|you were added)/i.test(name)){last=null;continue}
+      last={h,name,text:nm[2]};raw.push(last);continue}
+    if(last)last.text+='\n'+line}
+  // day order: ISO if first part has 4 digits; else d/m if any first part >12, m/d if any second part >12, else m/d (US default; d/m for dotted dates)
+  let dm=raw.some(x=>x.h.dot);for(const x of raw){if(x.h.al===4)continue;if(x.h.a>12){dm=true;break}if(x.h.b>12){dm=false;break}} // dotted dates (01.12.26) are day-first unless the file proves otherwise
+  const msgs=[];for(const x of raw){const h=x.h;let y,mo,d;
+    if(h.al===4){y=h.a;mo=h.b;d=h.c}else{y=h.cl===4?h.c:2000+h.c;if(dm){d=h.a;mo=h.b}else{mo=h.a;d=h.b}}
+    let hr=h.h%24;if(h.ap){hr=h.h%12;if(/p/i.test(h.ap))hr+=12}
+    const text=clean(x.text);if(!text)continue;
+    msgs.push({name:x.name,text,min:hr*60+h.mi,day:String(y)+pad(mo)+pad(d)})}
+  const cnt={};for(const x of msgs)cnt[x.name]=(cnt[x.name]||0)+1;
+  const speakers=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([name,n])=>({name,n}));
+  return {msgs,speakers}}
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+// names typed inside messages ('hey Sam', '@Sam Lee') are hidden too — every name in the file, and first names of 3+ letters
+function nameRes(names){const out=[];for(const n0 of names){const n=String(n0||'').replace(/^~\s*/,'').trim();if([...n].length<2||/^\+?[\d\s()-]+$/.test(n))continue;
+  out.push(new RegExp('(^|[^\\p{L}])'+esc(n)+'(?![\\p{L}])','giu'));const f=n.split(/\s+/)[0];if([...f].length>=3&&f!==n)out.push(new RegExp('(^|[^\\p{L}])'+esc(f)+'(?![\\p{L}])','giu'))}return out}
+function hideNames(t,res){t=String(t||'');for(const re of res)t=t.replace(re,'$1…');return t.replace(/@\S+/g,'@…')}
+function pick(parsed,me,them,max){max=max||60;const all=parsed.msgs.filter(x=>x.name===me||x.name===them);
+  const res=nameRes([me,them,...(parsed.speakers||[]).map(x=>x.name)]);
+  return all.slice(-max).map(x=>({who:x.name===me?'me':'them',text:hideNames(x.text,res),min:x.min,day:x.day}))}
+function decode(buf){return new TextDecoder('utf-8').decode(buf)}
+// iPhone WhatsApp exports a .zip with _chat.txt inside. Read the .txt entry in the browser (stored or deflate via DecompressionStream). No upload.
+async function unzipText(buf){const u=new Uint8Array(buf),v=new DataView(buf);if(u.length<22||v.getUint32(0,true)!==0x04034b50)return null;
+  let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-65558);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)return null;
+  const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true),best=null;
+  for(let k=0;k<n&&p+46<=u.length;k++){if(v.getUint32(p,true)!==0x02014b50)break;const meth=v.getUint16(p+10,true),csz=v.getUint32(p+20,true),fl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u.subarray(p+46,p+46+fl));if(/\.txt$/i.test(name)&&!/__MACOSX/.test(name)&&(!best||/_chat\.txt$/i.test(name)))best={meth,csz,off};p+=46+fl+xl+cl}
+  if(!best)return null;const lo=best.off,fl2=v.getUint16(lo+26,true),xl2=v.getUint16(lo+28,true),data=u.subarray(lo+30+fl2+xl2,lo+30+fl2+xl2+best.csz);
+  if(best.meth===0)return decode(data.slice().buffer);if(best.meth!==8||typeof DecompressionStream==='undefined')return null;
+  const out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();return decode(out)}
+const api={parse,pick,decode,unzipText,hideNames,nameRes};
+if(typeof module!=='undefined')module.exports=api;else root.MaeumChatEN=api;
+})(typeof window!=='undefined'?window:globalThis);
