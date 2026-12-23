@@ -38,6 +38,17 @@ function photos(img,bub){const {data,width:W,height:H}=img,px=i=>[data[4*i],data
   const mm=close(morph(morph(m,w,h,2,false),w,h,2,true),w,h),out=[];for(const r1 of comps(mm,w,h,(w*0.2)**2) /* 먼저 가는 글자(이름표·시각)를 지우고(열기) 사진 속 바탕색 비슷한 구멍을 메움(닫기) */){let k=0;for(let yy=r1.y;yy<r1.y+r1.h;yy++){let l=-1,rr=-1;for(let xx=r1.x;xx<r1.x+r1.w;xx++)if(mm[yy*w+xx]){if(l<0)l=xx;rr=xx}if(l>=0)k+=rr-l+1}const r0={...r1,fill:k/(r1.w*r1.h)}; /* 영어판 comps는 채움을 안 돌려줌 — 12/24: 한국어판처럼 줄마다 왼끝~오른끝(사진 속 회색·파란 부분이 말풍선으로 빠진 구멍도 채움으로) */const r={x:r0.x*sc,y:r0.y*sc,w:r0.w*sc,h:r0.h*sc};
     if(r.w<W*0.25||r.h<W*0.2||r0.fill<0.8)continue;const who=r.x+r.w>W*0.88&&r.x>W*0.3?'me':r.x<W*0.2&&r.x+r.w<W*0.9?'them':null;if(who)out.push({...r,who,kind:r0.fill>=0.95?'photo':'sticker',fill:r0.fill})} // 꽉 찬 네모 = 사진, 모양이 덜 찬 큰 그림 = 색 있는 이모티콘(전엔 통째로 빠짐)
   return out}
+// 12/24 05시 관점②(한국어판과 같음): WhatsApp date pill between messages ('Yesterday', 'December 23, 2026') = the day changed, but
+// '11:00 PM → next day 11:10 PM' was counted as a 10-minute reply. Find flat centered pills on a uniform background; pipeline checks the text is a date.
+function datePills(img,bub){const {data,width:W,height:H}=img,px=i=>[data[4*i],data[4*i+1],data[4*i+2]],sm=[];if(!bub.length)return [];
+  for(const sx of [Math.round(W*0.01),Math.round(W*0.99)])for(let yy=0;yy<H;yy+=Math.max(1,H>>7))sm.push(px(yy*W+sx));const med=[0,1,2].map(k=>sm.map(c=>c[k]).sort((p,q)=>p-q)[sm.length>>1]);
+  const d=c=>Math.max(Math.abs(c[0]-med[0]),Math.abs(c[1]-med[1]),Math.abs(c[2]-med[2]));if(sm.filter(c=>d(c)<=12).length<sm.length*0.85)return [];
+  const sc=Math.max(1,Math.round(W/260)),w=Math.ceil(W/sc),h=Math.ceil(H/sc),m=new Uint8Array(w*h),y0=Math.min(...bub.map(r=>r.y));
+  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const X=xx*sc,Y=yy*sc;if(Y<=y0||X<W*0.15||X>W*0.85)continue;if(d(px(Y*W+X))>8)m[yy*w+xx]=1}
+  const out=[];for(const r0 of comps(close(m,w,h),w,h,(w*0.06)**2)){const r={x:r0.x*sc,y:r0.y*sc,w:r0.w*sc,h:r0.h*sc};
+    if(Math.abs(r.x+r.w/2-W/2)>W*0.05||r.h<W*0.03||r.h>W*0.085||r.w<W*0.12||r.w>W*0.7)continue;
+    if(bub.some(b=>b.y<r.y+r.h&&r.y<b.y+b.h&&b.x<r.x+r.w&&r.x<b.x+b.w))continue;out.push(r)}
+  return out}
 function bubbles(img,app){const W=img.width,H=img.height,{y,w}=masks(img,app),minA=(W/750)**2*1500;
   const b=[...comps(close(y,W,H),W,H,minA).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.02&&r.x<W*0.2).map(r=>({...r,who:'them'}))];
   // 12/24 05시 관점②(한국어판과 같음): white/blue/green parts inside a photo were picked up as extra bubbles (empty or garbage text) → drop bubbles 80%+ inside a photo/sticker box.
@@ -56,6 +67,6 @@ function parseTime(s){const m=s.match(/(\d{1,2})[:.;](\d{2})\s*(AM|PM|am|pm)?/);
 const hide=t=>t.replace(PHONE,'[number hidden]').replace(EMAIL,'[email hidden]');
 // 12/23: whether AM/PM was actually read (then a 12-hour gap can be told apart)
 const hasAP=s=>/\d{1,2}[:.;]\d{2}\s*(AM|PM|am|pm)/.test(String(s||''))||/(^|[^\d])(1[3-9]|2[0-3]|0\d)[:.;]\d{2}/.test(String(s||''));
-const api={isDark,bubbles,maskRects,tidy,parseTime,hasAP,hide,PHONE};
+const api={isDark,datePills,bubbles,maskRects,tidy,parseTime,hasAP,hide,PHONE};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumExtractEN=api;
 })(this);

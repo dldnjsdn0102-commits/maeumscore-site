@@ -24,6 +24,8 @@ const nextT=(x,prev,ap)=>{const P=ap?1440:720,b=((x%P)+P)%P;return b+P*Math.max(
 function normTimes(msgs){
  // 12/23: pap = previous time is in an exact 24h frame; SH aligns the frame when exact times follow ambiguous ones (same as Korean score.js)
  let prev=null,pend=null,off=0,pap=false,SH=0;const out=[];for(const m of msgs){let t=m.min??null,raw=t,fresh=prev===null;
+ // 12/24 관점②: first message after a date pill in a screenshot (brk) — new day, so start a new segment (that gap is not a reply time)
+ if(m.brk&&prev!==null){off+=100000;prev=null;pend=null;fresh=true;pap=false;SH=0}
  if(t!==null&&prev!==null){t=(pap&&m.ap)?nextT(t+SH,prev,true):nextT(t,prev,false); if(t-prev>360)t=null;
   // 12/23 관점①: 6시간 넘게 쉬거나 밤을 넘긴 뒤 시각이 끝까지 사라지던 것 — 끊긴 뒤 첫 시각을 기억했다가 다음 시각이 60분 안에 이어지면 새 구간으로 이어 셈(구간 사이 간격은 MAXLAG를 넘겨 속도에서 빠짐). 한 번 잘못 읽힌 시각은 이어지는 시각이 없으면 전처럼 버림.
   if(t===null&&pend!==null){const t2=nextT(raw,pend.v,pend.ap&&!!m.ap);

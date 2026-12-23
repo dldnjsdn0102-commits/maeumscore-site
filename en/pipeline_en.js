@@ -59,9 +59,12 @@ async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.h
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
                           :{x:b.x+b.w,y:b.y+(b.h>>1),w:Math.min(W-b.x-b.w,Math.trunc(W*0.2)),h:b.h-(b.h>>1)};
     const ts=tr.w>4?await read(timeWorker,c,tr,false):null,tm=ts!=null?E.parseTime(ts):null;msgs.push({who:b.who,text:t,min:tm,ap:tm!=null&&!!(E.hasAP&&E.hasAP(ts)),box:b})}
+  // 12/24 관점②: a date pill between messages → mark the next message brk (day changed; that gap is left out of reply speed). 'Messages are end-to-end encrypted' etc. have no date words.
+  try{for(const pl of (E.datePills?E.datePills(img,bub):[])){const i=msgs.findIndex(m=>m.box.y>pl.y);if(i<=0)continue;
+    const t=await read(timeWorker,c,pl,false);if(/today|yesterday|(mon|tues|wednes|thurs|fri|satur|sun)day|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\d{1,2}\/\d{1,2}\/\d{2,4}/i.test(t))msgs[i].brk=true}}catch(_){}
   // 가림: 이름·프로필 자리 + 번호가 보인 말풍선
   x.fillStyle='#282828';for(const r of E.maskRects(img,bub))x.fillRect(r[0],r[1],r[2]-r[0],r[3]-r[1]);for(const b of bub)if(b.kind==='photo')x.fillRect(b.x,b.y,b.w,b.h); // photos can show faces/places
   for(const m of msgs)if(m.text.includes('[number hidden]')||m.text.includes('[email hidden]'))x.fillRect(m.box.x,m.box.y,m.box.w,m.box.h);
-  return {msgs:msgs.map(({who,text,min})=>({who,text,min})),result:S.interest(msgs),masked:c}}
+  return {msgs:msgs.map(({who,text,min,brk})=>brk?{who,text,min,brk}:{who,text,min}),result:S.interest(msgs),masked:c}}
 root.MaeumPipelineEN={analyze,prep,otsu,corners,emoji};
 })(this);
