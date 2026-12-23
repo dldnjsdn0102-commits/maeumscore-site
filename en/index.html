@@ -14,9 +14,9 @@ window.__net=[];(function(){const N=window.__net,rec=(kind,method,url,body)=>{le
  if(navigator.sendBeacon){const sb=navigator.sendBeacon.bind(navigator);navigator.sendBeacon=function(u,b){try{rec('beacon','POST',u,b)}catch(_){}return sb(u,b)}}})();
 </script>
 <title>Maeum Score — Do they like me? Chat screenshot interest index</title>
-<meta name="description" content="Upload a chat screenshot and get an interest index, key signals and next reply ideas — read on your phone, never uploaded. For fun and reference.">
+<meta name="description" content="Choose a chat screenshot and get an interest index, key signals and next reply ideas — read on your phone, never uploaded. For fun and reference.">
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta property="og:title" content="Maeum Score — Do they like me? Chat screenshot interest index"><meta property="og:description" content="Upload a chat screenshot and get an interest index, key signals and next reply ideas — read on your phone, never uploaded. For fun and reference."><meta property="og:type" content="website"><meta property="og:url" content="https://maeumscore.com/en/"><meta property="og:image" content="https://maeumscore.com/og-en.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:site_name" content="Maeum Score"><meta property="og:locale" content="en_US"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Maeum Score — Do they like me? Chat screenshot interest index"><meta property="og:description" content="Choose a chat screenshot and get an interest index, key signals and next reply ideas — read on your phone, never uploaded. For fun and reference."><meta property="og:type" content="website"><meta property="og:url" content="https://maeumscore.com/en/"><meta property="og:image" content="https://maeumscore.com/og-en.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:site_name" content="Maeum Score"><meta property="og:locale" content="en_US"><meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://maeumscore.com/en/">
 <link rel="alternate" hreflang="ko" href="https://maeumscore.com/"><link rel="alternate" hreflang="en" href="https://maeumscore.com/en/"><link rel="alternate" hreflang="x-default" href="https://maeumscore.com/">
 <style>
@@ -100,7 +100,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <button type="button" class="demo" id="demo">Try a sample chat first</button>
     <p class="demo2">More samples: <button type="button" id="demoMid">Lukewarm</button> · <button type="button" id="demoLo">Short replies</button></p>
     <label class="drop" for="file">
-      <strong>Upload a chat screenshot</strong>
+      <strong>Choose a chat screenshot</strong>
       <span class="note">iMessage or WhatsApp · light or dark mode</span><br><br>
       <span class="btn">Choose photo</span>
       <input id="file" type="file" accept="image/*">
@@ -114,7 +114,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
   <section id="work" class="card" hidden aria-live="polite"><h2>Reading on your phone…</h2><ol class="steps" id="steps"></ol><p class="note" id="wnote" hidden></p></section>
   <section id="fail" class="card err" hidden>
     <h2 id="failT">We couldn't find the chat bubbles</h2>
-    <p class="note" id="failD">Please upload a plain screenshot of an iMessage or WhatsApp chat (light or dark mode). Custom chat wallpapers can confuse the reader.</p>
+    <p class="note" id="failD">Please choose a plain screenshot of an iMessage or WhatsApp chat (light or dark mode). Custom chat wallpapers can confuse the reader.</p>
     <p class="note" id="failKakao" hidden style="margin-top:8px">KakaoTalk chat? The <a href="/" lang="ko" style="color:#ffd9a8;font-weight:700;white-space:nowrap">Korean version (한국어)</a> reads KakaoTalk screenshots and exported chat files.</p>
     <div class="row"><button class="btn" id="again1">Try another screenshot</button><button class="btn ghost" id="failDemo" type="button">See a sample result</button></div>
   </section>
@@ -135,7 +135,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <div class="card"><h2>Next reply ideas</h2><p class="note" id="mineLast" hidden style="margin:0 0 8px"></p><div class="reply" id="reply"></div><p class="note" id="copied" style="margin-top:8px">Tap to copy.</p></div>
     <div class="card pay" id="paybox" hidden>
       <h2 id="payH">Unlock all 3 signals and 3 replies</h2>
-      <p class="note demopay" id="demoPay" hidden>This is a sample chat. A purchase unlocks the chat on screen, so upload your own chat before buying.</p>
+      <p class="note demopay" id="demoPay" hidden>This is a sample chat. A purchase unlocks the chat on screen, so try your own chat before buying.</p>
       <p class="note" id="payNote">The index stays free. The full signals and reply ideas unlock right after purchase.</p>
       <p class="note" id="soonNote" hidden>Full signals and reply ideas are coming soon. The index stays free.</p>
       <a class="btn" id="buy" href="#" target="_blank" rel="noopener" style="width:100%;margin-top:6px">Unlock for $4.99</a>
@@ -154,7 +154,8 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <p class="note" style="margin-top:16px">This index counts the shape of a chat — length, questions, laughter, reply gaps. It never decides how someone feels. We don't store anything we read.</p>
   </section>
 </main>
-<footer class="biz"><nav><a href="/en/science/">Research</a> · <a href="/en/terms/">Terms</a> · <a href="/en/refund/">Refunds</a> · <a href="/en/privacy/"><b>Privacy</b></a> · <a href="/">한국어</a></nav>
+<nav class="g1" style="text-align:center;margin:18px 0 4px;font-size:16px"><a href="/en/guide/reply-speed/" style="color:#fff;display:inline-flex;align-items:center;min-height:44px">Reply speed</a> · <a href="/en/guide/short-replies/" style="color:#fff;display:inline-flex;align-items:center;min-height:44px">Short replies</a> · <a href="/en/guide/next-reply/" style="color:#fff;display:inline-flex;align-items:center;min-height:44px">What to text next</a> · <a href="/en/guide/" style="color:#fff;display:inline-flex;align-items:center;min-height:44px">All guides</a> · <a href="/en/faq/" style="color:#fff;display:inline-flex;align-items:center;min-height:44px">FAQ</a></nav>
+<footer class="biz"><nav><a href="/en/science/">Research</a> · <a href="/en/guide/">Guides</a> · <a href="/en/faq/">FAQ</a> · <a href="/en/terms/">Terms</a> · <a href="/en/refund/">Refunds</a> · <a href="/en/privacy/"><b>Privacy</b></a> · <a href="/">한국어</a></nav>
 <p>DELO · Seongnam, Republic of Korea · <a href="mailto:deloshopdelo@gmail.com">deloshopdelo@gmail.com</a><br>For fun and reference only. Ages 14+.</p></footer>
 <script>window.MS_EN=window.MS_EN||{buy:'',verify:'',worker:'https://maeumscore-pay.deloshopdelo.workers.dev'}</script>
 <script src="score_en.js"></script><script src="extract_en.js"></script><script src="pipeline_en.js"></script><script src="replies_en.js"></script>
@@ -175,7 +176,7 @@ function applyLock(){const on=!unlocked();$('paybox').hidden=!on;if(on)payOpenWa
  $('payNote').hidden=soon;$('soonNote').hidden=!soon;$('keyL').hidden=soon;$('key').hidden=soon;$('unlock').hidden=soon;$('paymsg').hidden=soon;$('demoPay').hidden=soon||!DEMO_ON;
  const buy=$('buy');buy.onclick=null;
  if(soon){buy.removeAttribute('href');buy.setAttribute('aria-disabled','true');buy.textContent='Unlock — coming soon'}
- else if(DEMO_ON){buy.removeAttribute('href');buy.removeAttribute('aria-disabled');buy.textContent='Upload my own chat';buy.onclick=e=>{e.preventDefault();$('demoMine').click()}}
+ else if(DEMO_ON){buy.removeAttribute('href');buy.removeAttribute('aria-disabled');buy.textContent='Try my own chat';buy.onclick=e=>{e.preventDefault();$('demoMine').click()}}
  else{buy.href=CFG.buy+(CFG.buy.includes('?')?'&':'?')+'ref='+encodeURIComponent(REF);buy.removeAttribute('aria-disabled');buy.textContent='Unlock for $4.99'}}
 async function unlock(){const k=$('key').value.trim();if(!/^[A-Z0-9]{8}(-[A-Z0-9]{8}){3}$/i.test(k)){$('paymsg').textContent='Please paste the full license key from your Gumroad receipt.';$('key').focus();return}
  if(!CFG.verify){$('paymsg').textContent='Unlocking isn\'t open yet. Please try again soon.';return}
