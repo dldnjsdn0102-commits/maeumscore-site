@@ -1,6 +1,8 @@
 // 관심 지수(0~100) — score.py와 같은 규칙(결정적). 브라우저·Node 공용.
 (function(root){
 const POS=['궁금','같이','언제','보고 싶','보고싶','만나','좋다','좋아','재밌','대박','어땠','사진','주말','꼭','헐'];
+// 12/23 관점①: '사랑해'가 다가오는 말로 안 세져(영어판 'love'는 셈) '보고 싶다'(74)보다 낮은 59점이던 것 → '사랑해·사랑한' 추가('사랑니' 같은 말은 안 셈).
+POS.push('사랑해','사랑한');
 const NEG=['바빠','나중에','글쎄','몰라','수고'];
 const SHORT=new Set(['ㅇㅇ','응','그래','ㅇㅋ','ㅇ','웅','네','ㅇㅇㅇ','넵','넹','넴','엉','어']);
 // 12/22 관점①: '응.'·'ㅇㅇ!'·'ㅇㅋ~'처럼 끝에 부호만 붙어도 단답이 아닌 것으로 세져 점수가 20점 넘게 뛰던 것 → 부호·공백을 떼고 본다.
@@ -20,7 +22,10 @@ const ASKNEG=/(바빠|몰라)(요|여)?\s*[?？]/g;
 // 12/23 관점①: '오늘도 수고했어 푹 쉬어'·'수고 많았어'는 마음 쓰는 말인데(우리 답장 예시도 쓰는 말) 미루기로 세지던 것 →
 // '수고' 뒤에 '했·많·하셨'이 오면 세지 않는다. 대화를 끝내는 '수고'·'수고해'·'수고하세요'는 그대로 미루기.
 const CARE=/수고\s?(했|많|하셨|하셨어|하셨네)/g;
-const isNeg=t=>{const u=t.replace(ASKNEG,' ').replace(CARE,' ');return NEG.some(w=>hitWord(u,w,true))||isShort(t)||isDecline(t)};
+// 12/23 관점①: 한 마디로 거절하는 '싫어'·'됐어'·'싫은데'가 아무 신호도 아닌 말(57점)로 세지던 것 → 그 말만 보냈을 때 단답·미루기로 센다('싫어 ㅋㅋ 장난'은 그대로).
+const REJECT=new Set(['싫어','됐어','싫은데','싫다','됐다','안돼','안 돼']);
+const isReject=t=>REJECT.has(String(t).replace(/[.!~,…·^]+/g,'').trim());
+const isNeg=t=>{const u=t.replace(ASKNEG,' ').replace(CARE,' ');return NEG.some(w=>hitWord(u,w,true))||isShort(t)||isReject(t)||isDecline(t)};
 const isAsk=t=>t.includes('?')||t.includes('？')||t.includes('어땠')||hitWord(t,'궁금');
 // 파이썬 round()와 같은 반올림(짝수 쪽) — 같은 대화면 파이썬판과 같은 점수
 function pyround(x,n=0){const a=Math.abs(x),e=a.toFixed(60),i=e.indexOf('.'),tail=e.slice(i+1+n);
