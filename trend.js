@@ -17,9 +17,10 @@ function weekly(parsed,me,them){
     if(xs.length<MIN_MSGS||nThem<MIN_THEM)continue; // 너무 적은 주는 점수가 흔들려 빼고 '대화 적음'으로 센다
     // 점수는 날마다 끊어 시간 계산이 날을 넘지 않게 한 뒤 한 주 전체로
     const score=S().interest(msgs).score;
-    // 답장 속도: 같은 날 '나 → 상대'로 바로 이어진 곳의 간격(6시간 넘으면 뺌)
+    // 답장 속도: '나 → 상대'로 바로 이어진 곳의 간격(6시간 넘으면 뺌). 12/23: 자정을 넘긴 답장(밤 11:58 → 0:03)도 날짜까지 넣어 셈(점수와 같게)
+    const DN=d=>/^\d{8}$/.test(d||'')?Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8))/864e5:null;
     const lags=[];for(let i=1;i<xs.length;i++){const a=xs[i-1],b=xs[i];
-      if(a.name===me&&b.name===them&&a.day===b.day&&a.min!=null&&b.min!=null){const g=b.min-a.min;if(g>=0&&g<=360)lags.push(g)}}
+      if(a.name===me&&b.name===them&&a.min!=null&&b.min!=null&&DN(a.day)!==null&&DN(b.day)!==null){const g=(DN(b.day)-DN(a.day))*1440+b.min-a.min;if(g>=0&&g<=360)lags.push(g)}}
     // 그날 첫 메시지를 상대가 보낸 날의 비율
     const days=new Map();for(const x of xs)if(!days.has(x.day))days.set(x.day,x.name);
     const first=[...days.values()].filter(n=>n===them).length/days.size;
