@@ -115,6 +115,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
   <section id="fail" class="card err" hidden>
     <h2 id="failT">We couldn't find the chat bubbles</h2>
     <p class="note" id="failD">Please upload a plain screenshot of an iMessage or WhatsApp chat (light or dark mode). Custom chat wallpapers can confuse the reader.</p>
+    <p class="note" id="failKakao" hidden style="margin-top:8px">KakaoTalk chat? The <a href="/" lang="ko" style="color:#ffd9a8;font-weight:700;white-space:nowrap">Korean version (한국어)</a> reads KakaoTalk screenshots and exported chat files.</p>
     <div class="row"><button class="btn" id="again1">Try another screenshot</button><button class="btn ghost" id="failDemo" type="button">See a sample result</button></div>
   </section>
   <section id="result" hidden>
@@ -211,9 +212,9 @@ function render(r,msgs,masked,demo){beacon('result');netShow(msgs);$('demoBan').
   last={s,one,col,parts};$('cardImg').hidden=true;$('cardAct').hidden=true;show('result');$('score').textContent=s}
 async function go(file){if(!file)return;netMark();show('work');step(0);let stop=null;
   try{const bmp=await createImageBitmap(file);if(!wReady)stop=waitNote();const [w,tw]=await getWorkers();if(stop){stop();stop=null}step(2);const out=await MaeumPipelineEN.analyze(w,tw,bmp);step(3);
-    if(out.msgs.length<2){$('failT').textContent=FAIL0[0];$('failD').textContent=FAIL0[1];show('fail');return}render(out.result,out.msgs,out.masked)}
-  catch(e){if(stop){stop();$('failT').textContent="Couldn't download the text reader";$('failD').textContent='Check your internet connection and choose the photo again.'}
-    else{$('failT').textContent='Something went wrong while reading';$('failD').textContent='Please choose the photo again. If it keeps happening, try another browser.'}show('fail')}
+    if(out.msgs.length<2){$('failT').textContent=FAIL0[0];$('failD').textContent=FAIL0[1];$('failKakao').hidden=false;show('fail');return}render(out.result,out.msgs,out.masked)}
+  catch(e){if(stop){stop();$('failT').textContent="Couldn't download the text reader";$('failKakao').hidden=true;$('failD').textContent='Check your internet connection and choose the photo again.'}
+    else{$('failT').textContent='Something went wrong while reading';$('failKakao').hidden=true;$('failD').textContent='Please choose the photo again. If it keeps happening, try another browser.'}show('fail')}
   finally{if(stop)stop();$('file').value=''}}
 function card(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#5b3fa8');g.addColorStop(1,'#170f2b');x.fillStyle=g;x.fillRect(0,0,1080,1920);
