@@ -61,6 +61,9 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 .guide .ctl button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:16px;cursor:pointer}
 .typing{display:inline-flex;gap:4px}.typing i{width:7px;height:7px;border-radius:50%;background:#b9a8e6;animation:tp 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes tp{0%,100%{opacity:.3}50%{opacity:1}}
+.demo2{margin:-6px 0 12px;text-align:center;font-size:15px;color:var(--sub)}.demo2 button{min-height:44px;padding:0 6px;border:0;background:none;color:#ffd9a8;font:inherit;font-size:15px;font-weight:700;text-decoration:underline;cursor:pointer}
+.demo{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:10px 0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.demoban{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:0 0 14px;padding:12px 16px;border-radius:16px;border:1px solid rgba(255,194,122,.6);background:rgba(255,194,122,.14);font-size:16px;color:#fff}.demoban .btn{min-height:44px;padding:0 16px;font-size:15px}.demopay{color:#ffd9a8;font-weight:600;margin:4px 0 10px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){.ring{transition:background .6s}}
 @media(min-width:900px){main{max-width:640px;padding-top:44px}h1{font-size:42px}}
@@ -81,6 +84,8 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <h1>“Do they actually like me?”<br><b>See it as a score</b></h1>
     <p class="sub">One chat screenshot, about 30 seconds. Get an interest index, the signals worth noticing, and three easy next replies.</p>
     <ul class="why3" aria-label="What makes Maeum Score different"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Your chat is never uploaded</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>Same chat = same score, every time</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>See why the score moved</li></ul>
+    <button type="button" class="demo" id="demo">Try a sample chat first</button>
+    <p class="demo2">More samples: <button type="button" id="demoMid">Lukewarm</button> · <button type="button" id="demoLo">Short replies</button></p>
     <label class="drop" for="file">
       <strong>Upload a chat screenshot</strong>
       <span class="note">iMessage or WhatsApp · light or dark mode</span><br><br>
@@ -97,9 +102,10 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
   <section id="fail" class="card err" hidden>
     <h2 id="failT">We couldn't find the chat bubbles</h2>
     <p class="note" id="failD">Please upload a plain screenshot of an iMessage or WhatsApp chat (light or dark mode). Custom chat wallpapers can confuse the reader.</p>
-    <div class="row"><button class="btn" id="again1">Try another screenshot</button></div>
+    <div class="row"><button class="btn" id="again1">Try another screenshot</button><button class="btn ghost" id="failDemo" type="button">See a sample result</button></div>
   </section>
   <section id="result" hidden>
+    <div class="demoban" id="demoBan" hidden><span>You're viewing a <b>sample (made-up) chat</b>.</span><button type="button" class="btn" id="demoMine">Try my own chat</button></div>
     <div class="card"><div class="hero">
       <div class="ring" id="ring"><span><span id="score">0</span><small>/ 100</small></span></div>
       <div><div class="note">Interest index</div><div class="one" id="one"></div></div></div></div>
@@ -107,6 +113,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
       <p class="note" style="margin-top:10px">Right of the center line raised the score; left of it lowered it.</p></div>
     <div class="card pay" id="paybox" hidden>
       <h2>Unlock all 3 signals and 3 replies</h2>
+      <p class="note demopay" id="demoPay" hidden>This is a sample chat. A purchase unlocks the chat on screen, so upload your own chat before buying.</p>
       <p class="note">The index stays free. The full signals and reply ideas unlock right after purchase.</p>
       <a class="btn" id="buy" href="#" target="_blank" rel="noopener" style="width:100%;margin-top:6px">Unlock for $4.99</a>
       <label class="note" for="key" style="display:block;margin-top:14px">Already bought? Paste your license key</label>
@@ -160,7 +167,7 @@ function waitNote(){const n=$('wnote'),t0=Date.now();n.hidden=false;
 addEventListener('load',()=>setTimeout(()=>{/* ⑥: 데이터 절약 모드를 켠 사람에게는 약 6MB 글자 읽기 도구를 미리 받지 않음(사진을 고를 때 받음) */let sd=false;try{const c=navigator.connection;sd=!!(c&&(c.saveData||/^(slow-)?2g$/.test(c.effectiveType||'')))}catch(_){}if(!sd)getWorkers().catch(()=>{})},1200));
 const BAND=s=>s>=75?['Lots of signs they want to keep talking','#ff8fb1']:s>=55?['Interested, but still a bit careful','#ffc27a']:s>=35?['Replies are short and lukewarm','#9fb4ff']:['Not much energy in this chat right now','#8fa0c8'];
 const EXPL={'Reply ratio':['They add to the chat often','They send fewer messages than you'],'Reply length':['Their replies are long and thoughtful','Their replies are on the short side'],'Questions to you':['They ask about you','They rarely ask back'],'Laughter':['haha / lol keeps the mood light','Little laughter in the chat'],'Warm words':['Words like “together”, “when”, “can\'t wait” show up','Few warm or eager words'],'Short / putting off':['Hardly any one-word or “later” replies','One-word or “later / busy” replies show up'],'Reply speed':['They reply quickly','Long gaps between replies'],'Texts first':['They started the conversation','You started the conversation'],'No replies':['','We couldn\'t see their bubbles']};
-function render(r,msgs,masked){beacon('result');const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
+function render(r,msgs,masked,demo){beacon('result');$('demoBan').hidden=!demo;$('demoPay').hidden=!demo;const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
     return `<div class="bar"><span>${k}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
@@ -198,6 +205,14 @@ $('again2').onclick=()=>show('start');$('again1').onclick=()=>{show('start');try
 $('share').onclick=card;$('save').onclick=saveCard;$('send').onclick=sendCard;$('unlock').onclick=unlock;
 $('link').onclick=async()=>{const u='https://maeumscore.com/en/?ref=share-copy';try{await navigator.clipboard.writeText(u);$('link').textContent='Copied'}catch(_){$('link').textContent=u}};
 $('reply').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.classList.contains('lk'))return;try{await navigator.clipboard.writeText(b.textContent);$('copied').textContent='Copied: '+b.textContent}catch(_){$('copied').textContent='Long-press to copy'}});
+// 보드 625(12/23): 한국어판처럼 캡처 없이도 결과를 볼 수 있게 가상 예시 대화 3개(따뜻·미지근·짧은 답장). 모두 지어낸 대화, 집계는 ev 'demo'(ref en_*).
+const DEMO={demo:[{who:'me',text:'How did your presentation go today?',min:1260},{who:'them',text:'It went really well haha thanks! How was your day?',min:1262},{who:'me',text:'Pretty normal, nothing special',min:1263},{who:'them',text:'Normal is the best lol. Wait, is that exhibition you told me about still on?',min:1264},{who:'me',text:'Until the end of this month',min:1266},{who:'them',text:'Oh then want to go together this weekend? I was curious about it',min:1267}],
+ demoMid:[{who:'me',text:'What are you up to this weekend?',min:1200},{who:'them',text:'Not sure yet',min:1230},{who:'me',text:'There is a movie out that looks good',min:1232},{who:'them',text:'Oh really? Which one?',min:1290},{who:'me',text:'The space one',min:1291},{who:'them',text:'Sounds fun, I should watch it sometime',min:1350}],
+ demoLo:[{who:'me',text:'The weather was so nice today! Did you go for a walk?',min:1140},{who:'them',text:'yeah',min:1260},{who:'me',text:'I went to the park too, it was packed haha',min:1262},{who:'them',text:'busy, later',min:1400},{who:'me',text:'Sure, text me whenever',min:1401},{who:'them',text:'ok',min:1500}]};
+function demoCanvas(){const c=document.createElement('canvas');c.width=900;c.height=360;const x=c.getContext('2d');x.fillStyle='#2b1d4a';x.fillRect(0,0,900,360);x.fillStyle='#fff';x.textAlign='center';x.font='700 44px sans-serif';x.fillText('Sample chat (not a real person)',450,160);x.fillStyle='#d9cff3';x.font='500 32px sans-serif';x.fillText('Your own chat is read the same way',450,220);return c}
+for(const id in DEMO)$(id).onclick=()=>{beacon('demo');render(MaeumScoreEN.interest(DEMO[id]),DEMO[id],demoCanvas(),true)};
+$('failDemo').onclick=()=>$('demo').click();
+$('demoMine').onclick=()=>{show('start');const d=document.querySelector('.drop');if(d)d.scrollIntoView({block:'center'})};
 // 관점⑤(12/23): 준비 전에 고른 파일·누른 예시 버튼을 이어서 처리
 window.__ready=true;try{if($('file').files&&$('file').files[0])go($('file').files[0]);else if(window.__early&&$(window.__early))$(window.__early).click()}catch(_){}
 window.__maeum={go,render,ref:REF,card};
