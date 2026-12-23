@@ -50,13 +50,15 @@ function turns(msgs,ts){const out=[];for(let i=0;i<msgs.length;i++){const m=msgs
  if(join){L.text+=' '+m.text;L.n++;if(known)L.m1=m.min;if(t!==null){if(L.t0===null)L.t0=t;L.t1=t}}
  else out.push({who:m.who,text:String(m.text),t0:t,t1:t,n:1,day:m.day,m1:known?m.min:null})}return out}
 // 12/23 22h viewpoint 1: questions typed without '?' ('what did you eat', 'where r u', 'and you') weren't counted → a sentence that starts like a question and is about you counts
+// 12/24 01h viewpoint 1: questions that drop 'are' ('u up', 'you free tmrw', 'u ok') weren't counted without a '?'
+const ASKDROP=/^\s*(you|u|ya)\s+(up|free|ok|okay|good|alright|home|there|around|awake|busy|coming)\b/i;
 const ASKQ=/^(what|where|when|who|why|how|did|do|does|are|r|is|was|were|have|can|will|would|wanna|want to)\b(?!.*\b(a day|cool|crazy|nice)\b).*\b(you|u|your|ur|ya)\b/i;
 function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=normTimes(msgs),T=turns(msgs,ts),them=T.filter(m=>m.who==='them'),me=T.filter(m=>m.who==='me');
  if(!them.length)return {score:5,parts:{'No replies':-45}};
  const p={};const ratio=them.length/Math.max(1,me.length);p['Reply ratio']=clamp(-15,12,(ratio-0.8)*20);
  const lt=mean(them.map(m=>wlen(m.text))),lm=me.length?mean(me.map(m=>wlen(m.text))):lt;
  p['Reply length']=clamp(-12,10,(lt/Math.max(1,lm)-0.7)*14);
- const q=them.filter(m=>m.text.includes('?')||/\b(how was|what about|tell me|wbu|hbu|wyd|and you|how about you)\b/.test(m.text)||ASKQ.test(m.text.trim())).length/them.length;p['Questions to you']=Math.min(12,q*30);
+ const q=them.filter(m=>m.text.includes('?')||/\b(how was|what about|tell me|wbu|hbu|wyd|and you|how about you)\b/.test(m.text)||ASKQ.test(m.text.trim())||ASKDROP.test(m.text)).length/them.length;p['Questions to you']=Math.min(12,q*30);
  // 12/23 22h viewpoint 1: 'lolol'·'ahaha'·'rofl'·😆·💀 (dying laughing) and ㅋㅋ/ㅎㅎ (KakaoTalk files in English settings are scored here too) counted as laughter
  const lol=them.reduce((s,m)=>s+(m.text.match(/\ba?(ha){2,}h?\b|\bhe(he)+\b|\blo[lo]*l\b|\blmao\b|\brofl\b|😂|🤣|😆|😹|💀|ㅋ{2,}|ㅎ{2,}/g)||[]).length,0)/them.length;p['Laughter']=Math.min(8,lol*10);
  const pos=them.filter(m=>POS.some(w=>hitCue(m.text,w))).length/them.length;
