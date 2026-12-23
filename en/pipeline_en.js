@@ -55,7 +55,7 @@ function lines(src,r){const cv=prep(src,r,128/Math.max(1,r.h)),W=cv.width,H=cv.h
 async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.height,c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');x.drawImage(bitmap,0,0);const img=x.getImageData(0,0,W,H),bub=E.bubbles(img),msgs=[];
   for(const b of bub){const multi=b.h>W*0.16||(b.h>W*0.075&&lines(c,b)>1) /* 12/23: 한 줄 말풍선(높이 약 0.095W)도 round(h/0.05W)=2라 여러 줄 모드(psm6·2배)로 읽혀 주말→수말·헐→얼 — 글자 줄 수를 세어 한 줄이면 한 줄 모드 */;
-    let t=b.kind?'(media)':E.hide(E.tidy(await read(worker,c,b,multi)));if(!t.replace(/[^A-Za-z0-9]/g,'')&&read.emoji)t='(emoji)'; // emoji-only bubble
+    let t=b.kind==='photo'?'(photo)':b.kind?'(media)':E.hide(E.tidy(await read(worker,c,b,multi)));if(!t.replace(/[^A-Za-z0-9]/g,'')&&read.emoji)t='(emoji)'; // emoji-only bubble
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
                           :{x:b.x+b.w,y:b.y+(b.h>>1),w:Math.min(W-b.x-b.w,Math.trunc(W*0.2)),h:b.h-(b.h>>1)};
     const ts=tr.w>4?await read(timeWorker,c,tr,false):null,tm=ts!=null?E.parseTime(ts):null;msgs.push({who:b.who,text:t,min:tm,ap:tm!=null&&!!(E.hasAP&&E.hasAP(ts)),box:b})}
