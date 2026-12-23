@@ -19,8 +19,12 @@ const P={
 // 12/24 보드 897: warm[1]은 대화를 끝내는 말이라 끝인사(bye 등)에만 쓰고, 이어 가는 대화(55점+)에는 warm[0]·warm[2]만
 // 12/23 관점④(17시): 한국어판과 같게 — 질문이면 모두 'Pretty good actually! How about you?'(지난 일 답)가 나와 'do you like sushi?'·'what time do you get off?'에도 맞지 않던 것 →
 // 질문 모양별 답, 안 맞는 질문엔 답 예시 없음. 끝인사·힘든 일·고마움·사과·축하할 일엔 먼저 반응하고, 끝인사·힘든 일엔 약속·새 질문 예시를 뺀다.
+const PROP=/^(?!.*\b(weather|how was|how did|doing|up to|plans?)\b)(?=.*\b(this weekend|the weekend|weekend|tomorrow|tonight|(mon|tues|wednes|thurs|fri|satur|sun)day|next week)\b)(?=.*\b(how about|what about|ok|okay|work|works|good for you|down)\b).*\?/i;
 const QA=[[/^\s*(are )?you (ok|okay|alright|good)\s*\?/i,['Yeah I\'m okay :) thanks for asking','I\'m good! Just a long day. You?']],[/how (are|r) (you|u)( doing)?\b|how'?s it going|how have you been/i,['Doing good! How about you?','Pretty good haha how are you?']], // 01h: 'how r u doing?' got 'What about yours?'
  [/what time (do|will) you (get off|finish|be done)|when (do|will) you (get off|finish)/i,['Around 6! When do you get off?','Probably a bit late today :( you?']],
+ // 12/24 06h viewpoint 4 (same as Korean): a day-specific proposal ('how about this weekend?', 'is friday ok?', 'what about tomorrow night?') got
+ // 'Any plans for the weekend?' / 'We should hang out sometime next week!' (asking back about the day they just named) → accept and ask the time; also counts as an invite below. Plain 'are you free tonight?' keeps the free answer ('What did you have in mind?') since no plan is named yet.
+ [PROP,['Sounds good! What time works for you?','Works for me :) what time?']],
  [/(are|r) (you|u) free/i,['Yeah I\'m free! What did you have in mind?','I think so! What\'s up?']],
  [/what time/i,['How about 7pm? Happy to fit your time','Anytime after 6 works for me!']], // 12/23 22h: 'what time should we meet?' got a day answer
  [/when (are|r) you free|when works|when should we|free (on|this|tomorrow|tonight)/i,['Saturday afternoon works for me! When suits you?','How about 7pm? Happy to fit your time']],
@@ -144,7 +148,7 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  if(mode==='bye'||mode==='care'||mode==='sick'||mode==='later'||mode==='brb'||mode==='cold'||mode==='decline'||mode==='cya'){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else if(mode==='decline')add(P.plan[0]);else add(P.light[0]);if(out.length<3)add(P.warm[1]);return out.slice(0,3)}
  const tp=[];if(mode!=='offer'&&mode!=='drinks')for(const m of [...them].reverse()){const lt=m.text.toLowerCase();for(const [w,t] of TOPIC)if(new RegExp('\\b'+w+'(s|es|d|ing|ed)?\\b').test(lt)&&!tp.includes(t)&&topicOk(t,lt))tp.push(t)}
  // 12/24 01h viewpoint 4: after answering their invite ('want to go together this weekend?' → 'Sounds great…'), 'Any plans for the weekend?' and 'My treat next time' still came (sample chat) → 'Can't wait :)' instead.
- const invited=out.length&&last.who==='them'&&/\b(want to|down to|would you like to|do you want to)\b.{0,30}\b(go|grab|get|see|watch|hang|come|meet|try)\b|\bwanna\b.{0,30}\b(go|grab|get|see|watch|hang|come|meet|try)\b/i.test(last.text);
+ const invited=out.length&&last.who==='them'&&(PROP.test(last.text)||/\b(want to|down to|would you like to|do you want to)\b.{0,30}\b(go|grab|get|see|watch|hang|come|meet|try)\b|\bwanna\b.{0,30}\b(go|grab|get|see|watch|hang|come|meet|try)\b/i.test(last.text));
  if(tp.length&&!(invited&&['weekend','movie','food'].includes(tp[0])))add(pick(P.topic[tp[0]]));
  if(invited)add('Can\'t wait :)');
  // 12/23 22h viewpoint 4: once a day is set and agreed ('saturday works' → 'sounds great!'), don't suggest 'Want to pick a day…' again
