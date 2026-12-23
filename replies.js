@@ -150,6 +150,8 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  if(last&&last.who==='them'&&(/[?？]/.test(last.text)||(/(어때|어땠어|뭐해|했어|봤어|먹었어)\s*$/.test(last.text.trim())&&!/미안|고마|시험|면접|발표|도착|고생|수고|연락|잘했|축하|^(나|난|나는|나도|저|저는|저도)\s/.test(last.text.trim())))){const q=last.text.trim(),hit=P.answer[q]||(P.qa.find(([re])=>re.test(q))||[])[1];if(hit)add(pick(hit))}
  // 12/23 관점④: 내가 '잘 자'로 대화를 끝냈으면 지금 더 보낼 말이 아니라 다음 날 먼저 말 걸 때 쓸 예시를 준다(밤에 연달아 보내기 방지).
  if(last&&last.who==='me'){const r0=react(last.text);if(r0&&r0[0]==='bye'){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}}
+ // 12/24 관점④: '메리 크리스마스! 오늘 뭐 해?'처럼 인사 뒤 질문이면 질문 답만 나와 인사를 못 본 척하던 것 → 답 다음에 인사 받기
+ if(out.length&&last.who==='them'){const g=REACT.find(r=>['xmas','newyear','morning','gotcong','bday'].includes(r[0])&&r[1].test(String(last.text)));if(g)add(g[2][0])}
  const re=last&&last.who==='them'&&!out.length?react(last.text):null,mode=re?re[0]:'';if(re)add(pick(re[2]));
  const quiet=mode==='bye'||mode==='care'||mode==='sick'||mode==='later'||mode==='brb'||mode==='cold'||mode==='decline'; // 끝인사·힘든 일: 약속 잡기·새 질문·'얘기 재밌다' 예시 빼고 같은 흐름의 말로 채움
  if(quiet){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else if(mode==='decline')add(P.plan[0]);else add(P.light[0]);if(out.length<3)add(P.warm[1]);return out.slice(0,3)}
