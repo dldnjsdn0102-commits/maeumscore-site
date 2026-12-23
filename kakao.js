@@ -63,8 +63,16 @@ const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function nameRes(names){const out=[];for(const n0 of names){const n=String(n0||'').trim();if([...n].length<2)continue;
     if(/^[A-Za-z][A-Za-z .'-]*$/.test(n)){out.push(new RegExp('(^|[^A-Za-z])'+esc(n)+'(?![A-Za-z])','gi'));const f=n.split(/\s+/)[0];if(f.length>=3&&f!==n)out.push(new RegExp('(^|[^A-Za-z])'+esc(f)+'(?![A-Za-z])','gi'));continue}
     out.push(new RegExp('()'+esc(n),'g'));
-    if(/^[가-힣]{3}$/.test(n))out.push(new RegExp('()'+esc(n.slice(1))+'(?=(?:야|아|씨|님|이가|이는|이도|이랑|이한테|이가|가|는|도|랑|한테|에게|이)?(?:[\\s.,!?~ㅋㅎ]|$))','g'))}
+    if(/^[가-힣]{3}$/.test(n))out.push(new RegExp('()'+esc(n.slice(1))+PJ,'g'));
+    // 12/24 관점⑧: 저장 이름에 꾸밈·메모가 붙으면('지수🌸'·'김지수💕'·'지수(회사)'·'♡지수♡'·'이원우 대리'·'Jisoo♡') 글 속 '지수야'·'원우 씨'·'jisoo'가 안 가려지던 것 →
+    // 괄호 속 메모·이모지·기호를 떼고 남은 낱말(직함 빼고)마다 같은 규칙으로 가린다(한글 2~4글자는 뒤에 부르는 말·조사가 붙거나 낱말 끝일 때만).
+    for(const w of core(n)){if(/^[A-Za-z]{3,}$/.test(w)){out.push(new RegExp('(^|[^A-Za-z])'+esc(w)+'(?![A-Za-z])','gi'));continue}
+     if(!/^[가-힣]{2,4}$/.test(w))continue;out.push(new RegExp('()'+esc(w)+PJ,'g'));if(w.length===3)out.push(new RegExp('()'+esc(w.slice(1))+PJ,'g'))}}
   return out}
+const PJ='(?=(?:야|아|씨|님|이가|이는|이도|이랑|이한테|이가|가|는|도|랑|한테|에게|이)?(?:[\\s.,!?~ㅋㅎ]|$))';
+const TITLE=/^(대리|과장|차장|부장|팀장|사원|주임|선배|후배|선생님?|교수님?|언니|오빠|누나|형|님|씨|회사|친구|동기|소개팅|모임)$/;
+function core(n){const w=n.replace(/\(.*?\)|\[.*?\]|<.*?>/g,' ').replace(/[^\p{L}\s]/gu,' ').split(/\s+/).filter(x=>x&&!TITLE.test(x));
+  const full=n.replace(/\s+/g,'');return w.filter(x=>x!==n&&x!==full)}
 function hideNames(t,res){t=String(t||'').replace(/@\S+/g,'@○○');for(const re of res)t=t.replace(re,'$1○○');return t}
 // 고른 '나'·'상대'만 남기고 최근 대화 묶음(마지막 날 포함 최근 메시지 max개)을 점수용 형식으로
 function pick(parsed,me,them,max){max=max||60;const all=parsed.msgs.filter(x=>x.name===me||x.name===them);

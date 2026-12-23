@@ -46,7 +46,9 @@ function parse(text){
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 // names typed inside messages ('hey Sam', '@Sam Lee') are hidden too — every name in the file, and first names of 3+ letters
 function nameRes(names){const out=[];for(const n0 of names){const n=String(n0||'').replace(/^~\s*/,'').trim();if([...n].length<2||/^\+?[\d\s()-]+$/.test(n))continue;
-  out.push(new RegExp('(^|[^\\p{L}])'+esc(n)+'(?![\\p{L}])','giu'));const f=n.split(/\s+/)[0];if([...f].length>=3&&f!==n)out.push(new RegExp('(^|[^\\p{L}])'+esc(f)+'(?![\\p{L}])','giu'))}return out}
+  out.push(new RegExp('(^|[^\\p{L}])'+esc(n)+'(?![\\p{L}])','giu'));const f=n.split(/\s+/)[0];if([...f].length>=3&&f!==n)out.push(new RegExp('(^|[^\\p{L}])'+esc(f)+'(?![\\p{L}])','giu'));
+  // 12/24 viewpoint 8: saved names with emoji/notes ('❤️Mike❤️', 'Sarah 🌸 Lee', 'Jessica (work)') left 'mike'/'lee' in the read chat → strip notes/emoji, hide the first word and capitalized words (3+ letters)
+  const w=n.replace(/\(.*?\)|\[.*?\]/g,' ').replace(/[^\p{L}\s'-]/gu,' ').split(/\s+/).filter(Boolean);w.forEach((x,i)=>{if([...x].length>=3&&x!==n&&x!==f&&(i===0||/^\p{Lu}/u.test(x)))out.push(new RegExp('(^|[^\\p{L}])'+esc(x)+'(?![\\p{L}])','giu'))})}return out}
 function hideNames(t,res){t=String(t||'');for(const re of res)t=t.replace(re,'$1…');return t.replace(/@\S+/g,'@…')}
 function pick(parsed,me,them,max){max=max||60;const all=parsed.msgs.filter(x=>x.name===me||x.name===them);
   const res=nameRes([me,them,...(parsed.speakers||[]).map(x=>x.name)]);
