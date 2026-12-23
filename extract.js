@@ -51,10 +51,24 @@ function replyLine(img,b){const {data,width:W}=img,px=(x,y)=>{const i=4*(y*W+x);
     for(let x=x0;x<x1;x+=2){n++;const c=px(x,y),e=d(c,ref);if(e>=6&&e<=90&&d(c,c0)<=14)k++}
     if(k/n>=0.92){if(!run)top=y;run++}else{if(run&&run<=tk)return {top,bottom:y};run=0}}
   return null}
+// 사진 말풍선(관점② 12/23 21시): 사진만 보낸 차례는 흰·노란 말풍선이 아니라 통째로 빠져 답장 비율·속도가 틀어졌다.
+// 바탕이 한 가지 색(기본 바탕·다크)일 때만, 바탕색과 다른 큰 네모(가로 25%·세로 20% 이상, 꽉 찬 네모)가
+// 상대 자리(프로필 칸 오른쪽)나 내 자리(오른쪽 끝)에 있으면 '(사진)' 한 차례로 센다. 글자는 읽지 않고, 가린 캡처에서는 덮는다.
+// 배경 그림을 쓴 캡처는 바탕을 알 수 없어 예전처럼 건너뛴다.
+function photos(img,bub,top0){const {data,width:W,height:H}=img,px=i=>[data[4*i],data[4*i+1],data[4*i+2]],sx=Math.max(1,Math.round(W*0.03)),sm=[];
+  for(let yy=0;yy<H;yy+=Math.max(1,H>>7))sm.push(px(yy*W+sx));const med=[0,1,2].map(k=>sm.map(c=>c[k]).sort((p,q)=>p-q)[sm.length>>1]);
+  const d=c=>Math.max(Math.abs(c[0]-med[0]),Math.abs(c[1]-med[1]),Math.abs(c[2]-med[2]));if(sm.filter(c=>d(c)<=12).length<sm.length*0.85)return [];
+  const sc=Math.max(1,Math.round(W/260)),w=Math.ceil(W/sc),h=Math.ceil(H/sc),m=new Uint8Array(w*h),top=Math.round(Math.min(Math.max(W*0.11,(top0??0)-2),W*0.3));
+  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const X=xx*sc,Y=yy*sc;if(X<W*0.13||Y<top)continue;if(d(px(Y*W+X))>30)m[yy*w+xx]=1}
+  for(const r of bub)for(let yy=Math.floor(r.y/sc);yy<=Math.ceil((r.y+r.h)/sc)&&yy<h;yy++)for(let xx=Math.floor(r.x/sc);xx<=Math.ceil((r.x+r.w)/sc)&&xx<w;xx++)m[yy*w+xx]=0;
+  const out=[];for(const r0 of comps(close(morph(morph(m,w,h,2,false),w,h,2,true),w,h),w,h,(w*0.2)**2) /* 먼저 가는 글자(이름표·시각)를 지우고(열기) 사진 속 바탕색 비슷한 구멍을 메움(닫기) */){const r={x:r0.x*sc,y:r0.y*sc,w:r0.w*sc,h:r0.h*sc};
+    if(r.w<W*0.25||r.h<W*0.2||r0.fill<0.8)continue;const who=r.x+r.w>W*0.88&&r.x>W*0.3?'me':r.x<W*0.35&&r.x+r.w<W*0.9?'them':null;if(who)out.push({...r,who,kind:r0.fill>=0.95?'photo':'emoticon',fill:r0.fill})} // 꽉 찬 네모 = 사진, 모양이 덜 찬 큰 그림 = 색 있는 이모티콘(전엔 통째로 빠짐)
+  return out}
 // 프로필 사진 칸(왼쪽 15%) 안의 노란색은 말이 아니다(노란 프로필 사진이 '나'의 말로 잡히던 것)
 function bubbles(img){const W=img.width,H=img.height,{y,w}=masks(img),minA=(W/750)**2*1500;
   const all=[...comps(close(y,W,H),W,H,minA).filter(r=>r.x+r.w>W*0.15).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.08).map(r=>({...r,who:'them'}))];
   const b=all.filter(r=>!(r.who==='them'&&isPill(r,W))).map(r=>classify(r,W)).map(r=>{if(r.kind==='emoticon')return r;const l=replyLine(img,r);return l?{...r,reply:l}:r});b.top=all.length?Math.min(...all.map(r=>r.y)):null;
+  if(all.length)for(const ph of photos(img,b,b.top))b.push(ph);
   return b.sort((a,c)=>a.y-c.y||a.x-c.x)}
 // 가림 상자(상대 이름 머리 띠·프로필 원·이름표) — 분석 전에 이미지에서 지운다
 // 머리 띠: 아이폰 캡처는 상태 바+이름 띠가 폭의 20%를 넘는다 → 첫 말풍선(또는 날짜 띠) 바로 위까지 덮되 폭의 30%를 넘지 않게(m6)

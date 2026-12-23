@@ -74,7 +74,7 @@ async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.h
   const x=c.getContext('2d');x.drawImage(bitmap,0,0);const img=x.getImageData(0,0,W,H),bub=E.bubbles(img),msgs=[];
   for(const b0 of bub){const b=b0.reply?{...b0,y:b0.reply.bottom+Math.round(W*0.006),h:b0.y+b0.h-b0.reply.bottom-Math.round(W*0.006)}:b0,multi=b.h>W*0.16||(b.h>W*0.075&&lines(c,b)>1) /* 12/23: 한 줄 말풍선(높이 약 0.095W)도 round(h/0.05W)=2라 여러 줄 모드(psm6·2배)로 읽혀 주말→수말·헐→얼 — 글자 줄 수를 세어 한 줄이면 한 줄 모드 */; // 답장 말풍선은 줄 아래 새 말만
     // 이모티콘·스티커는 글자를 읽지 않는다(그림을 읽으면 엉뚱한 글자가 나온다) — 대화 파일과 같은 '(이모티콘)' 자리 표시
-    let t=b.kind==='emoticon'?'(이모티콘)':E.hide(fixShort(E.tidy(await readBest(worker,c,b,multi,W)),c,b));
+    let t=b.kind==='emoticon'?'(이모티콘)':b.kind==='photo'?'(사진)':E.hide(fixShort(E.tidy(await readBest(worker,c,b,multi,W)),c,b));
     if(/^[0oO]$/.test(t.trim())&&b.w<b.h*1.3)t='어'; // 12/23 관점②: 한 글자 말풍선 '어'가 1.5배 읽기에서 '0'(확신도 더 높음)으로 읽힘 — 한 글자짜리 카톡 말이 숫자 0만인 경우보다 '어'가 훨씬 흔함('ㅇ'은 그대로 'ㅇ'으로 읽힘)
     if(!t.replace(/[^가-힣A-Za-z0-9ㄱ-ㅎㅏ-ㅣ]/g,'')&&read.emoji)t='(이모티콘)'; // 이모지만 보낸 말풍선 — 대화 파일의 자리 표시와 같게
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
@@ -82,6 +82,7 @@ async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.h
     const ts=tr.w>4?await read(timeWorker,c,tr,false):null,tm=ts!=null?E.parseTime(ts):null;msgs.push({who:b.who,text:t,min:tm,ap:tm!=null&&!!(E.hasAP&&E.hasAP(ts)),box:b})}
   // 가림: 이름·프로필 자리 + 번호가 보인 말풍선
   x.fillStyle='#282828';for(const r of E.maskRects(img,bub))x.fillRect(r[0],r[1],r[2]-r[0],r[3]-r[1]);
+  for(const b of bub)if(b.kind==='photo')x.fillRect(b.x,b.y,b.w,b.h); // 사진 말풍선은 가린 캡처에서 덮는다(얼굴·장소가 보일 수 있음)
   for(const b of bub)if(b.reply)x.fillRect(b.x,b.y,b.w,b.reply.top-b.y); // 답장 말풍선 위쪽('OO에게 답장'·원문) 가림
   for(const m of msgs)if(m.text.includes('[번호 가림]')||m.text.includes('[메일 가림]'))x.fillRect(m.box.x,m.box.y,m.box.w,m.box.h);
   return {msgs:msgs.map(({who,text,min})=>({who,text,min})),result:S.interest(msgs),masked:c}}
