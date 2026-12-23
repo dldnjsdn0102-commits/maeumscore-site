@@ -68,6 +68,8 @@ function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/^\S{1,12}에게 ?답장
   if(/^[ㅇo0O○◦]{2,}$/.test(c))return 'ㅇㅇ';if(/^[ㅋㅌ=]{2,}$/.test(c))return 'ㅋ'.repeat(c.length);return t}
 function parseTime(s){const m=s.match(/(오전|오후)?\s*(\d{1,2})[:.;](\d{2})/);if(!m)return null;return (parseInt(m[2])%12+(m[1]==='오후'?12:0))*60+parseInt(m[3])}
 const hide=t=>t.replace(PHONE,'[번호 가림]').replace(EMAIL,'[메일 가림]');
-const api={isDark,isWhiteBg,classify,replyLine,bubbles,maskRects,tidy,parseTime,hide,PHONE};
+// 12/23 관점①: 오전·오후가 실제로 읽혔는지(읽혔으면 12시간 차이를 구별할 수 있음)
+const hasAP=s=>/(오전|오후)\s*\d{1,2}[:.;]\d{2}/.test(String(s||''));
+const api={isDark,isWhiteBg,classify,replyLine,bubbles,maskRects,tidy,parseTime,hasAP,hide,PHONE};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumExtract=api;
 })(this);

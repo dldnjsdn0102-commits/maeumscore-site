@@ -41,6 +41,8 @@ function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/(^| )\|(?=[ ']|$)/g,'$1
   if(/^(ha){2,}h?$/i.test(c))return 'haha';return t}
 function parseTime(s){const m=s.match(/(\d{1,2})[:.;](\d{2})\s*(AM|PM|am|pm)?/);if(!m)return null;const pm=/pm/i.test(m[3]||'');return (parseInt(m[1])%12+(pm?12:0))*60+parseInt(m[2])}
 const hide=t=>t.replace(PHONE,'[number hidden]').replace(EMAIL,'[email hidden]');
-const api={isDark,bubbles,maskRects,tidy,parseTime,hide,PHONE};
+// 12/23: whether AM/PM was actually read (then a 12-hour gap can be told apart)
+const hasAP=s=>/\d{1,2}[:.;]\d{2}\s*(AM|PM|am|pm)/.test(String(s||''));
+const api={isDark,bubbles,maskRects,tidy,parseTime,hasAP,hide,PHONE};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumExtractEN=api;
 })(this);

@@ -18,15 +18,16 @@ function r1(x){return Math.round(x*10)/10}
 // 보드 672(12/23): 한국어판과 같이 6시간 넘은 답장은 속도에서 뺌(/en/science/ 안내와 일치)
 const MAXLAG=360;
 // 시각 x(분)를 앞 시각 prev 바로 뒤의 같은 시각(12시간 단위)으로 — 자정을 넘겨도 이어짐(예전엔 자정 뒤 시각이 사라짐)
-const nextT=(x,prev)=>{const b=((x%720)+720)%720;return b+720*Math.max(0,Math.ceil((prev-2-b)/720))};
+// 앞뒤 두 시각 모두 오전·오후(AM/PM)가 읽혔으면 24시간 단위로 — 아침 9:00 말에 저녁 9:05 답장이 '5분 답장'으로 세지던 것(12/23)
+const nextT=(x,prev,ap)=>{const P=ap?1440:720,b=((x%P)+P)%P;return b+P*Math.max(0,Math.ceil((prev-2-b)/P))};
 function normTimes(msgs){
- let prev=null,pend=null,off=0;const out=[];for(const m of msgs){let t=m.min??null,raw=t;
- if(t!==null&&prev!==null){t=nextT(t,prev); if(t-prev>360)t=null;
+ let prev=null,pend=null,off=0,pap=false;const out=[];for(const m of msgs){let t=m.min??null,raw=t;
+ if(t!==null&&prev!==null){t=nextT(t,prev,pap&&!!m.ap); if(t-prev>360)t=null;
   // 12/23 관점①: 6시간 넘게 쉬거나 밤을 넘긴 뒤 시각이 끝까지 사라지던 것 — 끊긴 뒤 첫 시각을 기억했다가 다음 시각이 60분 안에 이어지면 새 구간으로 이어 셈(구간 사이 간격은 MAXLAG를 넘겨 속도에서 빠짐). 한 번 잘못 읽힌 시각은 이어지는 시각이 없으면 전처럼 버림.
-  if(t===null&&pend!==null){const t2=nextT(raw,pend.v);
+  if(t===null&&pend!==null){const t2=nextT(raw,pend.v,pend.ap&&!!m.ap);
    if(t2-pend.v<=60){off+=100000;out[pend.i]=pend.v+off;prev=pend.v;t=t2;pend=null}}
-  if(t===null){pend={i:out.length,v:((raw%1440)+1440)%1440};out.push(null);continue}}
- if(t!==null)pend=null;out.push(t===null?null:t+off); if(t!==null)prev=t;} return out}
+  if(t===null){pend={i:out.length,v:((raw%1440)+1440)%1440,ap:!!m.ap};out.push(null);continue}}
+ if(t!==null)pend=null;out.push(t===null?null:t+off); if(t!==null){prev=t;pap=!!m.ap}} return out}
 // OCR fix-ups: common misreads of cue words (whole word only)
 const FIX={'0k':'ok','okey':'ok','lmfao':'lmao','hahah':'haha','w0w':'wow','bussy':'busy','1dk':'idk','idc':'idk'};
 function canon(t){return t.toLowerCase().replace(/[’`]/g,"'").split(' ').map(w=>{const m=w.match(/^([a-z0-9']+)([^a-z0-9']*)$/);return m&&FIX[m[1]]?FIX[m[1]]+m[2]:w}).join(' ')}
