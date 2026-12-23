@@ -302,7 +302,8 @@ function rpState(on){const g=$('rpgo');if(!g)return;$('rpbox').classList.toggle(
 function rpOpen(){if(!last)return;if(PAY.worker&&!access()){/* 관점⑤(12/24) 결제 상자는 리포트 칸 위에 있음(화살표 ↑). 예시 대화는 결제가 안 되니 리포트 예시를 열어 보여 줌 */if(SRC.startsWith('예시')){if($('rsBox2').hidden)sampleToggle(2);$('rsOpen2').scrollIntoView({behavior:'smooth',block:'start'});return}$('paybox').scrollIntoView({behavior:'smooth',block:'start'});return}
   const tr=trendOn?{svg:$('tChart').innerHTML,dir:$('tDir').textContent}:null;
   const d=new Date(),date=d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
-  $('rpdoc').innerHTML=MaeumReport.build({r:last.r,msgs:last.msgs,trend:tr,replies:last.rp,source:SRC,date,sample:SRC.startsWith('예시')});
+  const hr=($('trendbox').hidden||$('tHour').hidden)?'':$('tHour').textContent;
+  $('rpdoc').innerHTML=MaeumReport.build({r:last.r,msgs:last.msgs,trend:tr,hour:hr,replies:last.rp,source:SRC,date,sample:SRC.startsWith('예시')});
   $('rpgo').textContent='리포트 다시 만들기';$('rpsave').hidden=false;$('rpmsg').textContent='PDF로 저장을 누르고 인쇄 화면에서 ‘PDF로 저장’을 고르세요.'}
 function rpSave(){if(!$('rpdoc').innerHTML)rpOpen();$('rpprint').innerHTML=$('rpdoc').innerHTML;setTimeout(()=>{try{window.print()}catch(_){}},50)}
 function show(id){for(const s of ['start','work','pick','fail','result'])$(s).hidden=s!==id;scrollTo(0,0)}

@@ -92,6 +92,7 @@ ${e.ex.length?`<div class="rq">${e.ex.map(t=>`<p><span>상대</span>${esc(t)}</p
   // 12/24 관점⑪: 결과 화면과 같게 '내 쪽 지수'(나·상대를 바꿔 같은 규칙으로 센 값) 한 줄
   let mv=null;try{mv=SC&&SC.mine?SC.mine(msgs):null}catch(_){}
   const bal=mv==null?'':`<p class="rsum">같은 기준으로 센 내 쪽 지수는 ${mv}점이에요. ${Math.abs(mv-s)<=10?'두 사람이 비슷하게 대화를 이어 가고 있어요.':mv>s?'지금은 내 쪽이 대화를 더 이어 가고 있어요.':'지금은 상대 쪽이 대화를 더 이어 가고 있어요.'}</p>`;
+  const hourHtml=d.hour?`<section class="rp"><h3>대화가 가장 많이 오간 시간대</h3><p class="rd">${esc(d.hour)}</p><p class="rn">두 사람 메시지를 합쳐 센 시간대예요. 상대 한 사람의 활동 시각은 따로 보여 주지 않아요.</p></section>`:'';
   const t=d.trend;const trendHtml=t&&t.svg?`<section class="rp"><h3>주별 관심 변화</h3><p class="rd">${esc(t.dir||'')}</p><div class="rsvg">${t.svg}</div><p class="rn">같은 파일은 언제나 같은 그래프예요. 메시지가 6개 미만인 주는 빼고 그렸어요. 흐름은 대화 모양의 변화일 뿐 상대의 마음을 단정하지 않아요.</p></section>`:'';
   return `<article class="rpt" aria-label="관계 리포트">
 <section class="rp rc"><p class="rk">마음 점수 · 관계 리포트${d.sample?' · <b>예시</b>':''}</p><div class="rbig">${s}<small>/100</small></div><p class="rone">${esc(BAND(s))}</p>
@@ -99,7 +100,7 @@ ${e.ex.length?`<div class="rq">${e.ex.map(t=>`<p><span>상대</span>${esc(t)}</p
 ${bal}<ul class="rmeta"><li>읽은 메시지 ${msgs.length}개(상대 ${them.length}개)</li><li>${esc(d.source||'')}</li><li>만든 날 ${esc(d.date||'')}</li></ul>
 <p class="rn">이 리포트는 이 ${msDev()} 안에서만 만들었고 서버에 저장되지 않아요. 이름 대신 ‘나·상대’로 적었고, 예시 문장의 전화번호·메일·링크는 가렸어요.</p></section>
 <section class="rp"><h3>8가지 신호와 내 대화 속 예시</h3><p class="rn">막대가 가운데보다 오른쪽이면 점수를 올린 신호, 왼쪽이면 내린 신호예요. ‘연구 근거’ 4가지는 원문을 확인한 심리학 연구가 있는 신호, ‘대화 모양’ 4가지는 연구 표시 없이 대화의 모양만 센 신호예요.</p>${sigHtml}</section>
-${trendHtml}
+${trendHtml}${hourHtml}
 <section class="rp"><h3>주의해서 볼 신호</h3><ul class="rl">${warn}</ul></section>
 <section class="rp"><h3>다음 2주, 이렇게 해 보세요</h3><ol class="rl">${plan(s,p).map(([h,b])=>`<li><b>${esc(h)}</b><br>${esc(b)}</li>`).join('')}</ol></section>
 <section class="rp"><h3>상황별 답장 예시</h3>${own?`<p class="rn">이 대화에 맞춘 답장${mineNote?' — '+esc(mineNote):''}</p><ul class="rl">${own}</ul>`:''}<p class="rn">자주 만나는 상황 10가지</p><ol class="rl rsit">${SIT.map(([a,b,c])=>`<li><b>${esc(a)}</b> — ${esc(b)}<br><span class="rr">“${esc(c)}”</span></li>`).join('')}</ol></section>
