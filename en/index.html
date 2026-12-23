@@ -61,6 +61,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 h2{font-size:19px;margin:0 0 10px}
 .note{font-size:16px;color:var(--sub)}
+.sci{display:block;margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:rgba(255,194,122,.12);border:1px solid rgba(255,194,122,.45);color:#fff;text-decoration:none}.sci b{display:block;font-size:17px}.sci span{display:block;font-size:14px;color:var(--sub);margin-top:2px}.sci em{display:block;font-style:normal;font-size:15px;color:#ffd9a8;font-weight:700;margin-top:4px}
 .net{border-color:rgba(140,230,170,.55);background:linear-gradient(180deg,rgba(120,220,160,.16),rgba(120,220,160,.05))}.net .big{font-size:22px;font-weight:800;margin:0}.net .big b{color:#9ff0bf;white-space:nowrap}.net details{margin-top:8px}.net summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#ffd9a8;font-weight:700;font-size:16px}.net ol{padding-left:20px;margin:6px 0;font-size:15px;color:var(--sub)}.net li{margin:6px 0;overflow-wrap:anywhere}.net code{font-size:14px;color:#fff;background:rgba(0,0,0,.25);border-radius:6px;padding:1px 5px}.net.bad{border-color:rgba(255,150,150,.6);background:rgba(255,120,120,.15)}.net.bad .big b{color:#ffb3b3}
 .err{background:rgba(255,120,120,.15);border-color:rgba(255,150,150,.5)}
 img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;border-radius:14px;margin-top:10px}
@@ -95,6 +96,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <h1>“Do they actually like me?”<br><b>See it as a score</b></h1>
     <p class="sub">One chat screenshot, about 30 seconds. No sign-up, no app: your interest index is free, plus one signal worth noticing and one next-reply idea.</p>
     <ul class="why3" aria-label="What makes Maeum Score different"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Your chat is never uploaded</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>Same chat = same score, every time</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>See why the score moved</li></ul>
+    <a class="sci" href="/en/science/"><b>4 of the 8 signals come from 4 psychology studies</b><span>JPSP 2017 · PNAS 2022 · Personal Relationships 2015 · Psychological Bulletin 1994</span><em>See the research →</em></a>
     <button type="button" class="demo" id="demo">Try a sample chat first</button>
     <p class="demo2">More samples: <button type="button" id="demoMid">Lukewarm</button> · <button type="button" id="demoLo">Short replies</button></p>
     <label class="drop" for="file">
@@ -150,7 +152,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <p class="note" style="margin-top:16px">This index counts the shape of a chat — length, questions, laughter, reply gaps. It never decides how someone feels. We don't store anything we read.</p>
   </section>
 </main>
-<footer class="biz"><nav><a href="/en/terms/">Terms</a> · <a href="/en/refund/">Refunds</a> · <a href="/en/privacy/"><b>Privacy</b></a> · <a href="/">한국어</a></nav>
+<footer class="biz"><nav><a href="/en/science/">Research</a> · <a href="/en/terms/">Terms</a> · <a href="/en/refund/">Refunds</a> · <a href="/en/privacy/"><b>Privacy</b></a> · <a href="/">한국어</a></nav>
 <p>DELO · Seongnam, Republic of Korea · <a href="mailto:deloshopdelo@gmail.com">deloshopdelo@gmail.com</a><br>For fun and reference only. Ages 14+.</p></footer>
 <script>window.MS_EN=window.MS_EN||{buy:'',verify:'',worker:'https://maeumscore-pay.deloshopdelo.workers.dev'}</script>
 <script src="score_en.js"></script><script src="extract_en.js"></script><script src="pipeline_en.js"></script><script src="replies_en.js"></script>
