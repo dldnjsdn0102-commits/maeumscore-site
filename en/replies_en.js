@@ -3,7 +3,7 @@
 (function(root){
 // 12/23 관점④: 한국어판과 같게 — not/don't/never·hate 붙은 말은 주제로 안 씀(추위 제외), work는 묻는 말·쉬었다는 말이면 안 씀, weather와 cold 나눔
 const NEGT=/\b(not|don'?t|doesn'?t|didn'?t|never|no longer|hate|isn'?t|aren'?t|not really)\b|n't\b/;
-function topicOk(t,m){if(t==='cold')return !/(caught|have|got|had) a cold/.test(m);if(NEGT.test(m))return false;if(t==='work'&&(/\?\s*$/.test(m)||/day off|off today|vacation|holiday/.test(m)))return false;return true}
+function topicOk(t,m){if(t==='cold')return !/(caught|have|got|had) a cold/.test(m);if(NEGT.test(m))return false;if(t==='work'&&/work(ing)? ?out/.test(m))return false;if(t==='work'&&(/\?\s*$/.test(m)||/day off|off today|vacation|holiday/.test(m)))return false;return true}
 // 12/23 22시 관점④(보드 770): 'coffee'만 나와도 'That cafe looks cozy'(카페 사진을 본 듯한 말)가 나오던 것 → coffee·cafe 나눔, 사진 없이도 맞는 말로.
 // 낱말 앞부분만 맞춰 'pick a day'·'picnic'이 사진, 'workout'이 일로 잡히던 것 → 낱말 끝까지 맞춤(복수·-ing·-ed만 허용).
 const TOPIC=[['coffee','coffee'],['cafe','cafe'],['movie','movie'],['film','movie'],['restaurant','food'],['ramen','food'],['dinner','food'],['lunch','food'],['pic','photo'],['photo','photo'],['weekend','weekend'],['weather','weather'],['cold','cold'],['freezing','cold'],['work','work'],['busy','work'],['project','work'],['hike','outdoors'],['hiking','outdoors']];
@@ -20,9 +20,13 @@ const P={
 // 질문 모양별 답, 안 맞는 질문엔 답 예시 없음. 끝인사·힘든 일·고마움·사과·축하할 일엔 먼저 반응하고, 끝인사·힘든 일엔 약속·새 질문 예시를 뺀다.
 const QA=[[/what time (do|will) you (get off|finish|be done)|when (do|will) you (get off|finish)/i,['Around 6! When do you get off?','Probably a bit late today :( you?']],
  [/(are|r) (you|u) free/i,['Yeah I\'m free! What did you have in mind?','I think so! What\'s up?']],
- [/what time|when (are|r) you free|when works|when should we|free (on|this|tomorrow|tonight)/i,['Saturday afternoon works for me! When suits you?','How about 7pm? Happy to fit your time']],
+ [/what time/i,['How about 7pm? Happy to fit your time','Anytime after 6 works for me!']], // 12/23 22h: 'what time should we meet?' got a day answer
+ [/when (are|r) you free|when works|when should we|free (on|this|tomorrow|tonight)/i,['Saturday afternoon works for me! When suits you?','How about 7pm? Happy to fit your time']],
  [/where should we|where do you want to/i,['Anywhere works for me! Any place in mind?','Your pick! Where sounds good?']],
  [/what should we eat|what (do|did) you (want to )?eat/i,['Anything works! Craving something?','Something warm sounds good haha you?']],
+ [/(doing|up to|plans).{0,12}(after work|after class|tonight|later)/i,['Probably just relaxing at home haha you?','No plans yet! What about you?']], // 12/23 22h: future plans got 'Just relaxing now'
+ [/watching anything|what are you watching|seen anything good|anything good (to watch|lately)|any (show|movie) recs?/i,['Not much lately, any recommendations?','Just rewatching old stuff haha you?']],
+ [/\bor\b[^?]*\?\s*$/i,['Both sound good lol, what are you craving more?','Ooh tough call haha which one are you leaning to?']],
  [/(doing|up to|plans).{0,20}(weekend|saturday|sunday)/i,['Just planning to relax haha you?','No plans yet! What about you?']],
  [/did you eat|have you eaten|had (lunch|dinner)/i,['Yep! What did you have?','Not yet :( did you?']],
  [/what are you (doing|up to)|wyd|what r u doing/i,['Just relaxing now haha what about you?','Just finished my stuff! What are you up to?']],
@@ -31,17 +35,34 @@ const QA=[[/what time (do|will) you (get off|finish|be done)|when (do|will) you 
  [/wanna|want to|shall we|should we|down to/i,['I\'d love that! What time works?','Sounds great haha when should we go?']],
  [/how was|how('?s| is) your|how did|did you (have|enjoy)|hbu|wbu|what about you|how are you|how r u/i,P.answer._]];
 const REACT=[['bye',/good ?night|\bgn\b|going to (bed|sleep)|gonna (sleep|crash)|heading to bed|sweet dreams/i,['Good night! Sweet dreams :)','That was fun, sleep well!','Night! Talk tomorrow :)']],
- ['care',/\b(tired|exhausted|sick|caught a cold|have a cold|got a cold|fever|flu|sad|stressed|rough day|bad day|depressed|got yelled|worn out|headache)\b/i,['Oh no, are you okay? Get some rest tonight','That sounds rough :( take it easy','Want to talk about it? I\'m here']],
- ['morning',/good ?morning|\bgm\b/i,['Good morning! Have a great day :)','Morning! Did you sleep well?']],
+ // 12/23 22h viewpoint 4 (40 sample last messages, 18 off): offers to meet → pick a day (no topic/plan lines), trips, rain/snow, workouts, waking up, sleepy, pets, hair, payday, plans to go somewhere
+ ['offer',/\b(let'?s|we should)\s+(get|grab|go|hang|meet|do|see)\b|\b(wanna|want to)\s+(get|grab|hang|meet)\b.*\b(sometime|together|with me)\b/i,['Yes! When works for you?','I\'d love that, let\'s pick a day!']],
+ ['sick',/\b(sick|caught a cold|have a cold|got a cold|fever|flu|headache)\b/i,['Oh no, are you okay? Did you take something?','Feel better soon! Get some rest tonight','That sounds rough :( take it easy']],
+ ['care',/\b(tired|exhausted|sick|caught a cold|have a cold|got a cold|fever|flu|sad|stressed|rough day|bad day|(today|day|work|week|it) was (so |really )?(rough|hard)|long day|depressed|got yelled|worn out|headache)\b/i,['Oh no, are you okay? Get some rest tonight','That sounds rough :( take it easy','Want to talk about it? I\'m here']],
+ ['morning',/good ?morning|\bgm\b|just (woke|got) up/i,['Good morning! Have a great day :)','Morning! Did you sleep well?']],
+ ['sleepy',/\b(sleepy|so tired today)\b/i,['Late night? Try to sleep early tonight haha','Coffee time! Hang in there :(']],
+ ['drinks',/team dinner|work dinner|drinks (tonight|later)|happy hour|company party|office party/i,['Have fun! Get home safe :)','Enjoy, don\'t stay out too late haha']],
+ ['tripgo',/going on a trip|trip next|traveling to|flying to|on (a )?(trip|vacation) (now|rn)/i,['Ooh fun! Where are you going?','So jealous haha have a great trip!']],
+ ['rain',/\b(pouring|raining|rainy|storming)\b/i,['Stay dry! Did you bring an umbrella?','Perfect weather to stay in haha']],
+ ['snow',/\bsnow(ing|ed|y)?\b/i,['Ooh snow! Is it a lot?','Stay warm and watch your step!']],
+ ['exhard',/(workout|gym|run|training|class) was (so |really |pretty )?(rough|hard|brutal|tough|intense)/i,['Sounds intense haha rest up tonight!','Ooh tough one, stretch well!']],
+ ['exdone',/(finished|done with|just did) (my |a )?(workout|run|gym)|back from the gym|went for a run/i,['Nice work! Bet you feel great','Ooh what did you do today?']],
+ ['exercise',/started (working out|going to the gym|running|yoga|pilates)|\b(workout|yoga|pilates)\b/i,['Nice! What kind of workout?','Love that, good for you!']],
+ ['hair',/haircut|new hair|dyed my hair|cut my hair/i,['Ooh nice, I bet it looks great!']],
+ ['pay',/\bpayday\b|got paid/i,['Nice! Treat yourself to something good :)']],
+ ['cat',/\b(cats?|kitty|kitten)\b/i,['Aww what\'s their name?','Cat pics please haha']],
+ ['dog',/\b(dogs?|puppy|pup)\b/i,['Aww what\'s their name?','Love that, send a pic!']],
+ ['wantgo',/\b(wanna|want to|dying to) go to\b/i,['That sounds so fun! Do you go often?','Ooh fun, I haven\'t been in ages!']],
+ ['eatwhat',/what should i (eat|get|order)/i,['Something warm sounds good! Soup?','You can never go wrong with pizza haha']],
  ['gotcong',/congrat|happy (birth|b-?)day|\bhbd\b|happy belated/i,['Thank you!! That made my day :)','Aww thanks, that means a lot!']], // 12/23: partner congratulating me → thank, not congratulate back
  ['bday',/birthday|bday/i,['Happy birthday!! Any plans today?','Happy birthday! Hope it\'s a great one']],
- ['yay',/\b(passed|got the job|got promoted|finished my exams?|nailed it|i did it|went (really )?(well|great))\b/i,['Congrats!! You totally earned it','That\'s amazing! Go celebrate :)']],
+ ['yay',/\b(exams? (are|is) over|finals are over|done with (my )?(exams?|finals)|passed|got the job|got promoted|finished my exams?|nailed it|i did it|went (really )?(well|great))\b/i,['Congrats!! You totally earned it','That\'s amazing! Go celebrate :)']],
  ['later',/\b(driving|in a meeting|in class|at the gym|eating now|ttyl|brb|text you later|talk later|call you later)\b/i,['No rush, talk later :)','Sure! Text me when you\'re free']],
  ['decline',/can'?t make it|won'?t make it|can'?t come|not gonna make it|can'?t do (that day|saturday|sunday|tomorrow)/i,['No worries! Let\'s find another time :)','All good, don\'t worry about it!']],
  ['luck',/\b(interview|exam|presentation|audition|test)\b/i,['Good luck! You\'ve got this','You\'ll do great, rooting for you!']],
  ['home',/omw home|on my way home|heading home|going home/i,['Get home safe :)','Have a safe trip home!']],
- ['rest',/vacation|day off|time off/i,['Nice! Enjoy the break','So jealous haha rest up!']],
- ['move',/\bmoving\b/i,['Moving is a lot :( good luck with it!']],
+ ['rest',/vacation|day off|time off|\boff (tomorrow|today|this weekend)\b/i,['Nice! Enjoy the break','So jealous haha rest up!']],
+ ['move',/\b(moving|my move|packing)\b/i,['Moving is a lot :( good luck with it!']],
  ['funny',/so funny|hilarious|cracked me up/i,['Haha what happened? Tell me!']],
  ['thanks',/\b(thanks|thank you|thx|ty)\b/i,['Anytime :)','Of course! Happy to help haha']],
  ['sorry',/\b(sorry|my bad)\b/i,['No worries at all!','All good, don\'t worry about it :)']],
@@ -59,12 +80,12 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  if(last&&last.who==='them'&&/\?|how was|wbu|hbu|what about you/i.test(last.text)){const hit=(QA.find(([re])=>re.test(last.text))||[])[1];if(hit)add(pick(hit))}
  if(last&&last.who==='me'){const r0=react(last.text);if(r0&&r0[0]==='bye'){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}}
  const re=last&&last.who==='them'&&!out.length?react(last.text):null,mode=re?re[0]:'';if(re)add(pick(re[2]));
- if(mode==='bye'||mode==='care'||mode==='later'||mode==='decline'){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else if(mode==='decline')add(P.plan[0]);else add(P.light[0]);if(out.length<3)add(P.warm[1]);return out.slice(0,3)}
- const tp=[];for(const m of [...them].reverse()){const lt=m.text.toLowerCase();for(const [w,t] of TOPIC)if(new RegExp('\\b'+w+'(s|es|d|ing|ed)?\\b').test(lt)&&!tp.includes(t)&&topicOk(t,lt))tp.push(t)}
+ if(mode==='bye'||mode==='care'||mode==='sick'||mode==='later'||mode==='decline'){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else if(mode==='decline')add(P.plan[0]);else add(P.light[0]);if(out.length<3)add(P.warm[1]);return out.slice(0,3)}
+ const tp=[];if(mode!=='offer'&&mode!=='drinks')for(const m of [...them].reverse()){const lt=m.text.toLowerCase();for(const [w,t] of TOPIC)if(new RegExp('\\b'+w+'(s|es|d|ing|ed)?\\b').test(lt)&&!tp.includes(t)&&topicOk(t,lt))tp.push(t)}
  if(tp.length)add(pick(P.topic[tp[0]]));
  // 12/23 22h viewpoint 4: once a day is set and agreed ('saturday works' → 'sounds great!'), don't suggest 'Want to pick a day…' again
  const rec=msgs.slice(-6),di=rec.findIndex(m=>PDAY.test(m.text)),planSet=di>=0&&rec.slice(di+1).some(m=>PAGREE.test(String(m.text).trim()));
- if(s>=70)add(planSet?'Looking forward to it :)':pick(P.plan,1));
+ if(s>=70&&mode!=='offer'&&mode!=='tripgo')add(planSet?'Looking forward to it :)':pick(P.plan,1));
  if(s>=40&&(p['Questions to you']||0)<4)add(pick(P.ask,2));
  // 12/23 관점④: 'Let's catch up when things calm down' assumes they're busy — only offer it when their messages say so (busy/tired/later/work).
  const busy=them.some(m=>/\b(busy|tired|exhausted|sleepy|later|work|working|late|bed|sleep)\b/i.test(askFree(m.text))),LIGHT=busy?P.light:[P.light[0],P.light[2]];
