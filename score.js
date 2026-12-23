@@ -115,11 +115,12 @@ function lagMed(msgs){const ts=normTimes(msgs),T=turns(msgs,ts),a=[];for(let i=1
  return a.length?median(a):null}
 function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>PH.test(String(m.text).trim())?'··':canon(String(m.text)));
  const pos=[];for(const t of them)for(const w of POS)if(hitWord(t,w)&&!pos.includes(w.replace('보고싶','보고 싶')))pos.push(w.replace('보고싶','보고 싶'));
- let short=0,put=0,no=0;for(const t of them){if(!isNeg(t))continue;if(isShort(t))short++;else if(isReject(t)||isDecline(t))no++;else put++}
+ // 12/24 04시 관점④: '당분간은 만나기 어려울 것 같아'가 '“싫어·됐어” 같은 거절하는 말'로 설명돼 실제 말보다 거칠게 읽히던 것 → 한 마디 거절(no)과 사양하는 말(off)을 나눔
+ let short=0,put=0,no=0,off=0;for(const t of them){if(!isNeg(t))continue;if(isShort(t))short++;else if(isReject(t))no++;else if(isDecline(t)||(!/[?？]/.test(t)&&SOFTNO.test(t)))off++;else put++}
  let lag=null;try{lag=lagMed(msgs)}catch(_){}
  // 12/24 관점④: '같이 웃기' 설명이 늘 'ㅋㅋ·ㅎㅎ로'라 '하하'·😂만 쓰는 대화와 안 맞던 것 → 실제로 나온 웃음 모양(종류만)
  const laugh=[];for(const [re,w] of [[/ㅋ{2,}/,'ㅋㅋ'],[/ㅎ{2,}/,'ㅎㅎ'],[/(?:하){2,}|(?:히){2,}|(?:헤){2,}|(?:크){2,}/,'하하'],[/😂|🤣|😆|😹/,'😂']])if(them.some(t=>re.test(t)))laugh.push(w);
- return {pos,short,put,no,lag,laugh}}
+ return {pos,short,put,no,off,lag,laugh}}
 // 12/24 관점⑪: 나·상대를 바꿔 같은 규칙으로 센 '내 쪽 지수'(결과 한 줄). 상대 지수 계산엔 영향 없음
 const mine=msgs=>(msgs.some(m=>m.who==='me')&&msgs.some(m=>m.who==='them'))?interest(msgs.map(m=>({...m,who:m.who==='me'?'them':'me'}))).score:null;
 const api={interest,mine,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg,found};

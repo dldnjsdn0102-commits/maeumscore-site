@@ -329,7 +329,7 @@ const EXPL={'답장 비율':['상대도 내 말에 거의 매번 답해요','상
 // 'ㅇㅇ' 단답만 있던 대화에도 '나중에·글쎄 같은 단답이 보여요'라고 나왔다 → 이 대화에서 실제로 찾은 낱말·종류·횟수로 설명(목록 낱말과 개수만, 대화 글은 안 옮김).
 function ex(k,v,msgs){const base=EXPL[k]?EXPL[k][v>0?0:1]:'';let f=null;try{f=msgs&&MaeumScore.found?MaeumScore.found(msgs):null}catch(_){}if(!f)return base;
   if(k==='적극 표현'&&v>0&&f.pos.length){const SH={'어땠':'어땠어','보고 싶':'보고 싶다','만나':'만나자','궁금':'궁금해','재밌':'재밌다','사랑한':'사랑해'},w=[...new Set(f.pos.map(x=>SH[x]||x))];return '“'+w.slice(0,3).join('·')+'” 같은 다가오는 말이 보여요'};
-  if(k==='단답·미루기'&&v<0){const a=[];if(f.short)a.push('“응·ㅇㅇ” 같은 단답 '+f.short+'번');if(f.put)a.push('“나중에·글쎄” 같은 미루는 말 '+f.put+'번');if(f.no)a.push('“싫어·됐어” 같은 거절하는 말 '+f.no+'번');if(a.length)return a.join(', ')+'이 보여요'}
+  if(k==='단답·미루기'&&v<0){const a=[];if(f.short)a.push('“응·ㅇㅇ” 같은 단답 '+f.short+'번');if(f.put)a.push('“나중에·글쎄” 같은 미루는 말 '+f.put+'번');if(f.no)a.push('“싫어·됐어” 같은 거절하는 말 '+f.no+'번');if(f.off)a.push('“~기 어려울 것 같아” 같은 사양하는 말 '+f.off+'번');if(a.length)return a.join(', ')+'이 보여요'}
   if(k==='웃음'&&v>0&&f.laugh&&f.laugh.length)return '“'+f.laugh.slice(0,3).join('·')+'”로 분위기를 살려요';
   // 12/24 관점④: '답장 속도'는 이 대화에서 잰 가운데값으로(예: '답장이 보통 3분 안에 와요')
   if(k==='답장 속도'&&f.lag!=null){const m=f.lag,t=m<1?'1분':m<60?Math.round(m)+'분':Math.round(m/6)/10+'시간';return v>0?'답장이 보통 '+t+' 안에 와요':'답장까지 보통 '+t+'쯤 걸려요'}

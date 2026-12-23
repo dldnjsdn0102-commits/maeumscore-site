@@ -75,7 +75,7 @@ function build(d){const r=d.r,msgs=d.msgs||[],s=r.score,p=r.parts||{},them=msgs.
   const bar=v=>{const w=Math.min(50,Math.abs(v)/15*50);return `<span class="rt"><b class="${v>=0?'p':'n'}" style="${v>=0?'left':'right'}:50%;width:${w}%"></b></span>`};
   // 12/23 관점④: 결과 화면과 같게 — 단답·미루기는 이 대화에서 찾은 종류·횟수로(개수만, 대화 글 안 옮김)
   let F=null;try{F=SC&&SC.found?SC.found(msgs):null}catch(_){}
-  const wx=k=>{if(k==='단답·미루기'&&F){const a=[];if(F.short)a.push('“응·ㅇㅇ” 같은 단답 '+F.short+'번');if(F.put)a.push('“나중에·글쎄” 같은 미루는 말 '+F.put+'번');if(F.no)a.push('“싫어·됐어” 같은 거절하는 말 '+F.no+'번');if(a.length)return a.join(', ')+'이 보여요'}return EXPL[k][1]};
+  const wx=k=>{if(k==='단답·미루기'&&F){const a=[];if(F.short)a.push('“응·ㅇㅇ” 같은 단답 '+F.short+'번');if(F.put)a.push('“나중에·글쎄” 같은 미루는 말 '+F.put+'번');if(F.no)a.push('“싫어·됐어” 같은 거절하는 말 '+F.no+'번');if(F.off)a.push('“~기 어려울 것 같아” 같은 사양하는 말 '+F.off+'번');if(a.length)return a.join(', ')+'이 보여요'}return EXPL[k][1]};
   // 12/24 관점④: 신호 줄의 단답·미루기 설명도 아래 '주의해서 볼 신호'와 같게(예전엔 'ㅇㅇ' 단답만 있어도 '“나중에·글쎄” 같은 단답이 보여요')
   const sigHtml=parts.map(sg=>{const v=p[sg.k],e=evidence(sg,msgs),nm=sg.name||sg.k;
     return `<div class="rs"><div class="rsh"><b>${esc(nm)}</b>${sg.ref?'<i>연구 근거</i>':'<i class="g">대화 모양</i>'}<em>${v>0?'+':''}${Math.round(v)}</em></div>${bar(v)}
