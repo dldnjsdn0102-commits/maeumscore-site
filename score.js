@@ -113,6 +113,8 @@ function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>PH.test(St
  // 12/24 관점④: '같이 웃기' 설명이 늘 'ㅋㅋ·ㅎㅎ로'라 '하하'·😂만 쓰는 대화와 안 맞던 것 → 실제로 나온 웃음 모양(종류만)
  const laugh=[];for(const [re,w] of [[/ㅋ{2,}/,'ㅋㅋ'],[/ㅎ{2,}/,'ㅎㅎ'],[/(?:하){2,}|(?:히){2,}|(?:헤){2,}|(?:크){2,}/,'하하'],[/😂|🤣|😆|😹/,'😂']])if(them.some(t=>re.test(t)))laugh.push(w);
  return {pos,short,put,no,lag,laugh}}
-const api={interest,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg,found};
+// 12/24 관점⑪: 나·상대를 바꿔 같은 규칙으로 센 '내 쪽 지수'(결과 한 줄). 상대 지수 계산엔 영향 없음
+const mine=msgs=>(msgs.some(m=>m.who==='me')&&msgs.some(m=>m.who==='them'))?interest(msgs.map(m=>({...m,who:m.who==='me'?'them':'me'}))).score:null;
+const api={interest,mine,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg,found};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScore=api;
 })(this);

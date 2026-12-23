@@ -193,6 +193,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
         <div class="ring" id="ring"><span><span id="score">0</span><small>/ 100</small></span></div>
         <div><div class="note">관심 지수</div><div class="one" id="one"></div></div>
       </div>
+      <p class="note" id="bal" hidden style="margin:12px 0 0;font-size:15px"></p>
     </div>
     <div class="card net" id="netbox" hidden>
       <p class="big" id="netBig">이번 분석에서 보낸 대화 <b>0바이트</b></p>
@@ -338,6 +339,9 @@ function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(tr
    /* 보드 624 사장 결정(12/23): 예시 결과에서는 1회 결제 대신 '내 대화 올리기'(결제 입력칸 숨김), payopen 집계 안 보냄. 결제 처리 코드는 그대로 */
    $('payForm').hidden=dm;$('paygo').textContent=dm?'내 대화 올리기':'결제하고 전체 보기';$('paymsg').textContent=dm?'예시 대화에는 결제할 수 없어요. 내 대화를 올리면 그 대화로 결제할 수 있어요.':'결제는 페이앱 창에서 진행돼요. 대화 내용은 결제에 쓰이지 않아요.'}
   const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
+  {/* 관점⑪(12/24) 경쟁 앱(Converso 등)은 '두 사람이 각각 얼마나 대화에 마음을 쓰는지'를 같이 보여 줌 → 같은 규칙으로 나·상대를 바꿔 센 내 쪽 지수를 한 줄로(무료, 대화 밖으로 안 나감). 관계 단정 없이 '누가 대화를 더 이어 가는지'만 */
+   let mine=null;try{mine=MaeumScore.mine(msgs)}catch(_){}
+   const bl=$('bal');bl.hidden=mine==null;if(mine!=null){const d=mine-s;bl.innerHTML=`같은 기준으로 센 <b>내 쪽 지수는 ${mine}점</b>이에요. `+(Math.abs(d)<=10?'두 사람이 비슷하게 대화를 이어 가고 있어요.':d>0?'지금은 내 쪽이 대화를 더 이어 가고 있어요.':'지금은 상대 쪽이 대화를 더 이어 가고 있어요.')}}
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;
   const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;

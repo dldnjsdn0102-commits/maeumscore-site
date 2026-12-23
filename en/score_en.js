@@ -82,6 +82,8 @@ function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>canon(Stri
  let lag=null;try{lag=lagMed(msgs)}catch(_){}
  const laugh=[];for(const [re,w] of [[/\ba?(ha){2,}h?\b/i,'haha'],[/\blo[lo]*l\b/i,'lol'],[/\blma+o+\b|\brofl\b/i,'lmao'],[/😂|🤣|😆|😹|💀/,'😂'],[/ㅋ{2,}|ㅎ{2,}/,'ㅋㅋ']])if(them.some(t=>re.test(t)))laugh.push(w);
  return {pos,short,put,no,lag,laugh}}
-const api={interest,turns,normTimes,canon,found};
+// 12/24 관점⑪: 나·상대를 바꿔 같은 규칙으로 센 '내 쪽 지수'(결과 한 줄). 상대 지수 계산엔 영향 없음
+const mine=msgs=>(msgs.some(m=>m.who==='me')&&msgs.some(m=>m.who==='them'))?interest(msgs.map(m=>({...m,who:m.who==='me'?'them':'me'}))).score:null;
+const api={interest,mine,turns,normTimes,canon,found};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScoreEN=api;
 })(this);

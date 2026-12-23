@@ -149,7 +149,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     <div class="demoban" id="demoBan" hidden><span>You're viewing a <b>sample (made-up) chat</b>.</span><button type="button" class="btn" id="demoMine">Try my own chat</button></div>
     <div class="card"><div class="hero">
       <div class="ring" id="ring"><span><span id="score">0</span><small>/ 100</small></span></div>
-      <div><div class="note">Interest index</div><div class="one" id="one"></div></div></div></div>
+      <div><div class="note">Interest index</div><div class="one" id="one"></div></div></div><p class="note" id="bal" hidden style="margin:12px 0 0;font-size:15px"></p></div>
     <div class="card net" id="netbox" hidden>
       <p class="big" id="netBig">Chat text sent this time: <b>0 bytes</b></p>
       <p class="note" id="netSub" style="margin:4px 0 0"></p>
@@ -268,6 +268,8 @@ function trendShow(t){const box=$('trendbox');if(!t){box.hidden=true;return}box.
   const rows=ws.slice(-6).reverse().map(w=>`<tr><td>${MD(w.week)}</td><td>${w.score}</td><td>${w.lag==null?'-':w.lag<1?'<1 min':w.lag+' min'}</td><td>${w.first}%</td><td>${w.count}</td></tr>`).join('');
   $('tTable').innerHTML=`<thead><tr><th>Week of</th><th>Index</th><th>Reply gap</th><th>They text first</th><th>Messages</th></tr></thead><tbody>${rows}</tbody>`}
 function render(r,msgs,masked,demo,trend){$('maskedS').textContent=demo?'See the sample':'See the masked screenshot';try{trendShow(trend||null)}catch(_){$('trendbox').hidden=true}beacon('result');netShow(msgs);DEMO_ON=!!demo;$('demoBan').hidden=!demo;$('demoPay').hidden=!demo;const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
+  {/* 관점⑪(12/24) 한국어판과 같이: 나·상대를 바꿔 같은 규칙으로 센 '내 쪽 지수' 한 줄(기기 안 계산) */let mine=null;try{mine=MaeumScoreEN.mine(msgs)}catch(_){}
+   const bl=$('bal');bl.hidden=mine==null;if(mine!=null){const d=mine-s;bl.innerHTML=`By the same rules, <b>your side scores ${mine}</b>. `+(Math.abs(d)<=10?'You\'re both keeping the chat going about equally.':d>0?'Right now you\'re doing more to keep the chat going.':'Right now they\'re doing more to keep the chat going.')}}
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
     return `<div class="bar"><span>${k}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
