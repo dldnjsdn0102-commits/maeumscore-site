@@ -106,7 +106,10 @@ function lagMed(msgs){const ts=normTimes(msgs),T=turns(msgs,ts),a=[];for(let i=1
 function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>PH.test(String(m.text).trim())?'··':canon(String(m.text)));
  const pos=[];for(const t of them)for(const w of POS)if(hitWord(t,w)&&!pos.includes(w.replace('보고싶','보고 싶')))pos.push(w.replace('보고싶','보고 싶'));
  let short=0,put=0,no=0;for(const t of them){if(!isNeg(t))continue;if(isShort(t))short++;else if(isReject(t)||isDecline(t))no++;else put++}
- let lag=null;try{lag=lagMed(msgs)}catch(_){}return {pos,short,put,no,lag}}
+ let lag=null;try{lag=lagMed(msgs)}catch(_){}
+ // 12/24 관점④: '같이 웃기' 설명이 늘 'ㅋㅋ·ㅎㅎ로'라 '하하'·😂만 쓰는 대화와 안 맞던 것 → 실제로 나온 웃음 모양(종류만)
+ const laugh=[];for(const [re,w] of [[/ㅋ{2,}/,'ㅋㅋ'],[/ㅎ{2,}/,'ㅎㅎ'],[/(?:하){2,}|(?:히){2,}|(?:헤){2,}|(?:크){2,}/,'하하'],[/😂|🤣|😆|😹/,'😂']])if(them.some(t=>re.test(t)))laugh.push(w);
+ return {pos,short,put,no,lag,laugh}}
 const api={interest,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg,found};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScore=api;
 })(this);

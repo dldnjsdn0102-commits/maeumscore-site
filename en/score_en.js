@@ -75,7 +75,9 @@ function lagMed(msgs){const ts=normTimes(msgs),T=turns(msgs,ts),a=[];for(let i=1
 function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>canon(String(m.text)));const pos=[];
  for(const t of them)for(const w of POS)if(hitCue(t,w)){const x=w.trim();if(!pos.includes(x))pos.push(x)}
  let short=0,put=0,no=0;for(const t of them){if(isShortEn(t))short++;else if(REJ.has(words(t).join(' '))||isDecline(t))no++;else if(NEG.some(w=>askFree(t).includes(w)))put++}
- let lag=null;try{lag=lagMed(msgs)}catch(_){}return {pos,short,put,no,lag}}
+ let lag=null;try{lag=lagMed(msgs)}catch(_){}
+ const laugh=[];for(const [re,w] of [[/\ba?(ha){2,}h?\b/i,'haha'],[/\blo[lo]*l\b/i,'lol'],[/\blmao\b|\brofl\b/i,'lmao'],[/😂|🤣|😆|😹|💀/,'😂'],[/ㅋ{2,}|ㅎ{2,}/,'ㅋㅋ']])if(them.some(t=>re.test(t)))laugh.push(w);
+ return {pos,short,put,no,lag,laugh}}
 const api={interest,turns,normTimes,canon,found};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScoreEN=api;
 })(this);
