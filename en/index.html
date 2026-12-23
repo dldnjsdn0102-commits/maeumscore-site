@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' https://maeumscore-pay.deloshopdelo.workers.dev; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'none'; base-uri 'self'; object-src 'none'">
 <title>Maeum Score — Do they like me? Chat screenshot interest index</title>
 <meta name="description" content="Upload a chat screenshot and get an interest index, key signals and next reply ideas — read on your phone, never uploaded. For fun and reference.">
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -82,7 +83,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
   <div class="brand"><i aria-hidden="true"></i>Maeum Score</div>
   <section id="start">
     <h1>“Do they actually like me?”<br><b>See it as a score</b></h1>
-    <p class="sub">One chat screenshot, about 30 seconds. Get an interest index, the signals worth noticing, and three easy next replies.</p>
+    <p class="sub">One chat screenshot, about 30 seconds. No sign-up, no app: your interest index is free, plus one signal worth noticing and one next-reply idea.</p>
     <ul class="why3" aria-label="What makes Maeum Score different"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Your chat is never uploaded</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>Same chat = same score, every time</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>See why the score moved</li></ul>
     <button type="button" class="demo" id="demo">Try a sample chat first</button>
     <p class="demo2">More samples: <button type="button" id="demoMid">Lukewarm</button> · <button type="button" id="demoLo">Short replies</button></p>
