@@ -64,6 +64,7 @@ const P={
   [/넷플|유튜브|뭐 ?봐|볼 ?(거|게|만한)/,['요즘 볼 게 없어서 찾는 중 ㅎㅎ 추천해 줄 거 있어?','요즘 예능 보는 중 ㅎㅎ 너는 뭐 봐?']],
   [/(주말|쉬는 날|휴일|크리스마스|성탄절|이브|연말|연휴|새해|설날?|추석|명절|방학)[가-힣 ]{0,6}뭐(?! ?했)/,['나는 집에서 푹 쉬려고 ㅎㅎ 너는?','아직 계획 없어! 너는 뭐 해?']],
   [/요즘 뭐 ?하/,['요즘 일하고 쉬면서 평범하게 지내 ㅎㅎ 너는?','그냥 똑같지 뭐 ㅋㅋ 너는 요즘 어때?']],
+  [/뭐\s?(할래|할까|하고 ?놀|하고 ?싶)/,['나는 다 좋아! 너는 하고 싶은 거 있어?','맛있는 거 먹고 산책 어때? ㅎㅎ']], // 01시: '뭐 할래?'에 '응 좋아 언제로 할까?'가 나오던 것
   [/뭐 ?해|뭐 ?하/,['나 지금 쉬는 중 ㅎㅎ 너는 뭐 해?','방금 할 일 끝냈어! 너는 뭐 하고 있어?']],
   [/좋아해[?？]|좋아하는 (거|게|음식|노래|영화|가수)/,['나는 이것저것 다 좋아해 ㅎㅎ 너는 뭐 좋아해?','음 하나만 고르기 어렵다 ㅋㅋ 너는?']],
   [/잘 ?해[?？]/,['잘하진 못해도 좋아해 ㅋㅋ 너는?','조금? ㅎㅎ 너는 잘해?']],
@@ -170,10 +171,14 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  const quiet=mode==='bye'||mode==='care'||mode==='sick'||mode==='later'||mode==='brb'||mode==='cold'||mode==='decline'||mode==='cya'; // 끝인사·힘든 일: 약속 잡기·새 질문·'얘기 재밌다' 예시 빼고 같은 흐름의 말로 채움
  if(quiet){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else if(mode==='decline')add(P.plan[0]);else add(P.light[0]);if(out.length<3)add(P.warm[1]);return out.slice(0,3)}
  const tp=[];if(mode!=='offer'&&mode!=='drink')for(const m of [...them].reverse())for(const [w,t] of TOPIC)if(m.text.includes(w)&&!tp.includes(t)&&topicOk(t,m.text))tp.push(t);
- if(tp.length)add(pick(P.topic[tp[0]]));
+ // 12/24 01시 관점④: 상대가 '주말에 같이 갈래?'처럼 먼저 만나자고 물어 '응 좋아 언제로 할까?'로 답한 뒤에도 '이번 주말엔 뭐 할 거야?'·'그럼 날 한번 잡아 볼까?'가 나오던 것(데모 대화) →
+ // 초대에 답했으면 주제 질문('오늘 저녁은 뭐 먹을 거야?')·약속 잡기 대신 '기대된다'.
+ const invited=out.length&&last.who==='them'&&/(같이|보러|먹으러|마시러|놀러|만나서).{0,12}(갈래|볼래|먹을래|할래|마실래|어때|갈까|볼까)|(갈래|볼래|먹을래|마실래|만날래|할래)(요)?\s*[?？]/.test(last.text);
+ if(tp.length&&!(invited&&['주말','밥','영화','맛집','퇴근'].includes(tp[0])))add(pick(P.topic[tp[0]]));
+ if(invited)add('기대된다 ㅎㅎ');
  // 12/23 22시 관점④: 날짜까지 정하고 '좋아'로 약속이 잡힌 뒤에도 '다음 주에 시간 맞으면 한번 보자!'·'날 한번 잡아 볼까?'가 나오던 것 → 약속이 잡혔으면 '그날 기대된다'.
  const rec=msgs.slice(-6),di=rec.findIndex(m=>PDAY.test(m.text)),planSet=di>=0&&rec.slice(di+1).some(m=>PAGREE.test(String(m.text).trim()));
- if(s>=70&&mode!=='offer'&&mode!=='tripgo')add(planSet?'그날 기대된다 ㅎㅎ':pick(P.plan,1)); // 먼저 만나자고 했거나 여행 간다는 말 뒤엔 '다음 주에 보자' 빼기
+ if(s>=70&&mode!=='offer'&&mode!=='tripgo'&&!invited)add(planSet?'그날 기대된다 ㅎㅎ':pick(P.plan,1)); // 먼저 만나자고 했거나 여행 간다는 말 뒤엔 '다음 주에 보자' 빼기
  if(s>=40&&(p['나에게 질문']||0)<4)add(pick(P.ask,2));
  // 12/23 관점④: '바쁜 거 끝나면 얘기하자'는 상대가 바쁘다·피곤하다·나중에라고 했을 때만.
  const busy=them.some(m=>/바쁘|바빠|바빴|피곤|나중에|이따|야근|회사|출근|퇴근|졸려|자야|잘게|일하|일 많|수업|시험/.test(String(m.text).replace(/(요즘|지금|오늘|많이)?\s*바빠\s*\?/g,' '))),LIGHT=busy?P.light:[P.light[0],P.light[2]];

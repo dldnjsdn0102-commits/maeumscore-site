@@ -142,13 +142,16 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  const re=last&&last.who==='them'&&!out.length?react(last.text):null,mode=re?re[0]:'';if(re)add(pick(re[2]));
  if(mode==='bye'||mode==='care'||mode==='sick'||mode==='later'||mode==='brb'||mode==='cold'||mode==='decline'||mode==='cya'){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else if(mode==='decline')add(P.plan[0]);else add(P.light[0]);if(out.length<3)add(P.warm[1]);return out.slice(0,3)}
  const tp=[];if(mode!=='offer'&&mode!=='drinks')for(const m of [...them].reverse()){const lt=m.text.toLowerCase();for(const [w,t] of TOPIC)if(new RegExp('\\b'+w+'(s|es|d|ing|ed)?\\b').test(lt)&&!tp.includes(t)&&topicOk(t,lt))tp.push(t)}
- if(tp.length)add(pick(P.topic[tp[0]]));
+ // 12/24 01h viewpoint 4: after answering their invite ('want to go together this weekend?' → 'Sounds great…'), 'Any plans for the weekend?' and 'My treat next time' still came (sample chat) → 'Can't wait :)' instead.
+ const invited=out.length&&last.who==='them'&&/\b(want to|down to|would you like to|do you want to)\b.{0,30}\b(go|grab|get|see|watch|hang|come|meet|try)\b|\bwanna\b.{0,30}\b(go|grab|get|see|watch|hang|come|meet|try)\b/i.test(last.text);
+ if(tp.length&&!(invited&&['weekend','movie','food'].includes(tp[0])))add(pick(P.topic[tp[0]]));
+ if(invited)add('Can\'t wait :)');
  // 12/23 22h viewpoint 4: once a day is set and agreed ('saturday works' → 'sounds great!'), don't suggest 'Want to pick a day…' again
  const rec=msgs.slice(-6),di=rec.findIndex(m=>PDAY.test(m.text)),planSet=di>=0&&rec.slice(di+1).some(m=>PAGREE.test(String(m.text).trim()));
- if(s>=70&&mode!=='offer'&&mode!=='tripgo')add(planSet?'Looking forward to it :)':pick(P.plan,1));
+ if(s>=70&&mode!=='offer'&&mode!=='tripgo'&&!invited)add(planSet?'Looking forward to it :)':pick(P.plan,1));
  if(s>=40&&(p['Questions to you']||0)<4)add(pick(P.ask,2));
  // 12/23 관점④: 'Let's catch up when things calm down' assumes they're busy — only offer it when their messages say so (busy/tired/later/work).
- const busy=them.some(m=>/\b(busy|tired|exhausted|sleepy|later|work|working|late|bed|sleep)\b/i.test(askFree(m.text))),LIGHT=busy?P.light:[P.light[0],P.light[2]];
+ const busy=them.some(m=>/\b(busy|tired|exhausted|sleepy|later|work|working|late|bed|sleep)\b/i.test(askFree(m.text))),LIGHT=busy?P.light:[P.light[0]]; // 01h: 'Hope you get some rest tonight' only when they sound busy/tired (sample mid chat got it first)
  if((p['Short / putting off']||0)<=-8||s<40)add(pick(LIGHT,3));
  if(s>=55)add(pick(P.warm,4));
  for(let k=0;out.length<3;k++)add(pick(s>=55||!busy&&k%2?P.ask:LIGHT,k+5));
