@@ -7,7 +7,7 @@ function weekKey(day){if(!/^\d{8}$/.test(day||''))return null;const d=new Date(D
   const k=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-k);return d.toISOString().slice(0,10).replace(/-/g,'')}
 const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
 const MIN_MSGS=6,MIN_THEM=2,MAX_WEEKS=12,TH=10; // TH: 흔들림만 있는 가상 대화 300개 중 흐름으로 잘못 본 비율 11.7%, 실제 변화 잡은 비율 85%(12/20 sim)
-function weekly(parsed,me,them){
+function weekly(parsed,me,them,sc){sc=sc||S(); // sc: 점수 함수 묶음(영어판은 MaeumScoreEN, 12/23)
   const all=parsed.msgs.filter(x=>(x.name===me||x.name===them)&&weekKey(x.day));
   const by=new Map();for(const x of all){const k=weekKey(x.day);if(!by.has(k))by.set(k,[]);by.get(k).push(x)}
   const out=[];
@@ -16,7 +16,7 @@ function weekly(parsed,me,them){
     const nThem=msgs.filter(m=>m.who==='them').length;
     if(xs.length<MIN_MSGS||nThem<MIN_THEM)continue; // 너무 적은 주는 점수가 흔들려 빼고 '대화 적음'으로 센다
     // 점수는 날마다 끊어 시간 계산이 날을 넘지 않게 한 뒤 한 주 전체로
-    const score=S().interest(msgs).score;
+    const score=sc.interest(msgs).score;
     // 답장 속도: '나 → 상대'로 바로 이어진 곳의 간격(6시간 넘으면 뺌). 12/23: 자정을 넘긴 답장(밤 11:58 → 0:03)도 날짜까지 넣어 셈(점수와 같게)
     const DN=d=>/^\d{8}$/.test(d||'')?Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8))/864e5:null;
     const lags=[];for(let i=1;i<xs.length;i++){const a=xs[i-1],b=xs[i];
@@ -31,7 +31,7 @@ function direction(ws){if(ws.length<3)return {dir:'few',diff:0};
   const m=a=>a.reduce((s,x)=>s+x.score,0)/a.length;
   const recent=ws.length>=4?ws.slice(-2):ws.slice(-1),before=ws.length>=4?ws.slice(-6,-2):ws.slice(-3,-1);
   const diff=Math.round(m(recent)-m(before));return {dir:diff>=TH?'up':diff<=-TH?'down':'flat',diff}}
-function analyze(parsed,me,them){const weeks=weekly(parsed,me,them);return Object.assign({weeks},direction(weeks))}
+function analyze(parsed,me,them,sc){const weeks=weekly(parsed,me,them,sc);return Object.assign({weeks},direction(weeks))}
 const api={analyze,weekly,direction,weekKey,TH,MIN_MSGS};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumTrend=api;
 })(typeof window!=='undefined'?window:globalThis);

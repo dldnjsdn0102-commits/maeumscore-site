@@ -33,6 +33,11 @@ h1 b{background:linear-gradient(90deg,#ff9cc0,#ffcf8a);-webkit-background-clip:t
 .drop{display:block;border:2px dashed rgba(255,255,255,.35);border-radius:22px;padding:26px 18px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));box-shadow:0 14px 36px rgba(0,0,0,.35);cursor:pointer}
 .drop strong{display:block;font-size:19px;margin-bottom:6px}
 .drop2{margin-top:12px}
+.trend .tlast{font-size:17px;margin:4px 0 8px}.trend .tlast b{color:#ffd9a8;font-size:20px}.trend .tdir{font-size:17px;font-weight:700;margin:6px 0 8px}
+.trend svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}.trend .tgl{stroke:rgba(255,255,255,.14);stroke-width:1}
+.trend .tln{fill:none;stroke:#ff8fb1;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.trend .tpt{fill:#fff;stroke:#ff8fb1;stroke-width:2.5}
+.trend .ttx{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle}.trend .tax{fill:#cfc4ea;font-size:14px;text-anchor:middle}
+.trend table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.trend th,.trend td{padding:6px 2px;text-align:center;border-bottom:1px solid rgba(255,255,255,.1)}.trend th{color:var(--sub);font-weight:600}
 .who{display:grid;gap:10px;margin-top:12px}
 .who button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:17px;text-align:left;padding:0 16px;cursor:pointer}
 .who button small{color:var(--sub);margin-left:6px}
@@ -155,6 +160,12 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
       <p class="note" style="margin-top:10px">Right of the center line raised the score; left of it lowered it.</p></div>
     <div class="card"><h2>3 signals worth noticing</h2><ul class="sig" id="sig"></ul></div>
     <div class="card"><h2>Next reply ideas</h2><p class="note" id="mineLast" hidden style="margin:0 0 8px"></p><div class="reply" id="reply"></div><p class="note" id="copied" style="margin-top:8px">Tap to copy.</p></div>
+    <div class="card trend" id="trendbox" hidden>
+      <h2>Interest week by week</h2>
+      <p class="tlast" id="tLast"></p>
+      <p class="tdir" id="tDir"></p><div id="tChart"></div><table id="tTable"></table>
+      <p class="note" id="tNote" style="margin:8px 0 0"></p>
+    </div>
     <div class="card pay" id="paybox" hidden>
       <h2 id="payH">Unlock all 3 signals and 3 replies</h2>
       <p class="note demopay" id="demoPay" hidden>This is a sample chat. A purchase unlocks the chat on screen, so try your own chat before buying.</p>
@@ -180,7 +191,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 <footer class="biz"><nav><a href="/en/science/">Research</a> · <a href="/en/guide/">Guides</a> · <a href="/en/faq/">FAQ</a> · <a href="/en/terms/">Terms</a> · <a href="/en/refund/">Refunds</a> · <a href="/en/privacy/"><b>Privacy</b></a> · <a href="/">한국어</a></nav>
 <p>DELO · Seongnam, Republic of Korea · <a href="mailto:deloshopdelo@gmail.com">deloshopdelo@gmail.com</a><br>For fun and reference only. Ages 14+.</p></footer>
 <script>window.MS_EN=window.MS_EN||{buy:'',verify:'',worker:'https://maeumscore-pay.deloshopdelo.workers.dev'}</script>
-<script src="score_en.js"></script><script src="extract_en.js"></script><script src="pipeline_en.js"></script><script src="replies_en.js"></script><script src="chatfile_en.js"></script>
+<script src="score_en.js"></script><script src="extract_en.js"></script><script src="pipeline_en.js"></script><script src="replies_en.js"></script><script src="chatfile_en.js"></script><script src="/trend.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);const CFG=window.MS_EN;
@@ -236,7 +247,24 @@ function netShow(msgs){const N=(window.__net||[]).filter(n=>n.t>=T0),txt=msgs.ma
     li.append(what+' · '+n.method+' '+n.host+n.path+' · '+n.bytes+' bytes');
     if(n.body){li.append(document.createElement('br'),'Exactly what was sent: ');const c=document.createElement('code');c.textContent=n.body.slice(0,200);li.appendChild(c)}
     ol.appendChild(li)}}
-function render(r,msgs,masked,demo){beacon('result');netShow(msgs);DEMO_ON=!!demo;$('demoBan').hidden=!demo;$('demoPay').hidden=!demo;const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
+// 12/23 NB28: weekly trend from a WhatsApp chat file (same rules as the Korean KakaoTalk file: weeks with 6+ messages, flow only when 3+ weeks and a 10-point gap).
+// 사장 결정: free in English — the English paid unlock is defined as 3 signals + 3 replies (FAQ·pay box), and English isn't on sale.
+const MD=k=>{const m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+k.slice(4,6)-1];return m+' '+(+k.slice(6,8))};
+function trendShow(t){const box=$('trendbox');if(!t){box.hidden=true;return}box.hidden=false;const ws=t.weeks,n=ws.length,lastW=ws[n-1];
+  $('tLast').innerHTML=n?`Latest week with chats (from ${MD(lastW.week)}): index <b>${lastW.score}</b> · ${n} week${n>1?'s':''} read`:'No week has 6 or more messages, so we can\'t split it by week.';
+  $('tNote').textContent='The same file always gives the same chart. Weeks with fewer than 6 messages are left out. The flow shows how the chat changed — it never decides how someone feels.';
+  if(t.dir==='few'){$('tDir').textContent=n?`The weekly flow appears once there are 3 or more weeks with chats (now ${n}). Export an older, longer chat to see it.`:'';$('tChart').innerHTML='';$('tTable').innerHTML='';return}
+  const span=n>=4?'The last 2 weeks':'The last week',prev=n>=4?`the ${Math.min(4,n-2)} week${Math.min(4,n-2)>1?'s':''} before`:'the 2 weeks before',d=Math.abs(t.diff);
+  $('tDir').textContent=t.dir==='up'?`${span} scored ${d} points higher than ${prev} — going up`:t.dir==='down'?`${span} scored ${d} points lower than ${prev} — going down`:`${span} and ${prev} are about the same (${d} point${d===1?'':'s'} apart) — steady`;
+  const W=340,H=200,L=22,R=22,T=24,B=28,x=i=>n===1?W/2:L+(W-L-R)*i/(n-1),y=v=>T+(H-T-B)*(1-v/100);
+  let g='';for(const v of [25,50,75])g+=`<line class="tgl" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/>`;
+  g+=`<polyline class="tln" points="${ws.map((w,i)=>x(i).toFixed(1)+','+y(w.score).toFixed(1)).join(' ')}"/>`;
+  const every=n>6?2:1;ws.forEach((w,i)=>{g+=`<circle class="tpt" cx="${x(i).toFixed(1)}" cy="${y(w.score).toFixed(1)}" r="4.5"/>`;
+    if(i%every===0||i===n-1){g+=`<text class="ttx" x="${x(i).toFixed(1)}" y="${(y(w.score)-9).toFixed(1)}">${w.score}</text><text class="tax" x="${x(i).toFixed(1)}" y="${H-6}">${+w.week.slice(4,6)}/${+w.week.slice(6,8)}</text>`}});
+  $('tChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly interest index: ${ws.map(w=>MD(w.week)+' '+w.score).join(', ')}">${g}</svg>`;
+  const rows=ws.slice(-6).reverse().map(w=>`<tr><td>${MD(w.week)}</td><td>${w.score}</td><td>${w.lag==null?'-':w.lag<1?'<1 min':w.lag+' min'}</td><td>${w.first}%</td><td>${w.count}</td></tr>`).join('');
+  $('tTable').innerHTML=`<thead><tr><th>Week of</th><th>Index</th><th>Reply gap</th><th>They text first</th><th>Messages</th></tr></thead><tbody>${rows}</tbody>`}
+function render(r,msgs,masked,demo,trend){try{trendShow(trend||null)}catch(_){$('trendbox').hidden=true}beacon('result');netShow(msgs);DEMO_ON=!!demo;$('demoBan').hidden=!demo;$('demoPay').hidden=!demo;const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
     return `<div class="bar"><span>${k}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
@@ -289,7 +317,7 @@ async function goText(file){if(!file)return;netMark();FAILF=false;$('again1').te
     const P=MaeumChatEN.parse(txt);
     if(P.speakers.length<2||P.msgs.length<2){ffail("We couldn't read this chat file","Please choose the file from WhatsApp's Export chat (.txt or .zip) with messages from two people.");return}
     const done=(me,them)=>{const msgs=MaeumChatEN.pick(P,me,them,60);if(msgs.filter(m=>m.who==='them').length<1||msgs.length<2){ffail('Not enough messages from them','Please choose a file where you two actually texted back and forth.');return}
-      render(MaeumScoreEN.interest(msgs),msgs,fileCanvas(msgs.length))};
+      let t=null;try{t=MaeumTrend.analyze(P,me,them,MaeumScoreEN)}catch(_){}render(MaeumScoreEN.interest(msgs),msgs,fileCanvas(msgs.length),false,t)};
     $('pickT').textContent='Which one is you?';
     $('pickD').textContent=P.speakers.length>2?"This is a group chat. We only read what the two people you choose said. Messages meant for others get mixed in, so a one-on-one chat works better. Names stay on this device; the result only says 'You' and 'Them'.":"These names are from the file. They stay on this device; the result only says 'You' and 'Them'.";show('pick');
     whoButtons(P.speakers,me=>{const rest=P.speakers.filter(x=>x.name!==me);if(rest.length===1){done(me,rest[0].name);return}
