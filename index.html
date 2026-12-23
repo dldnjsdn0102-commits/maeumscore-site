@@ -107,6 +107,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 @media(min-width:900px){main{max-width:640px;padding-top:44px}h1{font-size:42px}}
 .lk{filter:blur(6px);pointer-events:none;user-select:none}
 .trend .tlast{font-size:17px;margin:4px 0 8px}.trend .tlast b{color:#ffd9a8;font-size:20px}.trend .tdir{font-size:17px;font-weight:700;margin:6px 0 8px}.trend svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}.trend .tgl{stroke:rgba(255,255,255,.14);stroke-width:1}.trend .tln{fill:none;stroke:#ff8fb1;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.trend .tpt{fill:#fff;stroke:#ff8fb1;stroke-width:2.5}.trend .ttx{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle}.trend .tax{fill:#cfc4ea;font-size:14px;text-anchor:middle}.trend table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.trend th,.trend td{padding:6px 2px;text-align:center;border-bottom:1px solid rgba(255,255,255,.1)}.trend th{color:var(--sub);font-weight:600}.trend .tgo{display:inline-flex;align-items:center;min-height:44px;color:#ffd9a8;font-weight:700;font-size:16px;text-decoration:none}
+.demoban{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:0 0 14px;padding:12px 16px;border-radius:16px;border:1px solid rgba(255,194,122,.6);background:rgba(255,194,122,.14);font-size:16px;color:#fff}.demoban .btn{min-height:44px;padding:0 16px;font-size:15px}.demopay{color:#ffd9a8;font-weight:600;margin:4px 0 10px}
 .pay{border:1px solid rgba(255,194,122,.5);background:linear-gradient(180deg,rgba(255,194,122,.16),rgba(255,255,255,.05))}
 .plans{display:grid;gap:10px;margin:12px 0}.plans label{display:flex;gap:10px;align-items:center;min-height:56px;padding:10px 14px;border-radius:16px;border:2px solid var(--line);cursor:pointer}
 .plans input{width:22px;height:22px;accent-color:var(--gold)}.plans label:has(input:checked){border-color:var(--gold)}
@@ -186,6 +187,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
   </section>
 
   <section id="result" hidden>
+    <div class="demoban" id="demoBan" hidden><span>지금 보는 건 <b>예시 대화(가상)</b> 결과예요.</span><button type="button" class="btn" id="demoMine">내 대화로 해 보기</button></div>
     <div class="card">
       <div class="hero">
         <div class="ring" id="ring"><span><span id="score">0</span><small>/ 100</small></span></div>
@@ -214,6 +216,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     </div>
     <div class="card pay" id="paybox" hidden>
       <h2>신호 3개·답장 3개·관계 리포트 전체 보기</h2>
+      <p class="note demopay" id="demoPay" hidden>지금 화면은 예시 대화(가상)예요. 1회 결제는 지금 화면의 대화에만 열리니, 내 대화를 올린 뒤 결제해 주세요.</p>
       <p class="note">지수는 그대로 무료예요. 전체 신호·답장 예시·관계 리포트는 결제 후 바로 열려요.</p>
       <button type="button" class="rsbtn" id="rsOpen2" aria-expanded="false" style="margin:0 0 12px">관계 리포트 예시 보기</button>
       <div id="rsBox2" hidden></div>
@@ -324,6 +327,7 @@ const NM=k=>({'웃음':'같이 웃기','적극 표현':'다가오는 말'})[k]||
 const EXPL={'답장 비율':['상대가 말을 자주 보태요','상대 말수가 적은 편이에요'],'답장 길이':['답장이 길고 성의 있어요','답장이 짧은 편이에요'],'나에게 질문':['나에 대해 되묻고 있어요','되묻는 말이 거의 없어요'],'웃음':['ㅋㅋ·ㅎㅎ로 분위기를 살려요','웃음 표현이 적어요'],'적극 표현':['만나자·같이·궁금 같은 말이 보여요','같이·만나자 같은 다가오는 말이 적어요'],'단답·미루기':['단답·미루는 말이 거의 없어요','“나중에·글쎄” 같은 단답이 보여요'],'답장 속도':['답장이 빨리 와요','답장 사이 간격이 길어요'],'먼저 말 걸기':['상대가 먼저 말을 걸었어요','내가 먼저 말을 걸었어요'],'답장 없음':['','상대 말풍선이 보이지 않아요']};
 const REPLIES={hi:['주말에 시간 되면 그 카페 같이 가 볼래?','너 얘기 듣는 거 재밌다 ㅋㅋ 다음엔 직접 들려줘','그럼 다음 주에 날 잡자!'],mid:['오늘 하루는 어땠어?','요즘 빠져 있는 거 있어? 궁금하다','바쁜 거 끝나면 편할 때 얘기해 ㅎㅎ'],lo:['요즘 많이 바쁘구나, 무리하지 마!','편할 때 답해 줘 ㅎㅎ','다음에 시간 맞으면 밥 한번 먹자']};
 function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(trend);
+  {/* 관점⑫(12/23) 급한 사람: 예시 대화 결과를 내 결과로 착각하고 결제하지 않게 맨 위·결제 상자에 표시 */const dm=SRC.startsWith('예시');$('demoBan').hidden=!dm;$('demoPay').hidden=!dm}
   const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;
   const parts=Object.entries(r.parts);
@@ -463,6 +467,7 @@ function sampleToggle(n){const b=$('rsOpen'+n),box=$('rsBox'+n),open=box.hidden;
   b.textContent=open?'예시 닫기':(n===1?'결제하면 받는 ‘관계 리포트’ 예시 보기':'관계 리포트 예시 보기')}
 $('rsOpen1').onclick=()=>sampleToggle(1);$('rsOpen2').onclick=()=>sampleToggle(2);
 $('again2').onclick=()=>show('start');
+$('demoMine').onclick=()=>{show('start');const d=document.querySelector('.drop');if(d)d.scrollIntoView({block:'center'})};
 $('again1').onclick=()=>{show('start');try{$(FAILK?'kfile':'file').click()}catch(_){}};
 $('pickBack').onclick=()=>{show('start');try{$('kfile').click()}catch(_){}};
 $('share').onclick=card;$('save').onclick=saveCard;$('send').onclick=sendCard;$('gNext').onclick=nextLine;$('gSkip').onclick=skipAll;
