@@ -3,7 +3,7 @@
 (function(root){
 // 12/23 관점④: 한국어판과 같게 — not/don't/never·hate 붙은 말은 주제로 안 씀(추위 제외), work는 묻는 말·쉬었다는 말이면 안 씀, weather와 cold 나눔
 const NEGT=/\b(not|don'?t|doesn'?t|didn'?t|never|no longer|hate|isn'?t|aren'?t|not really)\b|n't\b/;
-function topicOk(t,m){if(t==='cold')return true;if(NEGT.test(m))return false;if(t==='work'&&(/\?\s*$/.test(m)||/day off|off today|vacation|holiday/.test(m)))return false;return true}
+function topicOk(t,m){if(t==='cold')return !/(caught|have|got|had) a cold/.test(m);if(NEGT.test(m))return false;if(t==='work'&&(/\?\s*$/.test(m)||/day off|off today|vacation|holiday/.test(m)))return false;return true}
 const TOPIC=[['coffee','cafe'],['cafe','cafe'],['movie','movie'],['film','movie'],['restaurant','food'],['ramen','food'],['dinner','food'],['lunch','food'],['pic','photo'],['photo','photo'],['weekend','weekend'],['weather','weather'],['cold','cold'],['freezing','cold'],['work','work'],['busy','work'],['project','work'],['hike','outdoors'],['hiking','outdoors']];
 const P={
  answer:{_:['Pretty good actually! How about you?','Busy day but I\'m finally relaxing now. You?','Not bad at all :) What about yours?']},
@@ -13,6 +13,28 @@ const P={
  light:['Reply whenever, no rush :)','Let\'s catch up when things calm down!','Hope you get some rest tonight'],
  plan:['We should go together sometime next week!','Want to pick a day that works for you?','My treat next time, I know a good spot'],
  warm:['Talking with you always makes time fly lol','That was fun, thanks for the chat :)']};
+// 12/23 관점④(17시): 한국어판과 같게 — 질문이면 모두 'Pretty good actually! How about you?'(지난 일 답)가 나와 'do you like sushi?'·'what time do you get off?'에도 맞지 않던 것 →
+// 질문 모양별 답, 안 맞는 질문엔 답 예시 없음. 끝인사·힘든 일·고마움·사과·축하할 일엔 먼저 반응하고, 끝인사·힘든 일엔 약속·새 질문 예시를 뺀다.
+const QA=[[/what time (do|will) you (get off|finish|be done)|when (do|will) you (get off|finish)/i,['Around 6! When do you get off?','Probably a bit late today :( you?']],
+ [/(are|r) (you|u) free/i,['Yeah I\'m free! What did you have in mind?','I think so! What\'s up?']],
+ [/what time|when (are|r) you free|when works|when should we|free (on|this|tomorrow|tonight)/i,['Saturday afternoon works for me! When suits you?','How about 7pm? Happy to fit your time']],
+ [/where should we|where do you want to/i,['Anywhere works for me! Any place in mind?','Your pick! Where sounds good?']],
+ [/what should we eat|what (do|did) you (want to )?eat/i,['Anything works! Craving something?','Something warm sounds good haha you?']],
+ [/what are you (doing|up to)|wyd|what r u doing/i,['Just relaxing now haha what about you?','Just finished my stuff! What are you up to?']],
+ [/do you (like|love|enjoy)|what('?s| is) your fav/i,['I like a bit of everything haha what about you?','Hard to pick just one lol you?']],
+ [/are you good at|can you (sing|cook|dance)/i,['Not great but I enjoy it lol you?','A little? haha are you?']],
+ [/wanna|want to|shall we|should we|down to/i,['I\'d love that! What time works?','Sounds great haha when should we go?']],
+ [/how was|how('?s| is) your|how did|did you (have|enjoy)|hbu|wbu|what about you|how are you|how r u/i,P.answer._]];
+const REACT=[['bye',/good ?night|\bgn\b|going to (bed|sleep)|gonna (sleep|crash)|heading to bed|sweet dreams|talk tomorrow|ttyl/i,['Good night! Sweet dreams :)','That was fun, sleep well!','Night! Talk tomorrow :)']],
+ ['care',/\b(tired|exhausted|sick|caught a cold|have a cold|got a cold|fever|flu|sad|stressed|rough day|bad day|depressed|got yelled|worn out|headache)\b/i,['Oh no, are you okay? Get some rest tonight','That sounds rough :( take it easy','Want to talk about it? I\'m here']],
+ ['morning',/good ?morning|\bgm\b/i,['Good morning! Have a great day :)','Morning! Did you sleep well?']],
+ ['bday',/birthday|bday/i,['Happy birthday!! Any plans today?','Happy birthday! Hope it\'s a great one']],
+ ['yay',/\b(passed|got the job|got promoted|finished my exams?|nailed it|i did it)\b/i,['Congrats!! You totally earned it','That\'s amazing! Go celebrate :)']],
+ ['thanks',/\b(thanks|thank you|thx|ty)\b/i,['Anytime :)','Of course! Happy to help haha']],
+ ['sorry',/\b(sorry|my bad)\b/i,['No worries at all!','All good, don\'t worry about it :)']],
+ ['hungry',/\b(hungry|starving)\b/i,['What are you craving?','Go eat something good!']]];
+const NOTCARE=/\b(not|no longer|isn'?t|wasn'?t|never)\s+(that\s+|so\s+|too\s+)?(tired|sick|sad|stressed)\b|feel(ing)? better/i;
+function react(t){t=String(t);if(/\?\s*$/.test(t))return null;for(const r of REACT)if(r[1].test(t)&&!(r[0]==='care'&&NOTCARE.test(t)))return r;return null}
 // 'are you busy?' asked to me is not 'they are busy'
 const askFree=t=>String(t).replace(/\b(?:are\s+)?(?:you|u)\s+busy\b/gi,' ');
 const BAN=/why (didn't|aren't|haven't) you|left me on read|who (were|are) you with|where are you\??$|ignor|disappoint|answer me|hurry/i;
@@ -20,7 +42,9 @@ function h(s){let x=2166136261;for(const c of s)x=Math.imul(x^c.codePointAt(0),1
 function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&t.length<=60)out.push(t)};
  const last=msgs[msgs.length-1];
- if(last&&last.who==='them'&&/\?|how was|wbu|hbu|what about you/i.test(last.text))add(pick(P.answer._));
+ if(last&&last.who==='them'&&/\?|how was|wbu|hbu|what about you/i.test(last.text)){const hit=(QA.find(([re])=>re.test(last.text))||[])[1];if(hit)add(pick(hit))}
+ const re=last&&last.who==='them'&&!out.length?react(last.text):null,mode=re?re[0]:'';if(re)add(pick(re[2]));
+ if(mode==='bye'||mode==='care'){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else add(P.light[0]);return out.slice(0,3)}
  const tp=[];for(const m of [...them].reverse()){const lt=m.text.toLowerCase();for(const [w,t] of TOPIC)if(new RegExp('\\b'+w).test(lt)&&!tp.includes(t)&&topicOk(t,lt))tp.push(t)}
  if(tp.length)add(pick(P.topic[tp[0]]));
  if(s>=70)add(pick(P.plan,1));

@@ -85,6 +85,12 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim
  const raw=Object.values(p).reduce((a,b)=>a+b,0),s=50+48*Math.tanh(raw/45);
  const parts={};for(const k in p)parts[k]=pyround(p[k],1);
  return {score:Math.trunc(pyround(clamp(1,99,s))),parts}}
-const api={interest,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg};
+// 12/23 관점④: 결과 화면 신호 설명을 이 대화에서 실제로 찾은 말로 쓰기 위한 도우미(점수 계산에는 안 씀).
+// 다가오는 말은 목록 낱말만, 단답·미루기는 종류별 개수만 돌려줌 — 대화 글·이름을 그대로 내보내지 않음.
+function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>PH.test(String(m.text).trim())?'··':canon(String(m.text)));
+ const pos=[];for(const t of them)for(const w of POS)if(hitWord(t,w)&&!pos.includes(w.replace('보고싶','보고 싶')))pos.push(w.replace('보고싶','보고 싶'));
+ let short=0,put=0,no=0;for(const t of them){if(!isNeg(t))continue;if(isShort(t))short++;else if(isReject(t)||isDecline(t))no++;else put++}
+ return {pos,short,put,no}}
+const api={interest,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg,found};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScore=api;
 })(this);

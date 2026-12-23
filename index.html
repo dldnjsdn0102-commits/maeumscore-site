@@ -320,7 +320,13 @@ addEventListener('load',()=>setTimeout(()=>{/* ⑥: 데이터 절약 모드를 �
 const BAND=s=>s>=75?['대화를 이어 가려는 신호가 많아요','#ff8fb1']:s>=55?['관심은 보이지만 아직 조심스러워요','#ffc27a']:s>=35?['반응이 짧고 미지근한 편이에요','#9fb4ff']:['지금은 대화에 힘이 덜 실려 있어요','#8fa0c8'];
 // 관점④(12/23): 결과 막대·신호 목록은 점수 키('웃음'·'적극 표현')를 그대로 써서, 첫 화면 '어떻게 계산하나요'·관계 리포트·/science/의 '같이 웃기'·'다가오는 말'과 이름이 달랐음 → 화면 이름만 맞춤(점수 키는 그대로)
 const NM=k=>({'웃음':'같이 웃기','적극 표현':'다가오는 말'})[k]||k;
-const EXPL={'답장 비율':['상대가 말을 자주 보태요','상대 말수가 적은 편이에요'],'답장 길이':['답장이 길고 성의 있어요','답장이 짧은 편이에요'],'나에게 질문':['나에 대해 되묻고 있어요','되묻는 말이 거의 없어요'],'웃음':['ㅋㅋ·ㅎㅎ로 분위기를 살려요','웃음 표현이 적어요'],'적극 표현':['만나자·같이·궁금 같은 말이 보여요','같이·만나자 같은 다가오는 말이 적어요'],'단답·미루기':['단답·미루는 말이 거의 없어요','“나중에·글쎄” 같은 단답이 보여요'],'답장 속도':['답장이 빨리 와요','답장 사이 간격이 길어요'],'먼저 말 걸기':['상대가 먼저 말을 걸었어요','내가 먼저 말을 걸었어요'],'답장 없음':['','상대 말풍선이 보이지 않아요']};
+const EXPL={'답장 비율':['상대도 내 말에 거의 매번 답해요','상대 말수가 적은 편이에요'],'답장 길이':['내 말과 비슷하거나 더 길게 답해요','내 말에 비해 답장이 짧은 편이에요'],'나에게 질문':['나에 대해 되묻고 있어요','되묻는 말이 거의 없어요'],'웃음':['ㅋㅋ·ㅎㅎ로 분위기를 살려요','웃음 표현이 적어요'],'적극 표현':['만나자·같이·궁금 같은 말이 보여요','같이·만나자 같은 다가오는 말이 적어요'],'단답·미루기':['단답·미루는 말이 거의 없어요','“나중에·글쎄” 같은 단답이 보여요'],'답장 속도':['답장이 빨리 와요','답장 사이 간격이 길어요'],'먼저 말 걸기':['상대가 먼저 말을 걸었어요','내가 먼저 말을 걸었어요'],'답장 없음':['','상대 말풍선이 보이지 않아요']};
+// 관점④(12/23 17시): '다가오는 말'·'단답·미루기' 설명이 늘 같은 예('만나자·같이·궁금'·'나중에·글쎄')라, '사랑해'·'주말'로 오른 대화나
+// 'ㅇㅇ' 단답만 있던 대화에도 '나중에·글쎄 같은 단답이 보여요'라고 나왔다 → 이 대화에서 실제로 찾은 낱말·종류·횟수로 설명(목록 낱말과 개수만, 대화 글은 안 옮김).
+function ex(k,v,msgs){const base=EXPL[k]?EXPL[k][v>0?0:1]:'';let f=null;try{f=msgs&&MaeumScore.found?MaeumScore.found(msgs):null}catch(_){}if(!f)return base;
+  if(k==='적극 표현'&&v>0&&f.pos.length){const SH={'어땠':'어땠어','보고 싶':'보고 싶다','만나':'만나자','궁금':'궁금해','재밌':'재밌다','사랑한':'사랑해'},w=[...new Set(f.pos.map(x=>SH[x]||x))];return '“'+w.slice(0,3).join('·')+'” 같은 다가오는 말이 보여요'};
+  if(k==='단답·미루기'&&v<0){const a=[];if(f.short)a.push('“응·ㅇㅇ” 같은 단답 '+f.short+'번');if(f.put)a.push('“나중에·글쎄” 같은 미루는 말 '+f.put+'번');if(f.no)a.push('“싫어·됐어” 같은 거절하는 말 '+f.no+'번');if(a.length)return a.join(', ')+'이 보여요'}
+  return base}
 const REPLIES={hi:['주말에 시간 되면 그 카페 같이 가 볼래?','너 얘기 듣는 거 재밌다 ㅋㅋ 다음엔 직접 들려줘','그럼 다음 주에 날 잡자!'],mid:['오늘 하루는 어땠어?','요즘 빠져 있는 거 있어? 궁금하다','바쁜 거 끝나면 편할 때 얘기해 ㅎㅎ'],lo:['요즘 많이 바쁘구나, 무리하지 마!','편할 때 답해 줘 ㅎㅎ','다음에 시간 맞으면 밥 한번 먹자']};
 function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(trend);
   {/* 관점⑫(12/23) 급한 사람: 예시 대화 결과를 내 결과로 착각하고 결제하지 않게 맨 위·결제 상자에 표시 */const dm=SRC.startsWith('예시');$('demoBan').hidden=!dm;$('demoPay').hidden=!dm}
@@ -329,7 +335,7 @@ function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(tr
   const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
     return `<div class="bar"><span>${NM(k)}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
-  $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${NM(k)}</b><br><span class="note">${EXPL[k]?EXPL[k][v>0?0:1]:''}</span></li>`).join('');
+  $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${NM(k)}</b><br><span class="note">${ex(k,v,msgs)}</span></li>`).join('');
   const rp=window.MaeumReplies?MaeumReplies.suggest(msgs,r):REPLIES[s>=70?'hi':s>=40?'mid':'lo'];
   $('reply').innerHTML=rp.map(t=>`<button type="button">${t}</button>`).join('');
   $('rpdoc').innerHTML='';$('rpprint').innerHTML='';
@@ -337,7 +343,7 @@ function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(tr
   $('masked').src=masked.toDataURL('image/jpeg',.8);
   const ol=$('readList');ol.textContent='';for(const m of msgs){const li=document.createElement('li');li.textContent=(m.who==='me'?'나: ':'상대: ')+m.text;ol.appendChild(li)}
   last={s,one,col,parts,r,msgs,rp};$('cardImg').hidden=true;$('cardAct').hidden=true;show('result');
-  countUp(s);guide(lines(s,parts))}
+  countUp(s);guide(lines(s,parts,msgs))}
 // 509②: 분석을 시작한 때부터 이 화면이 보낸 요청을 모아, 대화 글이 들어 있는 요청이 있는지 직접 확인해 보여 준다.
 // 509③: 카톡 대화 파일일 때만 주별 관심 변화. 무료는 최근 주 지수, 그래프·흐름·표는 결제 후(applyLock).
 const md=k=>(+k.slice(4,6))+'/'+(+k.slice(6,8));
@@ -372,10 +378,11 @@ function netShow(msgs){const N=(window.__net||[]).filter(n=>n.t>=T0),txt=msgs.ma
     ol.appendChild(li)}}
 function countUp(s){const el=$('score');if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=s;return}
   const t0=performance.now();const f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/900));el.textContent=Math.round(s*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
-function lines(s,parts){const top=parts.filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1])[0],low=parts.filter(([k,v])=>v<0).sort((a,b)=>a[1]-b[1])[0];
+function lines(s,parts,msgs){const top=parts.filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1])[0],low=parts.filter(([k,v])=>v<0).sort((a,b)=>a[1]-b[1])[0];
   const L=[`관심 지수는 ${s}점이에요. 100점에 가까울수록 대화를 이어 가려는 모양이 많다는 뜻이에요.`];
-  if(top)L.push(`가장 크게 올린 건 '${top[0]}'(+${Math.round(top[1])})이에요. ${EXPL[top[0]]?EXPL[top[0]][0]:''}`);
-  if(low)L.push(`조금 내린 건 '${low[0]}'(${Math.round(low[1])})이에요. ${EXPL[low[0]]?EXPL[low[0]][1]:''}`);
+  // 관점④(12/23 17시): 안내 말풍선은 점수 키('웃음'·'적극 표현')를 그대로 써서 막대·신호 목록('같이 웃기'·'다가오는 말')과 이름이 달랐음 → NM
+  if(top)L.push(`가장 크게 올린 건 '${NM(top[0])}'(+${Math.round(top[1])})이에요. ${ex(top[0],top[1],msgs)}`);
+  if(low)L.push(`조금 내린 건 '${NM(low[0])}'(${Math.round(low[1])})이에요. ${ex(low[0],low[1],msgs)}`);
   L.push('아래 답장 예시는 누르면 복사돼요. 점수는 마음을 단정하지 않으니 참고만 해 주세요.');return L}
 let gq=[],gt=null;
 function guide(L){gq=L.slice();$('bub').innerHTML='';$('gNext').hidden=false;$('gSkip').hidden=false;nextLine()}
