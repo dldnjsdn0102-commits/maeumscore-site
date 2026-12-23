@@ -27,7 +27,10 @@ const CARE=/수고\s?(했|많|하셨|하셨어|하셨네)/g;
 const REJECT=new Set(['싫어','됐어','싫은데','싫다','됐다','안돼','안 돼']);
 const isReject=t=>REJECT.has(String(t).replace(/[.!~,…·^]+/g,'').trim());
 const isNeg=t=>{const u=t.replace(ASKNEG,' ').replace(CARE,' ');return NEG.some(w=>hitWord(u,w,true))||isShort(t)||isReject(t)||isDecline(t)};
-const isAsk=t=>t.includes('?')||t.includes('？')||t.includes('어땠')||hitWord(t,'궁금');
+// 12/23 22시 관점①: 카톡은 물음표 없이 묻는 일이 많아 '넌 뭐했어'·'너 오늘 뭐 했어'·'ㅇㅇ 너는'·'밥 먹었니'가 질문으로 안 세지던 것 →
+// 끝이 '너는/넌/너도'(되묻기), 의문사(뭐·언제·어디·누구·왜·어떻게·몇)+물음 끝맺음, '-니/-냐'(었니·했냐 등 동사 뒤)로 끝나면 질문.
+const ASKBACK=/(^|\s)(너|넌|너는|너도|니는|넌요|너는요|그쪽은|님은)\s*[ㅋㅎ~.!]*\s*$/,ASKWH=/(^|\s)(뭐|뭘|언제|어디|누구|왜|어떻게|몇)(?![가-힣]*든)[가-힣]{0,3}(\s|$)/,ASKEND=/(어|아|야|해|돼|나|래|와|가|봐|냐|니|지)\s*[ㅋㅎ~]*\s*$/,ASKNOT=/없어|거든|는지|하면|그냥|별거|별로|뭐든|아무/,ASKNI=/(었|았|했|하|되|있|없|먹|가|와|봤|잤|자|알|좋)(니|냐|나요|니\s?ㅋ+|냐\s?ㅋ+)\s*$/;
+const isAsk=t=>t.includes('?')||t.includes('？')||t.includes('어땠')||hitWord(t,'궁금')||ASKBACK.test(t)||ASKWH.test(t)&&ASKEND.test(t)&&!ASKNOT.test(t)||ASKNI.test(t);
 // 파이썬 round()와 같은 반올림(짝수 쪽) — 같은 대화면 파이썬판과 같은 점수
 function pyround(x,n=0){const a=Math.abs(x),e=a.toFixed(60),i=e.indexOf('.'),tail=e.slice(i+1+n);
  let r=Number(a.toFixed(n));
