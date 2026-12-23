@@ -76,13 +76,15 @@ function turns(msgs,ts){const out=[];for(let i=0;i<msgs.length;i++){const m=msgs
  const join=L&&L.who===m.who&&(m.day&&L.day?m.day===L.day&&(!known||L.m1==null||m.min-L.m1<=GAP):!(known&&t===null)&&(t===null||L.t1===null||t-L.t1<=GAP));
  if(join){L.text+=' '+m.text;L.n++;if(known)L.m1=m.min;if(t!==null){if(L.t0===null)L.t0=t;L.t1=t}}
  else out.push({who:m.who,text:String(m.text),t0:t,t1:t,n:1,day:m.day,m1:known?m.min:null})}return out}
+const LAUGH=/[ㅋㅎ]{2,}|(?:하){2,}|(?:히){2,}|(?:헤){2,}|(?:크){2,}|😂|🤣|😆|😹/g;
 function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim())?'··':canon(m.text)}));const ts=normTimes(msgs),T=turns(msgs,ts),them=T.filter(m=>m.who==='them'),me=T.filter(m=>m.who==='me');
  if(!them.length)return {score:5,parts:{'답장 없음':-45}};
  const p={};const ratio=them.length/Math.max(1,me.length);p['답장 비율']=clamp(-15,12,(ratio-0.8)*20);
  const lt=mean(them.map(m=>len(m.text))),lm=me.length?mean(me.map(m=>len(m.text))):lt;
  p['답장 길이']=clamp(-12,10,(lt/lm-0.7)*14);
  const q=them.filter(m=>isAsk(m.text)).length/them.length;p['나에게 질문']=Math.min(12,q*30);
- const lol=them.reduce((s,m)=>s+(m.text.match(/[ㅋㅎ]{2,}/g)||[]).length,0)/them.length;p['웃음']=Math.min(8,lol*10);
+ // 12/23 22시 관점①: '하하'·'히히'·'헤헤'·'크크'와 😂·🤣·😆(대화 파일)가 웃음으로 안 세져 같은 대화가 8점 낮던 것 → 웃음으로 셈('ㅋ'·'하' 하나는 안 셈)
+ const lol=them.reduce((s,m)=>s+(m.text.match(LAUGH)||[]).length,0)/them.length;p['웃음']=Math.min(8,lol*10);
  const pos=them.filter(m=>isPos(m.text)).length/them.length;
  const neg=them.filter(m=>isNeg(m.text)).length/them.length;
  p['적극 표현']=Math.min(14,pos*24);p['단답·미루기']=-Math.min(20,neg*30);
