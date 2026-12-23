@@ -194,6 +194,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
         <div><div class="note">관심 지수</div><div class="one" id="one"></div></div>
       </div>
       <p class="note" id="bal" hidden style="margin:12px 0 0;font-size:15px"></p>
+      <p class="note" id="few" hidden style="margin:10px 0 0;font-size:15px;color:#ffd27a"></p>
     </div>
     <div class="card net" id="netbox" hidden>
       <p class="big" id="netBig">이번 분석에서 보낸 대화 <b>0바이트</b></p>
@@ -344,6 +345,8 @@ function render(r,msgs,masked,trend){beacon('result');netShow(msgs);trendShow(tr
   {/* 관점⑪(12/24) 경쟁 앱(Converso 등)은 '두 사람이 각각 얼마나 대화에 마음을 쓰는지'를 같이 보여 줌 → 같은 규칙으로 나·상대를 바꿔 센 내 쪽 지수를 한 줄로(무료, 대화 밖으로 안 나감). 관계 단정 없이 '누가 대화를 더 이어 가는지'만 */
    let mine=null;try{mine=MaeumScore.mine(msgs)}catch(_){}
    const bl=$('bal');bl.hidden=mine==null;if(mine!=null){const d=mine-s;bl.innerHTML=`같은 기준으로 센 <b>내 쪽 지수는 ${mine}점</b>이에요. `+(Math.abs(d)<=10?'두 사람이 비슷하게 대화를 이어 가고 있어요.':d>0?'지금은 내 쪽이 대화를 더 이어 가고 있어요.':'지금은 상대 쪽이 대화를 더 이어 가고 있어요.')}}
+  {/* 관점⑫(12/24 04시) 의심 많은 사람: 메시지 2개만 읽혀도 73점처럼 단정적으로 보이고 결제 상자가 바로 나왔음. 가상 대화 300개 실험에서 2~6개만 읽으면 전체 60개 점수와 가운데값 15~20점 차이(40개면 5점) → 짧을 때만 '흔들릴 수 있음'과 더 읽히는 방법을 점수 바로 아래 한 줄로. 점수 계산·결제 흐름은 그대로 */
+   const nT=msgs.filter(m=>m.who==='them').length,fw=$('few');fw.hidden=SRC.startsWith('예시')||!(msgs.length<8||nT<3);if(!fw.hidden)fw.textContent=(msgs.length<8?`읽은 메시지가 ${msgs.length}개(상대 ${nT}개)뿐이라`:`읽은 메시지 ${msgs.length}개 중 상대 메시지가 ${nT}개뿐이라`)+' 점수가 크게 흔들릴 수 있어요. '+(SRC==='카톡 대화 파일'?'두 사람이 더 오래 주고받은 대화방 파일이면 더 정확해요.':'대화를 더 길게 캡처하거나 카톡 대화 파일을 올리면 더 정확해요.')}
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;
   const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
@@ -459,6 +462,9 @@ function whoButtons(list,cb){const box=$('who');box.textContent='';for(const sp 
 async function goText(file){
   if(!file)return;netMark();
   try{const buf=await file.arrayBuffer();const P=MaeumKakao.parse(MaeumKakao.decode(buf));
+    /* 관점⑫(12/24) 헤매는 사람: 빈 파일·'나와의 채팅'처럼 한 사람 말만 있는 파일도 '.txt인지 확인'으로만 안내했음 → 이유별로 */
+    if(!buf.byteLength){kfail('파일이 비어 있어요','카카오톡 대화방 → 메뉴(≡) → 설정 → \'대화 내용 내보내기\'로 다시 저장한 뒤 그 .txt 파일을 골라 주세요.');return}
+    if(P.speakers.length===1&&P.msgs.length>=2){kfail('한 사람의 말만 있어요','\'나와의 채팅\'이나 상대 말이 없는 파일 같아요. 점수를 볼 상대와 주고받은 1:1 대화방에서 내보낸 파일을 골라 주세요.');return}
     if(P.speakers.length<2||P.msgs.length<2){kfail('대화를 읽지 못했어요','카카오톡 \'대화 내용 내보내기\'로 저장한 .txt 파일인지 확인해 주세요. 압축 파일이면 풀어서 안의 .txt를 골라 주세요.');return}
     beacon('kakao_file');
     const done=(me,them)=>{const msgs=MaeumKakao.pick(P,me,them,60);if(msgs.filter(m=>m.who==='them').length<1||msgs.length<2){kfail('상대 메시지가 부족해요','두 사람이 주고받은 대화가 있는 파일로 다시 시도해 주세요.');return}
