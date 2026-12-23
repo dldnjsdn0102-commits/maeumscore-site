@@ -46,10 +46,10 @@ function parse(text){
       last={name:m[7].trim(),text:m[8],min:to24('',m[4],m[5],m[6]),day:m[3]+String(mon(m[1])).padStart(2,'0')+String(m[2]).padStart(2,'0')};msgs.push(last);continue}
     if((m=line.match(RE_PCDATEEN))&&mon(m[1])){day=m[3]+String(mon(m[1])).padStart(2,'0')+m[2].padStart(2,'0');last=null;continue}
     if((m=line.match(RE_PCEN))){last={name:m[1].trim(),text:m[5],min:to24('',m[2],m[3],m[4]),day};msgs.push(last);continue}
-    if(/^(?:[A-Za-z]+,\s*)?[A-Za-z]{3,9}\.?\s+\d{1,2},\s*\d{4}$/.test(line)){last=null;continue}
+    if(/^(?:[A-Za-z]+,\s*)?[A-Za-z]{3,9}\.?\s+\d{1,2},\s*\d{4}$/.test(line))continue; // 12/24 관점③: 날짜만 있는 줄은 건너뛰되 앞 메시지를 끊지 않음 — 진짜 날짜 머리줄 다음엔 늘 새 메시지 줄이 오고, 여러 줄 메시지 속 'December 25, 2026' 줄 뒤의 글이 사라지던 것을 막음
     if((m=line.match(RE_PCDATE))){day=m[1]+m[2].padStart(2,'0')+m[3].padStart(2,'0');last=null;continue}
     if((m=line.match(RE_PC))){last={name:m[1].trim(),text:m[5],min:to24(m[2],m[3],m[4]),day};msgs.push(last);continue}
-    if(/^\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*[가-힣]*요일$/.test(line)||/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?\s*(?:\(?[가-힣]{1,3}(?:요일)?\)?)?$/.test(line)){last=null;continue} // 12/24 관점③: 날짜 머리줄은 줄 전체가 날짜일 때만 — 여러 줄 메시지 속 '2026. 12. 25. 크리스마스!' 줄에서 나머지 글이 끊기던 것
+    if(/^\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*[가-힣]*요일$/.test(line)||/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?\s*(?:\(?[가-힣]{1,3}(?:요일)?\)?)?$/.test(line))continue // 12/24 관점③: 날짜 머리줄은 줄 전체가 날짜일 때만 — 여러 줄 메시지 속 '2026. 12. 25. 크리스마스!' 줄에서 나머지 글이 끊기던 것
     if(SKIP.test(line)||SKIP2.test(line)||STAMP.test(line)){last=null;continue}
     if(last)last.text+=' '+line}
   for(const x of msgs)x.text=clean(x.text);
