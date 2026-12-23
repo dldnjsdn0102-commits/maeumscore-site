@@ -302,8 +302,8 @@ function card(){const c=document.createElement('canvas');c.width=1080;c.height=1
 const CARD_URL='https://maeumscore.com/en/?ref=card';
 function saveCard(){if(!lastCanvas)return;const a=document.createElement('a');a.download='maeumscore-'+last.s+'.png';a.href=lastCanvas.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();$('save').textContent='Saved'}
 async function sendCard(){if(!lastCanvas)return;try{const b=await new Promise(r=>lastCanvas.toBlob(r,'image/png'));const f=new File([b],'maeumscore.png',{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'My chat interest index: '+last.s+' · '+CARD_URL});return}
-  if(navigator.share){await navigator.share({text:'My chat interest index: '+last.s,url:CARD_URL});return}
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:(DEMO_ON?'Sample chat interest index: ':'My chat interest index: ')+last.s+' · '+CARD_URL});return}
+  if(navigator.share){await navigator.share({text:(DEMO_ON?'Sample chat interest index: ':'My chat interest index: ')+last.s,url:CARD_URL});return}
   await navigator.clipboard.writeText(CARD_URL);$('send').textContent='Link copied'}catch(_){$('send').textContent='Save the image and post it'}}
 $('file').addEventListener('change',e=>go(e.target.files[0]));
 // 12/23 viewpoint 12: after a network error, a later 'no bubbles' failure kept the old error text; the retry button now opens the photo picker directly
