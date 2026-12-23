@@ -90,6 +90,10 @@ const REACT=[
  // 여행 간다·비/눈·운동·일어났어·졸려·뭐 먹지·내일 쉬어·고양이(산책 아님)·가고 싶은 곳에 맞는 반응.
  // 12/24 관점④: 오늘 날짜(12/24)에 맞춰 명절 인사·'보고 싶다'·'오늘 재밌었어'·'도착했어'·'고생했어'·'연락해'·'씻고 올게'·'잠이 안 와'·'배불러'에
  // 반응 없이 '그럼 날 한번 잡아 볼까?'·'나는 괜찮았어 ㅎㅎ 너는 요즘 어때?'가 나오던 것 → 그 말에 먼저 반응.
+ ['cya',/^(잘 ?가|들어가|담에 ?톡|나중에 ?톡|이따 ?봐)[\s~!.ㅎㅋ]*$/,['응 잘 가 ㅎㅎ 또 얘기하자','그래 ㅎㅎ 나중에 또 톡해!']], // 01시: 'ㅂㅂ'·'빠이' 낮 인사엔 '잘 자'가 아니라 짧게 받기
+ ['hi',/^(안녕|안뇽|하이|ㅎㅇ|안녕하세요|하이루|헬로)[\s~!.ㅎㅋ]*$/,['안녕 ㅎㅎ 오늘 하루 어땠어?','하이 ㅎㅎ 뭐 하고 있었어?']],
+ ['yearend',/연말\s?(잘|즐겁게|따뜻하게|행복하게)\s?(보내|보내세요|보내요)|좋은\s?연말/,['너도 연말 잘 보내 ㅎㅎ','고마워 ㅎㅎ 너도 따뜻한 연말 보내!']],
+ ['bored',/^(나\s?)?(심심해|심심하다|심심함|심심해요|심심쓰|심심행)[\s~!.ㅎㅋㅠㅜ]*$/,['나도 심심했는데 ㅋㅋ 뭐 하고 있었어?','그럼 나랑 얘기하자 ㅎㅎ 오늘 뭐 했어?']],
  ['cold',/안 ?보고 ?싶|보고 ?싶지 ?않|만나기 ?싫|^(싫어|됐어|싫은데|싫다|됐다)[.!~ ]*$/,['알겠어 ㅎㅎ 오늘은 푹 쉬어','그래 ㅎㅎ 편할 때 얘기하자']], // 거절한 말 뒤엔 약속 잡기·새 질문 빼고 물러서기
  ['xmas',/메리 ?크리스마스|메리크리|해피 ?크리스마스|즐거운 ?크리스마스|크리스마스 ?잘 ?보내|메리 ?x ?-?마스/i,['메리 크리스마스 🎄 따뜻한 하루 보내!','너도 메리 크리스마스 ㅎㅎ 오늘 뭐 해?']],
  ['newyear',/새해 ?복|해피 ?뉴 ?이어|새해 ?잘 ?보내|올해도 ?잘 ?부탁|내년에도 ?잘/i,['너도 새해 복 많이 받아 ㅎㅎ','새해 복 많이 받아! 올해도 잘 부탁해 ㅎㅎ']],
@@ -144,16 +148,26 @@ function react(t){t=String(t);if(/[?？]\s*$/.test(t))return null;for(const r of
 const PDAY=/^(?!.*(했|었|았|갔|봤|먹었)어?[?？ㅋㅎ~!. ]*$).*((월|화|수|목|금|토|일)요일|주말에|내일|모레).*(자|까|래|어때|괜찮|돼|보자|가자|만나)/,PAGREE=/^(좋아|콜|그래|ㅇㅋ|오케이|좋지|당연)|좋아[!~ㅎ ]*$|그때 봐|거기서 봐/;
 const BAN=/왜 (답|연락)|읽씹|누구랑|어디야\?$|확인했|빨리|무시|섭섭|실망/;
 function h(s){let x=2166136261;for(const c of s)x=Math.imul(x^c.codePointAt(0),16777619);return x>>>0}
+// 12/24 01시 관점④ 3차: 줄임말·사투리·존댓말로 온 마지막 말('머해'·'뭐함?'·'밥 묵었나?'·'저녁 드셨어요?'·'어디 사세요?'·'굿밤'·'ㄱㅅ'·'ㅈㅅ'·'통화 ㄱㄴ?'·
+// '담에 보자'·'즐거운 성탄절 보내세요'·'연말 잘 보내세요'·'퇴근함?'·'도착함')을 못 알아보고 '그럼 날 한번 잡아 볼까?'가 맨 앞에 나오던 것(가상 85문장 중 31개) →
+// 답장 예시를 고를 때만 흔한 말 모양으로 바꿔 읽는다(점수·화면 글은 그대로).
+const NZ=[[/ㄱㄴ/g,'가능'],[/(^|\s)(머|모|뭐)\s?(해|하노|하니|함|하냐|해요|하세요|하심)(?=[\s?？!~ㅎㅋ.]|$)/g,'$1뭐해'],[/(^|\s)(머|모)\s?(먹|하)/g,'$1뭐 $3'],
+ [/(^|\s)낼(?=\s)/g,'$1내일'],[/(^|\s)담에(?=\s)/g,'$1다음에'],[/(^|\s)밥은\s*[?？]\s*$/,'$1밥 먹었어?'],[/묵었(나|어|니|냐)|뭇나/g,'먹었어'],[/드셨(어요|나요|어|습니까|어용)/g,'먹었어'],
+ [/(어디\s?(에서?)?\s?)(사세요|사시나요|사시는지|사노|사니|사냐|살아요|사심)/g,'$1살아'],[/(^|\s)(퇴근|도착|출근)함/g,'$1$2했어'],[/뭐함/g,'뭐해'],
+ [/^(굿밤|굿나잇|잘\s?자라|잘\s?주무세요|안녕히\s?주무세요|잘\s?자용|잘자용)[\s~!.ㅎㅋ]*$/,'잘 자'],[/^(ㅂㅂ|ㅃㅃ|ㅂㅇ|빠이|바이바이|빠빠이)[\s~!.ㅎㅋ]*$/,'잘 가'],
+ [/^(ㄱㅅ|ㄳ|감사감사|땡큐)[\s~!.ㅎㅋ]*$/,'고마워'],[/^(ㅈㅅ|ㅈㅅㅈㅅ|쏘리|쏴리)[\s~!.ㅎㅋ]*$/,'미안'],[/즐거운\s?성탄(절)?|성탄절\s?잘|메리\s?성탄/g,'메리 크리스마스'],
+ [/(다음에|나중에|또|조만간)\s?(봬요|봐요|보아요|뵈어요|뵐게요|봐|보자구|보쟈)(?=[\s~!.ㅎㅋ]|$)/g,'$1 보자'],[/(^|\s)다음에\s?(보자|만나)/g,'$1다음에 또 보자']];
+function nz(t){t=String(t);for(const [a,b] of NZ)t=t.replace(a,b);return t}
 function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&[...t].length<=40)out.push(t)};
- const last=msgs[msgs.length-1];
+ const last0=msgs[msgs.length-1],last=last0&&Object.assign({},last0,{text:nz(last0.text)});
  if(last&&last.who==='them'&&(/[?？]/.test(last.text)||(/(어때|어땠어|뭐해|했어|봤어|먹었어)\s*$/.test(last.text.trim())&&!/미안|고마|시험|면접|발표|도착|고생|수고|연락|잘했|축하|^(나|난|나는|나도|저|저는|저도)\s/.test(last.text.trim())))){const q=last.text.trim(),hit=P.answer[q]||(P.qa.find(([re])=>re.test(q))||[])[1];if(hit)add(pick(hit))}
  // 12/23 관점④: 내가 '잘 자'로 대화를 끝냈으면 지금 더 보낼 말이 아니라 다음 날 먼저 말 걸 때 쓸 예시를 준다(밤에 연달아 보내기 방지).
  if(last&&last.who==='me'){const r0=react(last.text);if(r0&&r0[0]==='bye'){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}}
  // 12/24 관점④: '메리 크리스마스! 오늘 뭐 해?'처럼 인사 뒤 질문이면 질문 답만 나와 인사를 못 본 척하던 것 → 답 다음에 인사 받기
  if(out.length&&last.who==='them'){const g=REACT.find(r=>['xmas','newyear','morning','gotcong','bday'].includes(r[0])&&r[1].test(String(last.text)));if(g)add(g[2][0])}
  const re=last&&last.who==='them'&&!out.length?react(last.text):null,mode=re?re[0]:'';if(re)add(pick(re[2]));
- const quiet=mode==='bye'||mode==='care'||mode==='sick'||mode==='later'||mode==='brb'||mode==='cold'||mode==='decline'; // 끝인사·힘든 일: 약속 잡기·새 질문·'얘기 재밌다' 예시 빼고 같은 흐름의 말로 채움
+ const quiet=mode==='bye'||mode==='care'||mode==='sick'||mode==='later'||mode==='brb'||mode==='cold'||mode==='decline'||mode==='cya'; // 끝인사·힘든 일: 약속 잡기·새 질문·'얘기 재밌다' 예시 빼고 같은 흐름의 말로 채움
  if(quiet){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else if(mode==='decline')add(P.plan[0]);else add(P.light[0]);if(out.length<3)add(P.warm[1]);return out.slice(0,3)}
  const tp=[];if(mode!=='offer'&&mode!=='drink')for(const m of [...them].reverse())for(const [w,t] of TOPIC)if(m.text.includes(w)&&!tp.includes(t)&&topicOk(t,m.text))tp.push(t);
  if(tp.length)add(pick(P.topic[tp[0]]));
