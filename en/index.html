@@ -309,7 +309,7 @@ function ffail(t,d){FAILF=true;$('failT').textContent=t;$('failD').textContent=d
 function fileCanvas(n){const c=document.createElement('canvas');c.width=900;c.height=300;const x=c.getContext('2d');x.fillStyle='#2b1d4a';x.fillRect(0,0,900,300);x.fillStyle='#fff';x.textAlign='center';
   x.font='700 44px sans-serif';x.fillText('Read from your chat file',450,140);x.fillStyle='#d9cff3';x.font='500 32px sans-serif';x.fillText('Last '+n+' messages · names changed to You/Them',450,205);return c}
 function whoButtons(list,cb){const box=$('who');box.textContent='';for(const sp of list.slice(0,8)){const b=document.createElement('button');b.type='button';
-  b.textContent=sp.name;const sm=document.createElement('small');sm.textContent=sp.n+' messages';b.appendChild(sm);b.onclick=()=>cb(sp.name);box.appendChild(b)}}
+  b.textContent=sp.name;const sm=document.createElement('small');sm.textContent=sp.n+(sp.n===1?' message':' messages');b.appendChild(sm);b.onclick=()=>cb(sp.name);box.appendChild(b)}}
 async function goText(file){if(!file)return;netMark();FAILF=false;$('again1').textContent=AG1;
   try{const buf=await file.arrayBuffer();let txt=null;
     if(/\.zip$/i.test(file.name)||new Uint8Array(buf.slice(0,2))[0]===0x50){txt=await MaeumChatEN.unzipText(buf);if(txt==null){ffail("We couldn't open this .zip",'Unzip it and choose the .txt inside (often _chat.txt), or export the chat again with Without Media.');return}}
