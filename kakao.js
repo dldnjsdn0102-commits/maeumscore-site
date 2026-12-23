@@ -7,19 +7,22 @@ const RE_PC=/^\[(.+?)\]\s*\[(오전|오후)\s*(\d{1,2}):(\d{2})\]\s?(.*)$/;
 // 12/21 관점③: 영어 설정 내보내기 — 안드로이드 'June 28, 2020, 1:01 AM, 이름 : 메시지'(공개 파서 kakaotalk-msg-preprocessor 형식 '%B %d, %Y, %I:%M %p'),
 // PC '[이름] [1:01 AM] 메시지' + '--------------- Sunday, June 28, 2020 ---------------'
 const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
-const RE_EN=/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),\s*(\d{4}),?\s*(?:at\s+)?(\d{1,2}):(\d{2})\s*([AaPp][Mm])\s*,\s*(.+?)\s:\s?(.*)$/;
-const RE_PCEN=/^\[(.+?)\]\s*\[(\d{1,2}):(\d{2})\s*([AaPp][Mm])\]\s?(.*)$/;
+const RE_EN=/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),\s*(\d{4}),?\s*(?:at\s+)?(\d{1,2}):(\d{2})\s*([AaPp][Mm])?\s*,\s*(.+?)\s:\s?(.*)$/; // 24시간제(AM/PM 없음)도 읽음(12/23)
+const RE_PCEN=/^\[(.+?)\]\s*\[(\d{1,2}):(\d{2})\s*([AaPp][Mm])?\]\s?(.*)$/; // PC 24시간제 '[이름] [20:01]'(한·영)도 읽음(12/23)
 const RE_PCDATEEN=/^-{3,}\s*(?:[A-Za-z]+,\s*)?([A-Za-z]{3,9})\.?\s+(\d{1,2}),\s*(\d{4})/;
 const mon=w=>MON[String(w).slice(0,3).toLowerCase()]||0;
 const RE_PCDATE=/^-{3,}\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/;
 const RE_CSV=/^(\d{4})-(\d{2})-(\d{2})\s(\d{2}):(\d{2})(?::\d{2})?,/;
 const SKIP=/(님이 들어왔습니다|님이 나갔습니다|님을 초대했습니다|채팅방 관리자가|저장한 날짜|님과 카카오톡 대화|대화 내용 내보내기|joined this chatroom|left this chatroom|invited .+ to the chatroom|Date Saved\s*:|Talk_.*\.txt)/;
 const PLACE={'사진':'(사진)','동영상':'(동영상)','이모티콘':'(이모티콘)','삭제된 메시지입니다.':'(삭제된 메시지)','음성메시지':'(음성메시지)','Photo':'(사진)','Photos':'(사진)','Video':'(동영상)','Emoticon':'(이모티콘)','Voice Note':'(음성메시지)','This message has been deleted.':'(삭제된 메시지)','Deleted message':'(삭제된 메시지)'};
-function to24(ap,h,m,en){h=parseInt(h,10)%12;if(ap==='오후'||String(en||'').toUpperCase()==='PM')h+=12;return h*60+parseInt(m,10)}
+// 12/23 관점③: 폰을 24시간제로 쓰면 내보낸 파일에 오전/오후 없이 '20:01'로 적히는데 12로 나눠 8:01로 바뀌었다(저녁 대화가 아침으로, 답장 간격이 뒤집힘) → 오전/오후·AM/PM이 있을 때만 12시간제로 계산
+function to24(ap,h,m,en){h=parseInt(h,10);const pm=ap==='오후'||String(en||'').toUpperCase()==='PM';if(ap||en){h%=12;if(pm)h+=12}return h*60+parseInt(m,10)}
 function csvSplit(line){const out=[];let cur='',q=false;for(let i=0;i<line.length;i++){const c=line[i];
   if(q){if(c==='"'){if(line[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
   else if(c==='"')q=true;else if(c===','){out.push(cur);cur=''}else cur+=c}out.push(cur);return {fields:out,open:q}}
-function clean(t){t=(t||'').replace(PHONE,'(번호)').replace(EMAIL,'(메일)').replace(/\s+/g,' ').trim();return PLACE[t]||t}
+// 12/23 관점③: 여러 장 보낸 사진('사진 3장')·통화 기록('보이스톡 해요'·'페이스톡 12:34')·파일('파일: 이름.pdf')이 글로 세지던 것 → 자리 표시
+const PLACE_RE=[[/^사진 \d+장$/,'(사진)'],[/^동영상 \d+개$/,'(동영상)'],[/^(보이스톡|페이스톡)( 해요| ?\d{1,2}:\d{2}(:\d{2})?| 취소| 부재중| 통화 ?취소)?$/,'(통화)'],[/^(Voice Call|Face Talk|Video Call)( \d{1,2}:\d{2}(:\d{2})?| Canceled| Missed)?$/i,'(통화)'],[/^파일: ?.+\.\w{2,5}$/,'(파일)'],[/^\d+ (Photos|Videos)$/,'(사진)']];
+function clean(t){t=(t||'').replace(PHONE,'(번호)').replace(EMAIL,'(메일)').replace(/\s+/g,' ').trim();if(PLACE[t])return PLACE[t];for(const [re,p] of PLACE_RE)if(re.test(t))return p;return t}
 function parse(text){
   text=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const lines=text.split('\n'),msgs=[];let day='',last=null,csvBuf=null;
   for(let raw of lines){
