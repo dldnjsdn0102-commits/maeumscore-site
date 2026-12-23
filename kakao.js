@@ -29,7 +29,9 @@ function csvSplit(line){const out=[];let cur='',q=false;for(let i=0;i<line.lengt
 const PLACE_RE=[[/^사진 \d+장$/,'(사진)'],[/^동영상 \d+개$/,'(동영상)'],[/^(보이스톡|페이스톡) ?\d{1,2}:\d{2}(:\d{2})?$/,'(통화)'],[/^(보이스톡|페이스톡)( 해요| 취소| 부재중| 통화 ?취소)?$/,'(통화 시도)'],[/^(Voice Call|Face Talk|Video Call) \d{1,2}:\d{2}(:\d{2})?$/i,'(통화)'],[/^(Voice Call|Face Talk|Video Call)( Canceled| Missed)?$/i,'(통화 시도)'],[/^파일: ?.+\.\w{2,5}$/,'(파일)'],[/^\d+ (Photos|Videos)$/,'(사진)'],
   [/^연락처: ?.+$/,'(연락처)'],[/^지도: ?.+$/,'(지도)'],[/^샵검색: ?.+$/,'(샵검색)'],[/^라이브톡 ?\d{1,2}:\d{2}(:\d{2})?$/,'(통화)'],[/^라이브톡( 해요| 취소| 부재중)?$/,'(통화 시도)']];
 // 12/23 21시 관점③·⑧: 공유한 연락처('연락처: 김철수' — 남의 이름)·지도('지도: 주소')·샵검색이 글 그대로 읽혀 이름·주소가 '읽은 내용'에 나오고 긴 말로 세지던 것 → 자리 표시(점수에선 낱말 없는 반응). 라이브톡도 통화와 같게
-function clean(t){t=(t||'').replace(PHONE,'(번호)').replace(EMAIL,'(메일)').replace(/\s+/g,' ').trim();if(PLACE[t])return PLACE[t];for(const [re,p] of PLACE_RE)if(re.test(t))return p;return t}
+// 12/23 22시 관점③·⑧: 주소(링크)가 글 그대로 남아 '읽은 내용'에 나오고 긴 말로 세지던 것 → '(링크)'(영어판 '(link)'와 같음), 송금 금액 줄은 '(송금)'.
+const URLK=/\b(?:https?:\/\/|www\.)[^\s]+/gi;
+function clean(t){t=(t||'').replace(URLK,'(링크)').replace(/^(카카오페이 )?송금 ?[\d,]+원.*$/,'(송금)').replace(PHONE,'(번호)').replace(EMAIL,'(메일)').replace(/\s+/g,' ').trim();if(PLACE[t])return PLACE[t];for(const [re,p] of PLACE_RE)if(re.test(t))return p;return t}
 function parse(text){
   text=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const lines=text.split('\n'),msgs=[];let day='',last=null,csvBuf=null;
   for(let raw of lines){
