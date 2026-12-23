@@ -20,8 +20,8 @@ function to24(ap,h,m,en){h=parseInt(h,10);const pm=ap==='오후'||String(en||'')
 function csvSplit(line){const out=[];let cur='',q=false;for(let i=0;i<line.length;i++){const c=line[i];
   if(q){if(c==='"'){if(line[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
   else if(c==='"')q=true;else if(c===','){out.push(cur);cur=''}else cur+=c}out.push(cur);return {fields:out,open:q}}
-// 12/23 관점③: 여러 장 보낸 사진('사진 3장')·통화 기록('보이스톡 해요'·'페이스톡 12:34')·파일('파일: 이름.pdf')이 글로 세지던 것 → 자리 표시
-const PLACE_RE=[[/^사진 \d+장$/,'(사진)'],[/^동영상 \d+개$/,'(동영상)'],[/^(보이스톡|페이스톡)( 해요| ?\d{1,2}:\d{2}(:\d{2})?| 취소| 부재중| 통화 ?취소)?$/,'(통화)'],[/^(Voice Call|Face Talk|Video Call)( \d{1,2}:\d{2}(:\d{2})?| Canceled| Missed)?$/i,'(통화)'],[/^파일: ?.+\.\w{2,5}$/,'(파일)'],[/^\d+ (Photos|Videos)$/,'(사진)']];
+// 12/23 관점③: 여러 장 보낸 사진('사진 3장')·통화 기록('페이스톡 12:34'=통화, '보이스톡 해요'·취소·부재중=통화 시도)·파일('파일: 이름.pdf')이 글로 세지던 것 → 자리 표시
+const PLACE_RE=[[/^사진 \d+장$/,'(사진)'],[/^동영상 \d+개$/,'(동영상)'],[/^(보이스톡|페이스톡) ?\d{1,2}:\d{2}(:\d{2})?$/,'(통화)'],[/^(보이스톡|페이스톡)( 해요| 취소| 부재중| 통화 ?취소)?$/,'(통화 시도)'],[/^(Voice Call|Face Talk|Video Call) \d{1,2}:\d{2}(:\d{2})?$/i,'(통화)'],[/^(Voice Call|Face Talk|Video Call)( Canceled| Missed)?$/i,'(통화 시도)'],[/^파일: ?.+\.\w{2,5}$/,'(파일)'],[/^\d+ (Photos|Videos)$/,'(사진)']];
 function clean(t){t=(t||'').replace(PHONE,'(번호)').replace(EMAIL,'(메일)').replace(/\s+/g,' ').trim();if(PLACE[t])return PLACE[t];for(const [re,p] of PLACE_RE)if(re.test(t))return p;return t}
 function parse(text){
   text=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const lines=text.split('\n'),msgs=[];let day='',last=null,csvBuf=null;
