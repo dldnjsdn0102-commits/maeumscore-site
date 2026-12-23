@@ -260,7 +260,7 @@ function trendShow(t){const box=$('trendbox');if(!t){box.hidden=true;return}box.
   let g='';for(const v of [25,50,75])g+=`<line class="tgl" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/>`;
   g+=`<polyline class="tln" points="${ws.map((w,i)=>x(i).toFixed(1)+','+y(w.score).toFixed(1)).join(' ')}"/>`;
   const every=n>6?2:1;ws.forEach((w,i)=>{g+=`<circle class="tpt" cx="${x(i).toFixed(1)}" cy="${y(w.score).toFixed(1)}" r="4.5"/>`;
-    if(i%every===0||i===n-1){g+=`<text class="ttx" x="${x(i).toFixed(1)}" y="${(y(w.score)-9).toFixed(1)}">${w.score}</text><text class="tax" x="${x(i).toFixed(1)}" y="${H-6}">${+w.week.slice(4,6)}/${+w.week.slice(6,8)}</text>`}});
+    if(i%every===0&&n-1-i>=every||i===n-1){g+=`<text class="ttx" x="${x(i).toFixed(1)}" y="${(y(w.score)-9).toFixed(1)}">${w.score}</text><text class="tax" x="${x(i).toFixed(1)}" y="${H-6}">${+w.week.slice(4,6)}/${+w.week.slice(6,8)}</text>`}});
   $('tChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly interest index: ${ws.map(w=>MD(w.week)+' '+w.score).join(', ')}">${g}</svg>`;
   const rows=ws.slice(-6).reverse().map(w=>`<tr><td>${MD(w.week)}</td><td>${w.score}</td><td>${w.lag==null?'-':w.lag<1?'<1 min':w.lag+' min'}</td><td>${w.first}%</td><td>${w.count}</td></tr>`).join('');
   $('tTable').innerHTML=`<thead><tr><th>Week of</th><th>Index</th><th>Reply gap</th><th>They text first</th><th>Messages</th></tr></thead><tbody>${rows}</tbody>`}
