@@ -28,7 +28,12 @@ function parse(text){
       last={h,name,text:nm[2]};raw.push(last);continue}
     if(last)last.text+='\n'+line}
   // day order: ISO if first part has 4 digits; else d/m if any first part >12, m/d if any second part >12, else m/d (US default; d/m for dotted dates)
-  let dm=raw.some(x=>x.h.dot);for(const x of raw){if(x.h.al===4)continue;if(x.h.a>12){dm=true;break}if(x.h.b>12){dm=false;break}} // dotted dates (01.12.26) are day-first unless the file proves otherwise
+  let dm=raw.some(x=>x.h.dot),proved=false;for(const x of raw){if(x.h.al===4)continue;if(x.h.a>12){dm=true;proved=true;break}if(x.h.b>12){dm=false;proved=true;break}} // dotted dates (01.12.26) are day-first unless the file proves otherwise
+  // 12/23 sim: a d/m file whose days are all ≤12 was read as m/d (Oct 11 → Nov 10), breaking overnight gaps and weeks. Messages are in time order,
+  // so when no part >12 settles it, take the reading whose dates go backwards less often.
+  if(!proved){const back=f=>{let n=0,pv=0;for(const x of raw){if(x.h.al===4)continue;const y=x.h.cl===4?x.h.c:2000+x.h.c,v=y*400+(f?x.h.b*32+x.h.a:x.h.a*32+x.h.b);if(v<pv)n++;pv=v}return n};
+    const span=f=>{const v=raw.filter(x=>x.h.al!==4).map(x=>{const y=x.h.cl===4?x.h.c:2000+x.h.c,mo=f?x.h.b:x.h.a,d=f?x.h.a:x.h.b;return Date.UTC(y,mo-1,d)});return v.length?Math.max(...v)-Math.min(...v):0};
+    const bm=back(false),bd=back(true);if(bm!==bd)dm=bd<bm;else{const sm=span(false),sd=span(true);if(sm!==sd)dm=sd<sm}} // still tied: the reading with the shorter date range (08/10→10/10 is 2 days, not 2 months)
   const msgs=[];for(const x of raw){const h=x.h;let y,mo,d;
     if(h.al===4){y=h.a;mo=h.b;d=h.c}else{y=h.cl===4?h.c:2000+h.c;if(dm){d=h.a;mo=h.b}else{mo=h.a;d=h.b}}
     let hr=h.h%24;if(h.ap){hr=h.h%12;if(/p/i.test(h.ap))hr+=12}
