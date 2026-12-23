@@ -392,8 +392,10 @@ function countUp(s){const el=$('score');if(matchMedia('(prefers-reduced-motion: 
 function lines(s,parts,msgs){const top=parts.filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1])[0],low=parts.filter(([k,v])=>v<0).sort((a,b)=>a[1]-b[1])[0];
   const L=[`관심 지수는 ${s}점이에요. 100점에 가까울수록 대화를 이어 가려는 모양이 많다는 뜻이에요.`];
   // 관점④(12/23 17시): 안내 말풍선은 점수 키('웃음'·'적극 표현')를 그대로 써서 막대·신호 목록('같이 웃기'·'다가오는 말')과 이름이 달랐음 → NM
-  if(top)L.push(`가장 크게 올린 건 '${NM(top[0])}'(+${Math.round(top[1])})이에요. ${ex(top[0],top[1],msgs)}`);
-  if(low)L.push(`조금 내린 건 '${NM(low[0])}'(${Math.round(low[1])})이에요. ${ex(low[0],low[1],msgs)}`);
+  // 12/24 관점④: '답장 길이'·'단답·미루기'처럼 받침 없는 이름에도 '이에요'가 붙고, −20 같은 큰 감점도 '조금 내린 건'이던 것 → 받침 따라 이에요/예요, '가장 많이 내린 건'
+  const jo=w=>{const c=String(w).slice(-1).charCodeAt(0)-0xAC00;return c>=0&&c<=11171&&c%28===0?'예요':'이에요'};
+  if(top)L.push(`가장 크게 올린 건 '${NM(top[0])}'(+${Math.round(top[1])})${jo(NM(top[0]))}. ${ex(top[0],top[1],msgs)}`);
+  if(low)L.push(`가장 많이 내린 건 '${NM(low[0])}'(${Math.round(low[1])})${jo(NM(low[0]))}. ${ex(low[0],low[1],msgs)}`);
   L.push('아래 답장 예시는 누르면 복사돼요. 점수는 마음을 단정하지 않으니 참고만 해 주세요.');return L}
 let gq=[],gt=null;
 function guide(L){gq=L.slice();$('bub').innerHTML='';$('gNext').hidden=false;$('gSkip').hidden=false;nextLine()}

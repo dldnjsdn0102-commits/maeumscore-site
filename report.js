@@ -68,18 +68,21 @@ function plan(s,p){const A=[];const g=k=>p[k]||0;
   if(g('답장 길이')<0||g('답장 비율')<0)A.push(['내 메시지 길이 줄여 보기','상대 말수가 나보다 적어요. 한 번에 긴 메시지보다 짧게 한두 줄로 주고받는 쪽이 이어 가기 쉬울 수 있어요.']);
   A.push(['2주 뒤 다시 보기','같은 대화를 2주 뒤 다시 내보내 올리면 지수가 어떻게 바뀌었는지 비교할 수 있어요. 점수보다 실제로 나눈 대화가 더 중요해요.']);
   return A.slice(0,4)}
+// 12/24 관점④: 요약 문장 '‘답장 길이’이에요'·'‘단답·미루기’이에요'(받침 없는 말) 조사 → 받침 따라 이에요/예요. '조금 내린 건'이 −20 같은 큰 감점에도 나오던 것 → '가장 많이 내린 건'
+const jo=w=>{const c=String(w).slice(-1).charCodeAt(0)-0xAC00;return c>=0&&c<=11171&&c%28===0?'예요':'이에요'};
 function build(d){const r=d.r,msgs=d.msgs||[],s=r.score,p=r.parts||{},them=msgs.filter(m=>m.who==='them');
   const parts=SIG.filter(sg=>sg.k in p);
   const bar=v=>{const w=Math.min(50,Math.abs(v)/15*50);return `<span class="rt"><b class="${v>=0?'p':'n'}" style="${v>=0?'left':'right'}:50%;width:${w}%"></b></span>`};
-  const sigHtml=parts.map(sg=>{const v=p[sg.k],e=evidence(sg,msgs),nm=sg.name||sg.k;
-    return `<div class="rs"><div class="rsh"><b>${esc(nm)}</b>${sg.ref?'<i>연구 근거</i>':'<i class="g">대화 모양</i>'}<em>${v>0?'+':''}${Math.round(v)}</em></div>${bar(v)}
-<p>${esc(say(sg.k,v))} · <span class="rf">${esc(e.fact)}</span></p>
-${e.ex.length?`<div class="rq">${e.ex.map(t=>`<p><span>상대</span>${esc(t)}</p>`).join('')}</div>`:''}
-<p class="rn">보는 것: ${esc(sg.see)}</p>${sg.ref?`<p class="rn">왜 보나: ${esc(sg.ref)}</p>`:''}</div>`}).join('');
-  const neg=parts.filter(sg=>p[sg.k]<0).sort((a,b)=>p[a.k]-p[b.k]);
   // 12/23 관점④: 결과 화면과 같게 — 단답·미루기는 이 대화에서 찾은 종류·횟수로(개수만, 대화 글 안 옮김)
   let F=null;try{F=SC&&SC.found?SC.found(msgs):null}catch(_){}
   const wx=k=>{if(k==='단답·미루기'&&F){const a=[];if(F.short)a.push('“응·ㅇㅇ” 같은 단답 '+F.short+'번');if(F.put)a.push('“나중에·글쎄” 같은 미루는 말 '+F.put+'번');if(F.no)a.push('“싫어·됐어” 같은 거절하는 말 '+F.no+'번');if(a.length)return a.join(', ')+'이 보여요'}return EXPL[k][1]};
+  // 12/24 관점④: 신호 줄의 단답·미루기 설명도 아래 '주의해서 볼 신호'와 같게(예전엔 'ㅇㅇ' 단답만 있어도 '“나중에·글쎄” 같은 단답이 보여요')
+  const sigHtml=parts.map(sg=>{const v=p[sg.k],e=evidence(sg,msgs),nm=sg.name||sg.k;
+    return `<div class="rs"><div class="rsh"><b>${esc(nm)}</b>${sg.ref?'<i>연구 근거</i>':'<i class="g">대화 모양</i>'}<em>${v>0?'+':''}${Math.round(v)}</em></div>${bar(v)}
+<p>${esc(sg.k==='단답·미루기'&&v<0?wx(sg.k):say(sg.k,v))} · <span class="rf">${esc(e.fact)}</span></p>
+${e.ex.length?`<div class="rq">${e.ex.map(t=>`<p><span>상대</span>${esc(t)}</p>`).join('')}</div>`:''}
+<p class="rn">보는 것: ${esc(sg.see)}</p>${sg.ref?`<p class="rn">왜 보나: ${esc(sg.ref)}</p>`:''}</div>`}).join('');
+  const neg=parts.filter(sg=>p[sg.k]<0).sort((a,b)=>p[a.k]-p[b.k]);
   const warn=neg.length?neg.slice(0,3).map(sg=>`<li><b>${esc(sg.name||sg.k)} (${Math.round(p[sg.k])})</b> — ${esc(wx(sg.k))}. 바쁜 때·말투 습관일 수도 있어 이것만으로 마음을 판단하지 않아요.</li>`).join(''):'<li>점수를 크게 내린 신호가 없어요.</li>';
   const top=parts.filter(sg=>p[sg.k]>0).sort((a,b)=>p[b.k]-p[a.k]).slice(0,2).map(sg=>sg.name||sg.k);
   const own=(d.replies||[]).map(t=>`<li class="ro">${esc(t)}</li>`).join('');
@@ -89,7 +92,7 @@ ${e.ex.length?`<div class="rq">${e.ex.map(t=>`<p><span>상대</span>${esc(t)}</p
   const t=d.trend;const trendHtml=t&&t.svg?`<section class="rp"><h3>주별 관심 변화</h3><p class="rd">${esc(t.dir||'')}</p><div class="rsvg">${t.svg}</div><p class="rn">같은 파일은 언제나 같은 그래프예요. 메시지가 6개 미만인 주는 빼고 그렸어요. 흐름은 대화 모양의 변화일 뿐 상대의 마음을 단정하지 않아요.</p></section>`:'';
   return `<article class="rpt" aria-label="관계 리포트">
 <section class="rp rc"><p class="rk">마음 점수 · 관계 리포트${d.sample?' · <b>예시</b>':''}</p><div class="rbig">${s}<small>/100</small></div><p class="rone">${esc(BAND(s))}</p>
-<p class="rsum">${top.length?`가장 크게 점수를 올린 건 ${top.map(x=>'‘'+esc(x)+'’').join('·')}이에요. `:''}${neg.length?`조금 내린 건 ‘${esc(neg[0].name||neg[0].k)}’이에요.`:''}</p>
+<p class="rsum">${top.length?`가장 크게 점수를 올린 건 ${top.map(x=>'‘'+esc(x)+'’').join('·')}${jo(top[top.length-1])}. `:''}${neg.length?`가장 많이 내린 건 ‘${esc(neg[0].name||neg[0].k)}’${jo(neg[0].name||neg[0].k)}.`:''}</p>
 <ul class="rmeta"><li>읽은 메시지 ${msgs.length}개(상대 ${them.length}개)</li><li>${esc(d.source||'')}</li><li>만든 날 ${esc(d.date||'')}</li></ul>
 <p class="rn">이 리포트는 이 ${msDev()} 안에서만 만들었고 서버에 저장되지 않아요. 이름 대신 ‘나·상대’로 적었고, 예시 문장의 전화번호·메일·링크는 가렸어요.</p></section>
 <section class="rp"><h3>8가지 신호와 내 대화 속 예시</h3><p class="rn">막대가 가운데보다 오른쪽이면 점수를 올린 신호, 왼쪽이면 내린 신호예요. ‘연구 근거’ 4가지는 원문을 확인한 심리학 연구가 있는 신호, ‘대화 모양’ 4가지는 연구 표시 없이 대화의 모양만 센 신호예요.</p>${sigHtml}</section>
