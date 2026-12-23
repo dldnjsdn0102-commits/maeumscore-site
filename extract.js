@@ -33,6 +33,8 @@ function comps(m,W,H,minA){const lab=new Int32Array(W*H),out=[],st=[];let n=0;
   return out}
 // 날짜 띠(가운데 정렬 알약, '2026년 12월 19일 금요일')는 다크모드에서 상대 말풍선 색과 같다 → 가운데에 놓이고 왼쪽 여백이 큰 덩어리는 뺀다(m6, 12/20)
 const isPill=(r,W)=>Math.abs(r.x+r.w/2-W/2)<W*0.04&&r.x>W*0.2&&r.h<W*0.07;
+// 보내기 버튼(관점② 12/23 21시): 글을 쓰는 중에 찍은 캡처는 맨 아래 입력창 오른쪽의 노란 동그라미(보내기)가 '나'의 말풍선으로 잡혀 빈 말 한 차례가 생겼다 → 맨 아래(폭 20% 안)의 정사각형에 가까운 동그라미(채움 0.83 미만)는 뺀다. 말풍선은 둥근 네모라 채움이 더 높다.
+const isSend=(r,W,H)=>r.who==='me'&&r.y+r.h>H-W*0.2&&r.fill<0.83&&Math.abs(r.w-r.h)<r.h*0.15&&r.h<W*0.1;
 // 이모티콘·스티커(관점② 12/21): 말풍선 없이 그림만 오는 이모티콘이 흰색·노란색이면 말풍선으로 잡혀 말한 사람이 뒤바뀌었다
 // (내가 보낸 흰 스티커 → '상대', 상대가 보낸 노란 이모티콘 → '나'). 말풍선은 ① 상대는 왼쪽(폭 14% 근처)에서 시작하고
 // 내 것은 오른쪽 끝에 붙으며 ② 둥근 네모라 줄마다 꽉 찬다(채움 0.88 넘음). 자리가 반대편이면 그쪽 사람의 이모티콘,
@@ -67,7 +69,7 @@ function photos(img,bub,top0){const {data,width:W,height:H}=img,px=i=>[data[4*i]
 // 프로필 사진 칸(왼쪽 15%) 안의 노란색은 말이 아니다(노란 프로필 사진이 '나'의 말로 잡히던 것)
 function bubbles(img){const W=img.width,H=img.height,{y,w}=masks(img),minA=(W/750)**2*1500;
   const all=[...comps(close(y,W,H),W,H,minA).filter(r=>r.x+r.w>W*0.15).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.08).map(r=>({...r,who:'them'}))];
-  const b=all.filter(r=>!(r.who==='them'&&isPill(r,W))).map(r=>classify(r,W)).map(r=>{if(r.kind==='emoticon')return r;const l=replyLine(img,r);return l?{...r,reply:l}:r});b.top=all.length?Math.min(...all.map(r=>r.y)):null;
+  const b=all.filter(r=>!(r.who==='them'&&isPill(r,W))&&!isSend(r,W,H)).map(r=>classify(r,W)).map(r=>{if(r.kind==='emoticon')return r;const l=replyLine(img,r);return l?{...r,reply:l}:r});b.top=all.length?Math.min(...all.map(r=>r.y)):null;
   if(all.length)for(const ph of photos(img,b,b.top))b.push(ph);
   return b.sort((a,c)=>a.y-c.y||a.x-c.x)}
 // 가림 상자(상대 이름 머리 띠·프로필 원·이름표) — 분석 전에 이미지에서 지운다
