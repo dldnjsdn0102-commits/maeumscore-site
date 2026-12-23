@@ -4,10 +4,12 @@
 // 12/23 관점④: 한국어판과 같게 — not/don't/never·hate 붙은 말은 주제로 안 씀(추위 제외), work는 묻는 말·쉬었다는 말이면 안 씀, weather와 cold 나눔
 const NEGT=/\b(not|don'?t|doesn'?t|didn'?t|never|no longer|hate|isn'?t|aren'?t|not really)\b|n't\b/;
 function topicOk(t,m){if(t==='cold')return !/(caught|have|got|had) a cold/.test(m);if(NEGT.test(m))return false;if(t==='work'&&(/\?\s*$/.test(m)||/day off|off today|vacation|holiday/.test(m)))return false;return true}
-const TOPIC=[['coffee','cafe'],['cafe','cafe'],['movie','movie'],['film','movie'],['restaurant','food'],['ramen','food'],['dinner','food'],['lunch','food'],['pic','photo'],['photo','photo'],['weekend','weekend'],['weather','weather'],['cold','cold'],['freezing','cold'],['work','work'],['busy','work'],['project','work'],['hike','outdoors'],['hiking','outdoors']];
+// 12/23 22시 관점④(보드 770): 'coffee'만 나와도 'That cafe looks cozy'(카페 사진을 본 듯한 말)가 나오던 것 → coffee·cafe 나눔, 사진 없이도 맞는 말로.
+// 낱말 앞부분만 맞춰 'pick a day'·'picnic'이 사진, 'workout'이 일로 잡히던 것 → 낱말 끝까지 맞춤(복수·-ing·-ed만 허용).
+const TOPIC=[['coffee','coffee'],['cafe','cafe'],['movie','movie'],['film','movie'],['restaurant','food'],['ramen','food'],['dinner','food'],['lunch','food'],['pic','photo'],['photo','photo'],['weekend','weekend'],['weather','weather'],['cold','cold'],['freezing','cold'],['work','work'],['busy','work'],['project','work'],['hike','outdoors'],['hiking','outdoors']];
 const P={
  answer:{_:['Pretty good actually! How about you?','Busy day but I\'m finally relaxing now. You?','Not bad at all :) What about yours?']},
- topic:{cafe:['That cafe looks cozy, any drink you\'d recommend?'],movie:['Seen anything good lately? I need a recommendation!'],food:['Now I\'m hungry lol, what\'s your go-to order?'],
+ topic:{coffee:['I\'m always up for coffee, what\'s your usual order?'],cafe:['Ooh which cafe? I\'m always looking for new spots'],movie:['Seen anything good lately? I need a recommendation!'],food:['Now I\'m hungry lol, what\'s your go-to order?'],
   photo:['Great shot! Where was that?'],weekend:['Any plans for the weekend?'],cold:['It\'s so cold lately, stay warm!'],weather:['Weather really changes my mood haha, how was your day?'],work:['Sounds like a lot on your plate, don\'t overdo it!'],outdoors:['Love that, do you have a favorite trail?']},
  ask:['What have you been into lately?','What do you usually do on your days off?','What\'s the best thing that happened this week?'],
  light:['Reply whenever, no rush :)','Let\'s catch up when things calm down!','Hope you get some rest tonight'],
@@ -48,6 +50,7 @@ const NOTCARE=/\b(not|no longer|isn'?t|wasn'?t|never)\s+(that\s+|so\s+|too\s+)?(
 function react(t){t=String(t);if(/\?\s*$/.test(t))return null;for(const r of REACT)if(r[1].test(t)&&!(r[0]==='care'&&NOTCARE.test(t))&&!(r[0]==='luck'&&/\b(went|was|did|done|over|finished|passed|failed|bombed)\b/i.test(t)))return r;return null}
 // 'are you busy?' asked to me is not 'they are busy'
 const askFree=t=>String(t).replace(/\b(?:are\s+)?(?:you|u)\s+busy\b/gi,' ');
+const PDAY=/^(?!.*\b(was|did|went|had|how was)\b)(?=.*\b((mon|tues|wednes|thurs|fri|satur|sun)day|weekend|tomorrow|tonight)\b).*\b(want|wanna|let'?s|how about|works?|free|grab|meet|see you|should we|shall we|down)\b/i,PAGREE=/^(sounds (good|great|perfect)|deal|perfect|works for me|see you)\b|\b(it'?s a date|see you then|works for me)\b/i;
 const BAN=/why (didn't|aren't|haven't) you|left me on read|who (were|are) you with|where are you\??$|ignor|disappoint|answer me|hurry/i;
 function h(s){let x=2166136261;for(const c of s)x=Math.imul(x^c.codePointAt(0),16777619);return x>>>0}
 function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
@@ -57,9 +60,11 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  if(last&&last.who==='me'){const r0=react(last.text);if(r0&&r0[0]==='bye'){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}}
  const re=last&&last.who==='them'&&!out.length?react(last.text):null,mode=re?re[0]:'';if(re)add(pick(re[2]));
  if(mode==='bye'||mode==='care'||mode==='later'||mode==='decline'){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else if(mode==='decline')add(P.plan[0]);else add(P.light[0]);if(out.length<3)add(P.warm[1]);return out.slice(0,3)}
- const tp=[];for(const m of [...them].reverse()){const lt=m.text.toLowerCase();for(const [w,t] of TOPIC)if(new RegExp('\\b'+w).test(lt)&&!tp.includes(t)&&topicOk(t,lt))tp.push(t)}
+ const tp=[];for(const m of [...them].reverse()){const lt=m.text.toLowerCase();for(const [w,t] of TOPIC)if(new RegExp('\\b'+w+'(s|es|d|ing|ed)?\\b').test(lt)&&!tp.includes(t)&&topicOk(t,lt))tp.push(t)}
  if(tp.length)add(pick(P.topic[tp[0]]));
- if(s>=70)add(pick(P.plan,1));
+ // 12/23 22h viewpoint 4: once a day is set and agreed ('saturday works' → 'sounds great!'), don't suggest 'Want to pick a day…' again
+ const rec=msgs.slice(-6),di=rec.findIndex(m=>PDAY.test(m.text)),planSet=di>=0&&rec.slice(di+1).some(m=>PAGREE.test(String(m.text).trim()));
+ if(s>=70)add(planSet?'Looking forward to it :)':pick(P.plan,1));
  if(s>=40&&(p['Questions to you']||0)<4)add(pick(P.ask,2));
  // 12/23 관점④: 'Let's catch up when things calm down' assumes they're busy — only offer it when their messages say so (busy/tired/later/work).
  const busy=them.some(m=>/\b(busy|tired|exhausted|sleepy|later|work|working|late|bed|sleep)\b/i.test(askFree(m.text))),LIGHT=busy?P.light:[P.light[0],P.light[2]];
