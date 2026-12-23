@@ -88,7 +88,8 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim
  if(!them.length)return {score:5,parts:{'답장 없음':-45}};
  const p={};const ratio=them.length/Math.max(1,me.length);p['답장 비율']=clamp(-15,12,(ratio-0.8)*20);
  const lt=mean(them.map(m=>len(m.text))),lm=me.length?mean(me.map(m=>len(m.text))):lt;
- p['답장 길이']=clamp(-12,10,(lt/lm-0.7)*14);
+ // 12/24 관점①: 내 메시지가 모두 빈 글(빈 줄만 보낸 대화 파일 등)이면 0÷0으로 점수가 NaN(화면 'NaN')이던 것 → 영어판과 같게 1글자 아래는 1로 나눔(보통 대화는 그대로)
+ p['답장 길이']=clamp(-12,10,(lt/Math.max(1,lm)-0.7)*14);
  const q=them.filter(m=>isAsk(m.text)).length/them.length;p['나에게 질문']=Math.min(12,q*30);
  // 12/23 22시 관점①: '하하'·'히히'·'헤헤'·'크크'와 😂·🤣·😆(대화 파일)가 웃음으로 안 세져 같은 대화가 8점 낮던 것 → 웃음으로 셈('ㅋ'·'하' 하나는 안 셈)
  const lol=them.reduce((s,m)=>s+(m.text.match(LAUGH)||[]).length,0)/them.length;p['웃음']=Math.min(8,lol*10);
