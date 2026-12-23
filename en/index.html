@@ -181,7 +181,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
       <div class="row"><button class="btn" id="share">Make card</button><button class="btn ghost" id="link">Copy link</button><button class="btn ghost" id="again2">Check another chat</button></div>
       <img id="cardImg" alt="Interest index share card" hidden style="width:60%;margin-top:12px;border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.45)">
       <div class="row" id="cardAct" hidden><button class="btn" id="save">Save image</button><button class="btn ghost" id="send">Share</button></div>
-      <details style="margin-top:12px"><summary class="note" style="min-height:44px;display:flex;align-items:center;cursor:pointer">See the masked screenshot</summary><img class="masked" id="masked" alt="Screenshot with name and photo hidden"></details>
+      <details style="margin-top:12px"><summary class="note" id="maskedS" style="min-height:44px;display:flex;align-items:center;cursor:pointer">See the masked screenshot</summary><img class="masked" id="masked" alt="Screenshot with name and photo hidden"></details>
       <details><summary class="note" style="min-height:44px;display:flex;align-items:center;cursor:pointer">See the text we read</summary><ol class="note" id="readList"></ol></details>
     </div>
     <p class="note" style="margin-top:16px">This index counts the shape of a chat — length, questions, laughter, reply gaps. It never decides how someone feels. We don't store anything we read.</p>
@@ -264,7 +264,7 @@ function trendShow(t){const box=$('trendbox');if(!t){box.hidden=true;return}box.
   $('tChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly interest index: ${ws.map(w=>MD(w.week)+' '+w.score).join(', ')}">${g}</svg>`;
   const rows=ws.slice(-6).reverse().map(w=>`<tr><td>${MD(w.week)}</td><td>${w.score}</td><td>${w.lag==null?'-':w.lag<1?'<1 min':w.lag+' min'}</td><td>${w.first}%</td><td>${w.count}</td></tr>`).join('');
   $('tTable').innerHTML=`<thead><tr><th>Week of</th><th>Index</th><th>Reply gap</th><th>They text first</th><th>Messages</th></tr></thead><tbody>${rows}</tbody>`}
-function render(r,msgs,masked,demo,trend){try{trendShow(trend||null)}catch(_){$('trendbox').hidden=true}beacon('result');netShow(msgs);DEMO_ON=!!demo;$('demoBan').hidden=!demo;$('demoPay').hidden=!demo;const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
+function render(r,msgs,masked,demo,trend){$('maskedS').textContent=demo?'See the sample':'See the masked screenshot';try{trendShow(trend||null)}catch(_){$('trendbox').hidden=true}beacon('result');netShow(msgs);DEMO_ON=!!demo;$('demoBan').hidden=!demo;$('demoPay').hidden=!demo;const s=r.score,[one,col]=BAND(s);$('score').textContent=s;$('one').textContent=one;
   $('ring').style.background=`conic-gradient(${col} 0 ${s}%,rgba(255,255,255,.14) ${s}% 100%)`;const parts=Object.entries(r.parts);
   $('bars').innerHTML=parts.map(([k,v])=>{const w=Math.min(50,Math.abs(v)/15*50);const side=v>=0?`left:50%;width:${w}%;background:var(--pink)`:`right:50%;width:${w}%;background:#9fb4ff`;
     return `<div class="bar"><span>${k}</span><span class="track"><b style="${side}"></b></span><span>${Math.round(v)>0?'+':''}${Math.round(v)}</span></div>`}).join('');
@@ -317,7 +317,7 @@ async function goText(file){if(!file)return;netMark();FAILF=false;$('again1').te
     const P=MaeumChatEN.parse(txt);
     if(P.speakers.length<2||P.msgs.length<2){ffail("We couldn't read this chat file","Please choose the file from WhatsApp's Export chat (.txt or .zip) with messages from two people.");return}
     const done=(me,them)=>{const msgs=MaeumChatEN.pick(P,me,them,60);if(msgs.filter(m=>m.who==='them').length<1||msgs.length<2){ffail('Not enough messages from them','Please choose a file where you two actually texted back and forth.');return}
-      let t=null;try{t=MaeumTrend.analyze(P,me,them,MaeumScoreEN)}catch(_){}render(MaeumScoreEN.interest(msgs),msgs,fileCanvas(msgs.length),false,t)};
+      let t=null;try{t=MaeumTrend.analyze(P,me,them,MaeumScoreEN)}catch(_){}render(MaeumScoreEN.interest(msgs),msgs,fileCanvas(msgs.length),false,t);$('maskedS').textContent='What we read from the file'};
     $('pickT').textContent='Which one is you?';
     $('pickD').textContent=P.speakers.length>2?"This is a group chat. We only read what the two people you choose said. Messages meant for others get mixed in, so a one-on-one chat works better. Names stay on this device; the result only says 'You' and 'Them'.":"These names are from the file. They stay on this device; the result only says 'You' and 'Them'.";show('pick');
     whoButtons(P.speakers,me=>{const rest=P.speakers.filter(x=>x.name!==me);if(rest.length===1){done(me,rest[0].name);return}
