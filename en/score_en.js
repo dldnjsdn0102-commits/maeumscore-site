@@ -3,6 +3,8 @@
 const POS=['curious','together','when ','miss you','see you','meet','love','like that','fun','amazing','how was','pic','photo','weekend','definitely','omg','wow','tell me','can\'t wait','sounds good'];
 const NEG=['busy','later','not sure','idk','dunno','maybe another','gotta go','good night','tired'];
 const SHORT=new Set(['k','ok','okay','sure','yeah','yep','ya','fine','cool','mhm','np','alright','yes']);
+// 12/23: 'are you busy?'·'you busy tonight?' asked TO me is interest, not a brush-off — don't count 'busy' there (same as Korean '바빠?').
+const askFree=t=>String(t).toLowerCase().replace(/\b(?:are\s+)?(?:you|u)\s+busy\b/g,' ').replace(/\b(?:busy|idk)\s*\?/g,' ');
 const clamp=(lo,hi,v)=>Math.max(lo,Math.min(hi,v));
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
@@ -39,7 +41,7 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=n
  const q=them.filter(m=>m.text.includes('?')||/\b(how was|what about|tell me|wbu|hbu)\b/.test(m.text)).length/them.length;p['Questions to you']=Math.min(12,q*30);
  const lol=them.reduce((s,m)=>s+(m.text.match(/\b(ha){2,}h?\b|\blol\b|\blmao\b|😂|🤣/g)||[]).length,0)/them.length;p['Laughter']=Math.min(8,lol*10);
  const pos=them.filter(m=>POS.some(w=>hitCue(m.text,w))).length/them.length;
- const neg=them.filter(m=>NEG.some(w=>m.text.includes(w))||(words(m.text).length<=2&&words(m.text).every(w=>SHORT.has(w)))||isDecline(m.text)).length/them.length;
+ const neg=them.filter(m=>NEG.some(w=>askFree(m.text).includes(w))||(words(m.text).length<=2&&words(m.text).every(w=>SHORT.has(w)))||isDecline(m.text)).length/them.length;
  p['Warm words']=Math.min(14,pos*24);p['Short / putting off']=-Math.min(20,neg*30);
  const lags=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null)lags.push(Math.max(0,T[i].t0-T[i-1].t1));
  if(lags.length){const md=median(lags);p['Reply speed']=md<=5?10:md<=20?4:md<=60?-4:-12}

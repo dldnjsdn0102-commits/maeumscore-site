@@ -14,7 +14,10 @@ function hitWord(t,w,strict){if(!strict&&(t.includes('?')||t.includes('？')))re
 const isPos=t=>POS.some(w=>hitWord(t,w));
 // 다가오는 말을 부정한 말('만나기 싫어'·'안 보고 싶어')은 거절에 가까워 '단답·미루기'로 센다. '안 바빠'는 바쁘다는 말이 아니라서 미루기로 세지 않는다.
 const isDecline=t=>!(t.includes('?')||t.includes('？'))&&POS.some(w=>t.includes(w)&&!hitWord(t,w));
-const isNeg=t=>NEG.some(w=>hitWord(t,w,true))||isShort(t)||isDecline(t);
+// 12/23 관점①: 상대가 나에게 묻는 '요즘 바빠?'·'그거 몰라?'는 미루는 말이 아니라 관심 질문인데 '단답·미루기'로 세져 점수가 깎이던 것 →
+// '바빠·몰라' 바로 뒤에 물음표가 붙은 곳은 미루기로 세지 않는다('바빠서 나중에 얘기해'·'몰라 ㅋㅋ'는 그대로).
+const ASKNEG=/(바빠|몰라)(요|여)?\s*[?？]/g;
+const isNeg=t=>{const u=t.replace(ASKNEG,' ');return NEG.some(w=>hitWord(u,w,true))||isShort(t)||isDecline(t)};
 const isAsk=t=>t.includes('?')||t.includes('？')||t.includes('어땠')||hitWord(t,'궁금');
 // 파이썬 round()와 같은 반올림(짝수 쪽) — 같은 대화면 파이썬판과 같은 점수
 function pyround(x,n=0){const a=Math.abs(x),e=a.toFixed(60),i=e.indexOf('.'),tail=e.slice(i+1+n);
@@ -25,7 +28,16 @@ const clamp=(lo,hi,v)=>Math.max(lo,Math.min(hi,v));
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
 const len=s=>[...s].length;
-function normTimes(msgs){let prev=null;const out=[];for(const m of msgs){let t=m.min??null;
+// 12/23 관점①: 카톡 대화 파일(날짜가 있는 메시지)은 12시간제 캡처처럼 시각만으로 이어 붙이면 ① 밤 11시 뒤 자정을 넘긴 메시지부터
+// 끝까지 시각이 전부 사라져(다음 날 아침 빠른 답장이 속도에서 빠짐) ② 하루 늦게 같은 시각쯤 온 답장이 '5분 만의 답장'으로 세졌다 →
+// 모든 시각 있는 메시지에 날짜가 있으면 '날짜×1440+분' 실제 시각으로 계산한다. 6시간 넘게 걸린 답은 전처럼 속도 계산에서 뺀다.
+// 날짜 없는 캡처는 예전 방식 그대로(점수 변화 없음).
+const DN=d=>/^\d{8}$/.test(d||'')?Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8))/864e5:null;
+const MAXLAG=360;
+function normTimes(msgs){
+ if(msgs.some(m=>m.min!=null&&DN(m.day)!==null)&&msgs.every(m=>m.min==null||DN(m.day)!==null))
+  return msgs.map(m=>m.min==null?null:DN(m.day)*1440+m.min);
+ let prev=null;const out=[];for(const m of msgs){let t=m.min??null;
  if(t!==null&&prev!==null){const c=[((t%720)+720)%720,((t%720)+720)%720+720].filter(c=>c>=prev-2);
   t=c.length?c.reduce((a,b)=>(b-prev<a-prev?b:a)):null; if(t!==null&&t-prev>360)t=null;}
  out.push(t); if(t!==null)prev=t;} return out}
@@ -59,7 +71,7 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim
  const pos=them.filter(m=>isPos(m.text)).length/them.length;
  const neg=them.filter(m=>isNeg(m.text)).length/them.length;
  p['적극 표현']=Math.min(14,pos*24);p['단답·미루기']=-Math.min(20,neg*30);
- const lags=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null)lags.push(Math.max(0,T[i].t0-T[i-1].t1));
+ const lags=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null&&T[i].t0-T[i-1].t1<=MAXLAG)lags.push(Math.max(0,T[i].t0-T[i-1].t1));
  if(lags.length){const md=median(lags);p['답장 속도']=md<=5?10:md<=20?4:md<=60?-4:-12}
  p['먼저 말 걸기']=msgs[0].who==='them'?6:0;
  const raw=Object.values(p).reduce((a,b)=>a+b,0),s=50+48*Math.tanh(raw/45);
