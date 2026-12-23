@@ -17,7 +17,10 @@ const isDecline=t=>!(t.includes('?')||t.includes('？'))&&POS.some(w=>t.includes
 // 12/23 관점①: 상대가 나에게 묻는 '요즘 바빠?'·'그거 몰라?'는 미루는 말이 아니라 관심 질문인데 '단답·미루기'로 세져 점수가 깎이던 것 →
 // '바빠·몰라' 바로 뒤에 물음표가 붙은 곳은 미루기로 세지 않는다('바빠서 나중에 얘기해'·'몰라 ㅋㅋ'는 그대로).
 const ASKNEG=/(바빠|몰라)(요|여)?\s*[?？]/g;
-const isNeg=t=>{const u=t.replace(ASKNEG,' ');return NEG.some(w=>hitWord(u,w,true))||isShort(t)||isDecline(t)};
+// 12/23 관점①: '오늘도 수고했어 푹 쉬어'·'수고 많았어'는 마음 쓰는 말인데(우리 답장 예시도 쓰는 말) 미루기로 세지던 것 →
+// '수고' 뒤에 '했·많·하셨'이 오면 세지 않는다. 대화를 끝내는 '수고'·'수고해'·'수고하세요'는 그대로 미루기.
+const CARE=/수고\s?(했|많|하셨|하셨어|하셨네)/g;
+const isNeg=t=>{const u=t.replace(ASKNEG,' ').replace(CARE,' ');return NEG.some(w=>hitWord(u,w,true))||isShort(t)||isDecline(t)};
 const isAsk=t=>t.includes('?')||t.includes('？')||t.includes('어땠')||hitWord(t,'궁금');
 // 파이썬 round()와 같은 반올림(짝수 쪽) — 같은 대화면 파이썬판과 같은 점수
 function pyround(x,n=0){const a=Math.abs(x),e=a.toFixed(60),i=e.indexOf('.'),tail=e.slice(i+1+n);
