@@ -54,7 +54,8 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=n
  const lt=mean(them.map(m=>wlen(m.text))),lm=me.length?mean(me.map(m=>wlen(m.text))):lt;
  p['Reply length']=clamp(-12,10,(lt/Math.max(1,lm)-0.7)*14);
  const q=them.filter(m=>m.text.includes('?')||/\b(how was|what about|tell me|wbu|hbu)\b/.test(m.text)).length/them.length;p['Questions to you']=Math.min(12,q*30);
- const lol=them.reduce((s,m)=>s+(m.text.match(/\b(ha){2,}h?\b|\bhe(he)+\b|\blol\b|\blmao\b|😂|🤣/g)||[]).length,0)/them.length;p['Laughter']=Math.min(8,lol*10);
+ // 12/23 22h viewpoint 1: 'lolol'·'ahaha'·'rofl'·😆·💀 (dying laughing) and ㅋㅋ/ㅎㅎ (KakaoTalk files in English settings are scored here too) counted as laughter
+ const lol=them.reduce((s,m)=>s+(m.text.match(/\ba?(ha){2,}h?\b|\bhe(he)+\b|\blo[lo]*l\b|\blmao\b|\brofl\b|😂|🤣|😆|😹|💀|ㅋ{2,}|ㅎ{2,}/g)||[]).length,0)/them.length;p['Laughter']=Math.min(8,lol*10);
  const pos=them.filter(m=>POS.some(w=>hitCue(m.text,w))).length/them.length;
  const neg=them.filter(m=>NEG.some(w=>askFree(m.text).includes(w))||isShortEn(m.text)||REJ.has(words(m.text).join(' '))||isDecline(m.text)).length/them.length;
  p['Warm words']=Math.min(14,pos*24);p['Short / putting off']=-Math.min(20,neg*30);
