@@ -55,7 +55,7 @@ function evidence(sg,msgs){const T=turnsOf(msgs),them=T.filter(m=>m.who==='them'
   const avg=a=>a.length?Math.round(a.reduce((s,m)=>s+len(m.text),0)/a.length):0;let fact='',ex=[];
   if(sg.k==='답장 비율')fact=`상대 ${them.length}차례 · 나 ${me.length}차례 (이어 보낸 말풍선은 한 차례)`;
   else if(sg.k==='답장 길이'){fact=`평균 글자 수 상대 ${avg(them)}자 · 나 ${avg(me)}자`;const l=[...them].sort((a,b)=>len(b.text)-len(a.text))[0];if(l)ex=[l.text]}
-  else if(sg.k==='답장 속도')fact=`상대 답장 간격 가운데값: ${fmtLag(lagMedian(msgs))}`;
+  else if(sg.k==='답장 속도'){const lm=lagMedian(msgs);fact=`상대 답장 간격 가운데값: ${fmtLag(lm)}`+(lm==null?'':' (6시간 안에 온 답장 기준 — 밤사이·다음 날 답장은 늦었다고 깎지 않고 빼요)')}
   else if(sg.k==='먼저 말 걸기')fact=msgs.length?`이 대화의 첫 메시지: ${msgs[0].who==='them'?'상대':'나'}`:'';
   else{const hit=them.filter(sg.ex);fact=`상대 ${them.length}차례 중 ${hit.length}차례`;ex=[...new Set(hit.map(m=>m.text))].sort((a,b)=>len(a)-len(b)||(a<b?-1:1)).slice(0,2)}
   return {fact,ex:ex.map(t=>{t=mask(t);return len(t)>60?[...t].slice(0,60).join('')+'…':t})}}
