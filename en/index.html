@@ -35,7 +35,7 @@ h1 b{background:linear-gradient(90deg,#ff9cc0,#ffcf8a);-webkit-background-clip:t
 .drop2{margin-top:12px}
 .trend .tlast{font-size:17px;margin:4px 0 8px}.trend .tlast b{color:#ffd9a8;font-size:20px}.trend .tdir{font-size:17px;font-weight:700;margin:6px 0 8px}
 .trend svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}.trend .tgl{stroke:rgba(255,255,255,.14);stroke-width:1}
-.trend .tln{fill:none;stroke:#ff8fb1;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.trend .tpt{fill:#fff;stroke:#ff8fb1;stroke-width:2.5}
+.trend .tln{fill:none;stroke:#ff8fb1;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.tln2{fill:none;stroke:#9fb4ff;stroke-width:2;stroke-dasharray:5 4;opacity:.9}.trend .tpt{fill:#fff;stroke:#ff8fb1;stroke-width:2.5}
 .trend .ttx{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle}.trend .tax{fill:#cfc4ea;font-size:14px;text-anchor:middle}
 .trend table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}.trend td:first-child{white-space:nowrap}.trend th,.trend td{padding:6px 2px;text-align:center;border-bottom:1px solid rgba(255,255,255,.1)}.trend th{color:var(--sub);font-weight:600}
 .who{display:grid;gap:10px;margin-top:12px}
@@ -255,13 +255,13 @@ function netShow(msgs){const N=(window.__net||[]).filter(n=>n.t>=T0),txt=msgs.ma
 const MD=k=>{const m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+k.slice(4,6)-1];return m+' '+(+k.slice(6,8))};
 function trendShow(t){const box=$('trendbox');if(!t){box.hidden=true;return}box.hidden=false;const ws=t.weeks,n=ws.length,lastW=ws[n-1];
   $('tLast').innerHTML=n?`Latest week with chats (from ${MD(lastW.week)}): index <b>${lastW.score}</b> · ${n} week${n>1?'s':''} read`:'No week has 6 or more messages, so we can\'t split it by week.';
-  $('tNote').textContent='The same file always gives the same chart. Weeks with fewer than 6 messages are left out. The flow shows how the chat changed — it never decides how someone feels.';
+  $('tNote').textContent=(ws.length&&ws.every(w=>w.me!=null)?'Pink line: them. Blue dashed line: your side, by the same rules. ':'')+'The same file always gives the same chart. Weeks with fewer than 6 messages are left out. The flow shows how the chat changed — it never decides how someone feels.';
   if(t.dir==='few'){$('tDir').textContent=n?`The weekly flow appears once there are 3 or more weeks with chats (now ${n}). Export an older, longer chat to see it.`:'';$('tChart').innerHTML='';$('tTable').innerHTML='';return}
   const span=n>=4?'The last 2 weeks':'The last week',prev=n>=4?`the ${Math.min(4,n-2)} week${Math.min(4,n-2)>1?'s':''} before`:'the 2 weeks before',d=Math.abs(t.diff);
   $('tDir').textContent=t.dir==='up'?`${span} scored ${d} points higher than ${prev} — going up`:t.dir==='down'?`${span} scored ${d} points lower than ${prev} — going down`:`${span} and ${prev} are about the same (${d} point${d===1?'':'s'} apart) — steady`;
   const W=340,H=200,L=22,R=22,T=24,B=28,x=i=>n===1?W/2:L+(W-L-R)*i/(n-1),y=v=>T+(H-T-B)*(1-v/100);
   let g='';for(const v of [25,50,75])g+=`<line class="tgl" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/>`;
-  g+=`<polyline class="tln" points="${ws.map((w,i)=>x(i).toFixed(1)+','+y(w.score).toFixed(1)).join(' ')}"/>`;
+  if(ws.every(w=>w.me!=null))g+=`<polyline class="tln2" points="${ws.map((w,i)=>x(i).toFixed(1)+','+y(w.me).toFixed(1)).join(' ')}"/>`;g+=`<polyline class="tln" points="${ws.map((w,i)=>x(i).toFixed(1)+','+y(w.score).toFixed(1)).join(' ')}"/>`;
   const every=n>6?2:1;ws.forEach((w,i)=>{g+=`<circle class="tpt" cx="${x(i).toFixed(1)}" cy="${y(w.score).toFixed(1)}" r="4.5"/>`;
     if(i%every===0&&n-1-i>=every||i===n-1){g+=`<text class="ttx" x="${x(i).toFixed(1)}" y="${(y(w.score)-9).toFixed(1)}">${w.score}</text><text class="tax" x="${x(i).toFixed(1)}" y="${H-6}">${+w.week.slice(4,6)}/${+w.week.slice(6,8)}</text>`}});
   $('tChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly interest index: ${ws.map(w=>MD(w.week)+' '+w.score).join(', ')}">${g}</svg>`;

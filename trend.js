@@ -24,7 +24,9 @@ function weekly(parsed,me,them,sc){sc=sc||S(); // sc: 점수 함수 묶음(영�
     // 그날 첫 메시지를 상대가 보낸 날의 비율
     const days=new Map();for(const x of xs)if(!days.has(x.day))days.set(x.day,x.name);
     const first=[...days.values()].filter(n=>n===them).length/days.size;
-    out.push({week:wk,score,lag:lags.length?Math.round(median(lags)):null,first:Math.round(first*100),count:xs.length,days:days.size})}
+    // 12/24 관점⑪: 같은 주를 나·상대 바꿔 센 '내 쪽 지수'(그래프 점선)
+    let mine=null;try{mine=sc.mine?sc.mine(msgs):null}catch(_){}
+    out.push({week:wk,score,me:mine,lag:lags.length?Math.round(median(lags)):null,first:Math.round(first*100),count:xs.length,days:days.size})}
   return out.slice(-MAX_WEEKS)}
 // 최근 2주 평균 vs 그 앞 최대 4주 평균(3주면 마지막 1주 vs 앞 2주). 차이가 TH점 이상일 때만 '흐름'으로 본다(주별 점수의 자연스러운 흔들림보다 커야 함 — sim.js로 정함).
 function direction(ws){if(ws.length<3)return {dir:'few',diff:0};
