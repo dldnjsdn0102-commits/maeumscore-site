@@ -314,9 +314,13 @@ async function goText(file){if(!file)return;netMark();FAILF=false;$('again1').te
   try{const buf=await file.arrayBuffer();let txt=null;
     if(/\.zip$/i.test(file.name)||new Uint8Array(buf.slice(0,2))[0]===0x50){txt=await MaeumChatEN.unzipText(buf);if(txt==null){ffail("We couldn't open this .zip",'Unzip it and choose the .txt inside (often _chat.txt), or export the chat again with Without Media.');return}}
     else txt=MaeumChatEN.decode(buf);
-    const P=MaeumChatEN.parse(txt);
+    let P=MaeumChatEN.parse(txt),KK=false;
+    // KakaoTalk exported in English settings ('Dec 1, 2026, 8:03 PM, Name : text' / PC '[Name] [8:03 PM] text'): read with the Korean site's parser, loaded only now
+    if(P.speakers.length<2){try{if(!window.MaeumKakao)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='/kakao.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+      const K=MaeumKakao.parse(txt);if(K.speakers.length>=2){P=K;KK=true}}catch(_){}}
     if(P.speakers.length<2||P.msgs.length<2){ffail("We couldn't read this chat file","Please choose the file from WhatsApp's Export chat (.txt or .zip) with messages from two people.");return}
-    const done=(me,them)=>{const msgs=MaeumChatEN.pick(P,me,them,60);if(msgs.filter(m=>m.who==='them').length<1||msgs.length<2){ffail('Not enough messages from them','Please choose a file where you two actually texted back and forth.');return}
+    const KO2EN={'(사진)':'(media)','(동영상)':'(media)','(이모티콘)':'(media)','(음성메시지)':'(media)','(파일)':'(media)','(삭제된 메시지)':'(deleted)','(통화)':'(call)','(통화 시도)':'(call)'};
+    const done=(me,them)=>{const msgs=KK?MaeumKakao.pick(P,me,them,60).map(m=>Object.assign(m,{text:(KO2EN[m.text]||m.text).replace(/○○/g,'…').replace(/\(번호\)/g,'(number)').replace(/\(메일\)/g,'(email)')})):MaeumChatEN.pick(P,me,them,60);if(msgs.filter(m=>m.who==='them').length<1||msgs.length<2){ffail('Not enough messages from them','Please choose a file where you two actually texted back and forth.');return}
       let t=null;try{t=MaeumTrend.analyze(P,me,them,MaeumScoreEN)}catch(_){}render(MaeumScoreEN.interest(msgs),msgs,fileCanvas(msgs.length),false,t);$('maskedS').textContent='What we read from the file'};
     $('pickT').textContent='Which one is you?';
     $('pickD').textContent=P.speakers.length>2?"This is a group chat. We only read what the two people you choose said. Messages meant for others get mixed in, so a one-on-one chat works better. Names stay on this device; the result only says 'You' and 'Them'.":"These names are from the file. They stay on this device; the result only says 'You' and 'Them'.";show('pick');
