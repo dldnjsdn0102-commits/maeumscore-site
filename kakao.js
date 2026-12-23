@@ -82,6 +82,18 @@ function pick(parsed,me,them,max){max=max||60;const all=parsed.msgs.filter(x=>x.
   const tail=all.slice(-max);return tail.map(x=>({who:x.name===me?'me':'them',text:hideNames(x.text,res),min:x.min,day:x.day}))}
 function decode(buf){const u=new TextDecoder('utf-8').decode(buf);const bad=(u.match(/\uFFFD/g)||[]).length;
   if(bad>20){try{return new TextDecoder('euc-kr').decode(buf)}catch(_){}}return u}
-const api={parse,pick,decode,hideNames,nameRes};
+// 관점⑫(12/24) 헤매는 사람: 압축 파일(.zip)로 저장된 내보내기 파일 → 브라우저 안에서 안의 .txt만 꺼냄(서버 전송 없음). 영어판 unzipText와 같은 방식.
+// 바이트 그대로 돌려줘 decode의 euc-kr 판별이 그대로 동작. .txt가 여러 개면 KakaoTalk 이름 → 가장 큰 것.
+async function unzipBuf(buf){const u=new Uint8Array(buf),v=new DataView(buf);if(u.length<22||v.getUint32(0,true)!==0x04034b50)return null;
+  let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-65558);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)return null;
+  const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true),best=null;
+  for(let k=0;k<n&&p+46<=u.length;k++){if(v.getUint32(p,true)!==0x02014b50)break;const meth=v.getUint16(p+10,true),csz=v.getUint32(p+20,true),usz=v.getUint32(p+24,true),fl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true);
+    const name=String.fromCharCode.apply(null,u.subarray(p+46,p+46+fl));const kt=/kakaotalk/i.test(name)?1:0;
+    if(/\.(txt|csv)$/i.test(name)&&!/__MACOSX/.test(name)&&(!best||kt>best.kt||(kt===best.kt&&usz>best.usz)))best={meth,csz,usz,off,kt};p+=46+fl+xl+cl}
+  if(!best)return null;const lo=best.off;if(v.getUint32(lo,true)!==0x04034b50)return null;const fl2=v.getUint16(lo+26,true),xl2=v.getUint16(lo+28,true),data=u.subarray(lo+30+fl2+xl2,lo+30+fl2+xl2+best.csz);
+  if(best.meth===0)return data.slice().buffer;if(best.meth!==8||typeof DecompressionStream==='undefined')return null;
+  return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()}
+function isZip(buf){return buf&&buf.byteLength>=4&&new DataView(buf).getUint32(0,true)===0x04034b50}
+const api={parse,pick,decode,hideNames,nameRes,unzipBuf,isZip};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumKakao=api;
 })(typeof window!=='undefined'?window:globalThis);

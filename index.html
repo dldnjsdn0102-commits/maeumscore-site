@@ -136,15 +136,15 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
     </label>
     <label class="drop drop2" id="kakaofile" for="kfile">
       <strong>카톡 대화 파일 올리기</strong>
-      <span class="note">카카오톡 '대화 내용 내보내기'로 저장한 파일(.txt)이에요. 캡처보다 대화를 더 많이 읽어서 더 정확하고, 주별 관심 변화도 볼 수 있어요.</span><br><br>
+      <span class="note">카카오톡 '대화 내용 내보내기'로 저장한 파일(.txt, 압축 .zip도 돼요)이에요. 캡처보다 대화를 더 많이 읽어서 더 정확하고, 주별 관심 변화도 볼 수 있어요.</span><br><br>
       <span class="btn">파일 고르기</span>
-      <input id="kfile" type="file" accept=".txt,.csv,text/plain,text/csv">
+      <input id="kfile" type="file" accept=".txt,.csv,.zip,text/plain,text/csv,application/zip">
     </label>
     <details class="how"><summary>카톡 대화 파일은 어떻게 만들어요?</summary>
       <p><b>아이폰</b><br>대화방 오른쪽 위 ≡ → 오른쪽 아래 톱니(설정) → '대화 내용 내보내기' → '텍스트 메시지만 보내기' → '파일에 저장' → 여기서 그 파일 고르기</p>
       <p><b>안드로이드</b><br>대화방 오른쪽 위 ≡ → 오른쪽 아래 톱니(설정) → '대화 내용 내보내기' → '텍스트만 보내기' → '내 기기에 저장'(보통 Download/KakaoTalk 폴더) → 여기서 그 파일 고르기</p>
       <p><b>PC 카카오톡</b><br>대화방 오른쪽 위 ≡ → '대화 내용' → '대화 내보내기' → 저장한 .txt 고르기</p>
-      <p class="note">압축 파일(.zip)로 저장됐다면 풀어서 안의 .txt를 골라 주세요. 파일 찾는 곳까지 자세한 순서는 <a href="/guide/export-chat/" style="color:#fff">카톡 대화 내보내기 방법</a>에 있어요.</p>
+      <p class="note">압축 파일(.zip)로 저장됐다면 그대로 골라도 돼요 — 안의 .txt만 이 기기에서 꺼내 읽어요. 파일 찾는 곳까지 자세한 순서는 <a href="/guide/export-chat/" style="color:#fff">카톡 대화 내보내기 방법</a>에 있어요.</p>
     </details>
     <button type="button" class="rsbtn" id="rsOpen1" aria-expanded="false">결제하면 받는 ‘관계 리포트’ 예시 보기</button>
     <div id="rsBox1" hidden></div>
@@ -461,11 +461,13 @@ function whoButtons(list,cb){const box=$('who');box.textContent='';for(const sp 
   b.textContent=sp.name;const sm=document.createElement('small');sm.textContent='메시지 '+sp.n+'개';b.appendChild(sm);b.onclick=()=>cb(sp.name);box.appendChild(b)}}
 async function goText(file){
   if(!file)return;netMark();
-  try{const buf=await file.arrayBuffer();const P=MaeumKakao.parse(MaeumKakao.decode(buf));
+  try{let buf=await file.arrayBuffer();
+    if(MaeumKakao.isZip(buf)){let t=null;try{t=await MaeumKakao.unzipBuf(buf)}catch(_){}if(!t){kfail('압축 파일을 열지 못했어요','압축을 풀어 안의 .txt 파일을 골라 주세요. 아이폰은 \'파일\' 앱에서 압축 파일을 누르면 풀려요.');return}buf=t}
+    const P=MaeumKakao.parse(MaeumKakao.decode(buf));
     /* 관점⑫(12/24) 헤매는 사람: 빈 파일·'나와의 채팅'처럼 한 사람 말만 있는 파일도 '.txt인지 확인'으로만 안내했음 → 이유별로 */
     if(!buf.byteLength){kfail('파일이 비어 있어요','카카오톡 대화방 → 메뉴(≡) → 설정 → \'대화 내용 내보내기\'로 다시 저장한 뒤 그 .txt 파일을 골라 주세요.');return}
     if(P.speakers.length===1&&P.msgs.length>=2){kfail('한 사람의 말만 있어요','\'나와의 채팅\'이나 상대 말이 없는 파일 같아요. 점수를 볼 상대와 주고받은 1:1 대화방에서 내보낸 파일을 골라 주세요.');return}
-    if(P.speakers.length<2||P.msgs.length<2){kfail('대화를 읽지 못했어요','카카오톡 \'대화 내용 내보내기\'로 저장한 .txt 파일인지 확인해 주세요. 압축 파일이면 풀어서 안의 .txt를 골라 주세요.');return}
+    if(P.speakers.length<2||P.msgs.length<2){kfail('대화를 읽지 못했어요','카카오톡 \'대화 내용 내보내기\'로 저장한 .txt 파일인지 확인해 주세요.');return}
     beacon('kakao_file');
     const done=(me,them)=>{const msgs=MaeumKakao.pick(P,me,them,60);if(msgs.filter(m=>m.who==='them').length<1||msgs.length<2){kfail('상대 메시지가 부족해요','두 사람이 주고받은 대화가 있는 파일로 다시 시도해 주세요.');return}
       const r=MaeumScore.interest(msgs);let t=null;try{t=MaeumTrend.analyze(P,me,them)}catch(_){}SRC='카톡 대화 파일';render(r,msgs,textCanvas(msgs.length),t)};
