@@ -52,13 +52,14 @@ const nextT=(x,prev,ap)=>{const P=ap?1440:720,b=((x%P)+P)%P;return b+P*Math.max(
 function normTimes(msgs){
  if(msgs.some(m=>m.min!=null&&DN(m.day)!==null)&&msgs.every(m=>m.min==null||DN(m.day)!==null))
   return msgs.map(m=>m.min==null?null:DN(m.day)*1440+m.min);
- let prev=null,pend=null,off=0,pap=false;const out=[];for(const m of msgs){let t=m.min??null,raw=t;
- if(t!==null&&prev!==null){t=nextT(t,prev,pap&&!!m.ap); if(t-prev>360)t=null;
+ // 12/23 23시: pap = 앞 시각이 '하루 안 정확한 틀'인지. 오전·오후(또는 24시간제 13시 이상)가 없는 시각으로 시작한 뒤 정확한 시각이 나오면 그 차이(SH)로 틀을 맞춰 이어 셈 — 정확한 시각끼리 12시간 넘게 벌어져 보이던 것 방지
+ let prev=null,pend=null,off=0,pap=false,SH=0;const out=[];for(const m of msgs){let t=m.min??null,raw=t,fresh=prev===null;
+ if(t!==null&&prev!==null){t=(pap&&m.ap)?nextT(t+SH,prev,true):nextT(t,prev,false); if(t-prev>360)t=null;
   // 12/23 관점①: 6시간 넘게 쉬거나 밤을 넘긴 뒤 시각이 끝까지 사라지던 것 — 끊긴 뒤 첫 시각을 기억했다가 다음 시각이 60분 안에 이어지면 새 구간으로 이어 셈(구간 사이 간격은 MAXLAG를 넘겨 속도에서 빠짐). 한 번 잘못 읽힌 시각은 이어지는 시각이 없으면 전처럼 버림.
   if(t===null&&pend!==null){const t2=nextT(raw,pend.v,pend.ap&&!!m.ap);
-   if(t2-pend.v<=60){off+=100000;out[pend.i]=pend.v+off;prev=pend.v;t=t2;pend=null}}
+   if(t2-pend.v<=60){off+=100000;out[pend.i]=pend.v+off;prev=pend.v;t=t2;fresh=pend.ap;if(!pend.ap)pap=false;pend=null}}
   if(t===null){pend={i:out.length,v:((raw%1440)+1440)%1440,ap:!!m.ap};out.push(null);continue}}
- if(t!==null)pend=null;out.push(t===null?null:t+off); if(t!==null){prev=t;pap=!!m.ap}} return out}
+ if(t!==null)pend=null;out.push(t===null?null:t+off); if(t!==null){if(fresh){pap=!!m.ap;SH=0}else if(m.ap&&!pap){pap=true;SH=(((t-raw)%1440)+1440)%1440}prev=t}} return out}
 // 글자 오독 보정(o1): 낱말 하나가 통째로 핵심 낱말과 '자주 헷갈리는 자모'만 다를 때 그 낱말로 본다(예: 글써→글쎄, 얼→헐).
 // 낱말 안 부분 일치는 보정하지 않는다(얼마·얼굴은 그대로). 정답 글에는 아무 변화가 없어야 한다(test_o1).
 const FUZZ=['글쎄','헐','몰라','대박','궁금','바빠','수고','좋아','좋다','만나','같이','언제'];

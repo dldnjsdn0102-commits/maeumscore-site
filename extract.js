@@ -82,10 +82,11 @@ function maskRects(img,bub){const W=img.width,first=bub.top??(bub.length?Math.mi
   return r}
 function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/^\S{1,12}에게 ?답장(?:\s+|$)/,'') /* 답장 줄을 못 찾았을 때도 'OO에게 답장' 이름 머리는 지움 */.replace(/^[.,_·\-'`~"“”]+|[.,_·\-'`~"“”]+$/g,'').trim();const c=t.replace(/ /g,'');
   if(/^[ㅇo0O○◦]{2,}$/.test(c))return 'ㅇㅇ';if(/^[ㅋㅌ=]{2,}$/.test(c))return 'ㅋ'.repeat(c.length);return t}
-function parseTime(s){const m=s.match(/(오전|오후)?\s*(\d{1,2})[:.;](\d{2})/);if(!m)return null;return (parseInt(m[2])%12+(m[1]==='오후'?12:0))*60+parseInt(m[3])}
+// 12/23 23시 관점②: 24시간제 폰 캡처('22:01')는 13~23시를 12로 나눠 10:01로 읽어, 아침 09:00 말에 저녁 21:05 답장이 '5분 답장'으로 세지던 것 → 13~23시는 그대로, 13시 이상·'08:30'처럼 0으로 시작하는 시각은 오전·오후처럼 '하루 안 정확한 시각'으로 표시(hasAP)
+function parseTime(s){const m=s.match(/(오전|오후)?\s*(\d{1,2})[:.;](\d{2})/);if(!m)return null;const h=parseInt(m[2]);if(!m[1]&&h>=13&&h<=23)return h*60+parseInt(m[3]);return (h%12+(m[1]==='오후'?12:0))*60+parseInt(m[3])}
 const hide=t=>t.replace(PHONE,'[번호 가림]').replace(EMAIL,'[메일 가림]');
 // 12/23 관점①: 오전·오후가 실제로 읽혔는지(읽혔으면 12시간 차이를 구별할 수 있음)
-const hasAP=s=>/(오전|오후)\s*\d{1,2}[:.;]\d{2}/.test(String(s||''));
+const hasAP=s=>/(오전|오후)\s*\d{1,2}[:.;]\d{2}/.test(String(s||''))||/(^|[^\d])(1[3-9]|2[0-3]|0\d)[:.;]\d{2}/.test(String(s||''));
 const api={isDark,isWhiteBg,classify,replyLine,bubbles,maskRects,tidy,parseTime,hasAP,hide,PHONE};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumExtract=api;
 })(this);

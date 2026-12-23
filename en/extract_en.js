@@ -50,10 +50,10 @@ function maskRects(img,bub){const W=img.width,r=[[0,0,W,Math.round(W*0.30)]];let
   return r}
 function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/(^| )\|(?=[ ']|$)/g,'$1I') /* 12/23: 대문자 I를 '|'로 읽던 것 */.replace(/^[.,_·\-'`~"“”]+|[.,_·\-'`~"“”]+$/g,'').trim();const c=t.replace(/ /g,'');
   if(/^(ha){2,}h?$/i.test(c))return 'haha';return t}
-function parseTime(s){const m=s.match(/(\d{1,2})[:.;](\d{2})\s*(AM|PM|am|pm)?/);if(!m)return null;const pm=/pm/i.test(m[3]||'');return (parseInt(m[1])%12+(pm?12:0))*60+parseInt(m[2])}
+function parseTime(s){const m=s.match(/(\d{1,2})[:.;](\d{2})\s*(AM|PM|am|pm)?/);if(!m)return null;const pm=/pm/i.test(m[3]||'');if(!m[3]){const h=parseInt(m[1]);if(h>=13&&h<=23)return h*60+parseInt(m[2])}/* 12/23: 24-hour '22:01' kept as 22:01 */return (parseInt(m[1])%12+(pm?12:0))*60+parseInt(m[2])}
 const hide=t=>t.replace(PHONE,'[number hidden]').replace(EMAIL,'[email hidden]');
 // 12/23: whether AM/PM was actually read (then a 12-hour gap can be told apart)
-const hasAP=s=>/\d{1,2}[:.;]\d{2}\s*(AM|PM|am|pm)/.test(String(s||''));
+const hasAP=s=>/\d{1,2}[:.;]\d{2}\s*(AM|PM|am|pm)/.test(String(s||''))||/(^|[^\d])(1[3-9]|2[0-3]|0\d)[:.;]\d{2}/.test(String(s||''));
 const api={isDark,bubbles,maskRects,tidy,parseTime,hasAP,hide,PHONE};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumExtractEN=api;
 })(this);
