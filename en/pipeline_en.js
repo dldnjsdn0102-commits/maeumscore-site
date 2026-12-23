@@ -55,12 +55,12 @@ function lines(src,r){const cv=prep(src,r,128/Math.max(1,r.h)),W=cv.width,H=cv.h
 async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.height,c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');x.drawImage(bitmap,0,0);const img=x.getImageData(0,0,W,H),bub=E.bubbles(img),msgs=[];
   for(const b of bub){const multi=b.h>W*0.16||(b.h>W*0.075&&lines(c,b)>1) /* 12/23: 한 줄 말풍선(높이 약 0.095W)도 round(h/0.05W)=2라 여러 줄 모드(psm6·2배)로 읽혀 주말→수말·헐→얼 — 글자 줄 수를 세어 한 줄이면 한 줄 모드 */;
-    let t=E.hide(E.tidy(await read(worker,c,b,multi)));if(!t.replace(/[^A-Za-z0-9]/g,'')&&read.emoji)t='(emoji)'; // emoji-only bubble
+    let t=b.kind?'(media)':E.hide(E.tidy(await read(worker,c,b,multi)));if(!t.replace(/[^A-Za-z0-9]/g,'')&&read.emoji)t='(emoji)'; // emoji-only bubble
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
                           :{x:b.x+b.w,y:b.y+(b.h>>1),w:Math.min(W-b.x-b.w,Math.trunc(W*0.2)),h:b.h-(b.h>>1)};
     const ts=tr.w>4?await read(timeWorker,c,tr,false):null,tm=ts!=null?E.parseTime(ts):null;msgs.push({who:b.who,text:t,min:tm,ap:tm!=null&&!!(E.hasAP&&E.hasAP(ts)),box:b})}
   // 가림: 이름·프로필 자리 + 번호가 보인 말풍선
-  x.fillStyle='#282828';for(const r of E.maskRects(img,bub))x.fillRect(r[0],r[1],r[2]-r[0],r[3]-r[1]);
+  x.fillStyle='#282828';for(const r of E.maskRects(img,bub))x.fillRect(r[0],r[1],r[2]-r[0],r[3]-r[1]);for(const b of bub)if(b.kind==='photo')x.fillRect(b.x,b.y,b.w,b.h); // photos can show faces/places
   for(const m of msgs)if(m.text.includes('[number hidden]')||m.text.includes('[email hidden]'))x.fillRect(m.box.x,m.box.y,m.box.w,m.box.h);
   return {msgs:msgs.map(({who,text,min})=>({who,text,min})),result:S.interest(msgs),masked:c}}
 root.MaeumPipelineEN={analyze,prep,otsu,corners,emoji};

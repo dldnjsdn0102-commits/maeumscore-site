@@ -28,8 +28,19 @@ function comps(m,W,H,minA){const lab=new Int32Array(W*H),out=[],st=[];let n=0;
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const q=yy*W+xx;if(m[q]&&!lab[q]){lab[q]=n;st.push(q)}}}
     if(a>minA)out.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1})}
   return out}
+// 12/23 21시 관점②(한국어판과 같음): photo-only or big colored sticker turns were dropped → counted as '(media)' like the chat file. Uniform background only (default/dark); wallpapers skipped as before.
+function photos(img,bub){const {data,width:W,height:H}=img,px=i=>[data[4*i],data[4*i+1],data[4*i+2]],sx=Math.max(1,Math.round(W*0.03)),sm=[];
+  for(let yy=0;yy<H;yy+=Math.max(1,H>>7))sm.push(px(yy*W+sx));const med=[0,1,2].map(k=>sm.map(c=>c[k]).sort((p,q)=>p-q)[sm.length>>1]);
+  const d=c=>Math.max(Math.abs(c[0]-med[0]),Math.abs(c[1]-med[1]),Math.abs(c[2]-med[2]));if(sm.filter(c=>d(c)<=12).length<sm.length*0.85)return [];
+  const sc=Math.max(1,Math.round(W/260)),w=Math.ceil(W/sc),h=Math.ceil(H/sc),m=new Uint8Array(w*h),top=Math.round(W*0.30);
+  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const X=xx*sc,Y=yy*sc;if(X<W*0.02||Y<top)continue;if(d(px(Y*W+X))>30)m[yy*w+xx]=1}
+  for(const r of bub)for(let yy=Math.floor(r.y/sc);yy<=Math.ceil((r.y+r.h)/sc)&&yy<h;yy++)for(let xx=Math.floor(r.x/sc);xx<=Math.ceil((r.x+r.w)/sc)&&xx<w;xx++)m[yy*w+xx]=0;
+  const mm=close(morph(morph(m,w,h,2,false),w,h,2,true),w,h),out=[];for(const r1 of comps(mm,w,h,(w*0.2)**2) /* 먼저 가는 글자(이름표·시각)를 지우고(열기) 사진 속 바탕색 비슷한 구멍을 메움(닫기) */){let k=0;for(let yy=r1.y;yy<r1.y+r1.h;yy++)for(let xx=r1.x;xx<r1.x+r1.w;xx++)k+=mm[yy*w+xx];const r0={...r1,fill:k/(r1.w*r1.h)}; /* 영어판 comps는 채움을 안 돌려줌 */const r={x:r0.x*sc,y:r0.y*sc,w:r0.w*sc,h:r0.h*sc};
+    if(r.w<W*0.25||r.h<W*0.2||r0.fill<0.8)continue;const who=r.x+r.w>W*0.88&&r.x>W*0.3?'me':r.x<W*0.2&&r.x+r.w<W*0.9?'them':null;if(who)out.push({...r,who,kind:r0.fill>=0.95?'photo':'sticker',fill:r0.fill})} // 꽉 찬 네모 = 사진, 모양이 덜 찬 큰 그림 = 색 있는 이모티콘(전엔 통째로 빠짐)
+  return out}
 function bubbles(img,app){const W=img.width,H=img.height,{y,w}=masks(img,app),minA=(W/750)**2*1500;
   const b=[...comps(close(y,W,H),W,H,minA).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.02&&r.x<W*0.2).map(r=>({...r,who:'them'}))];
+  if(b.length)for(const ph of photos(img,b))b.push(ph);
   return b.sort((a,c)=>a.y-c.y||a.x-c.x)}
 // 가림 상자(상대 이름 머리 띠·프로필 원·이름표) — 분석 전에 이미지에서 지운다
 function maskRects(img,bub){const W=img.width,r=[[0,0,W,Math.round(W*0.30)]];let prev=null;
