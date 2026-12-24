@@ -68,6 +68,15 @@ function lines(src,r){const cv=prep(src,r,128/Math.max(1,r.h)),W=cv.width,H=cv.h
 // 12/23 21시 관점②: 받침 있는 한 글자 단답('응'·'웅'·'엉'·'넵')은 윗글자와 받침 사이 빈 줄 때문에 글자 줄이 2개로 세져
 // 여러 줄 모드로 읽혀 '으 ='·'으 으'·'어 2'·'너| 버'가 됨(단답이 단답으로 안 세져 관심 없는 상대 점수가 올라감).
 // 좁은 말풍선(가로가 세로의 1.6배 미만 = 1~2글자)이고 높이가 두 줄 상한 아래면 한 줄 모드로도 읽어 확신도가 높은 쪽을 쓴다.
+// 12/24 09시 관점②: 캡처 속 '삭제된 메시지입니다.'(앞에 ⓘ가 '0)'·'(!)'로 읽힘)·'보이스톡 12:34'·'보이스톡 취소'·주소(https://…)가 글로 남아
+// 10글자 긴 답장·엉뚱한 낱말로 세지고 답장 예시가 그 말을 따라가던 것 → 대화 파일(kakao.js)과 같은 자리 표시. 말풍선 전체가 그 모양일 때만(보통 말 '보이스톡 할래?'는 그대로).
+function media(t){const c=String(t||'').replace(/^[^가-힣A-Za-z]{0,5}/,'').trim();
+  if(/^삭제된 ?메시지(입니다)?\.?$/.test(c))return '(삭제된 메시지)';
+  if(/^(보이스톡|페이스톡|라이브톡) ?\d{1,2} ?[:.;] ?\d{2}([:.;]\d{2})?$/.test(c))return '(통화)';
+  if(/^(부재중 ?)?(보이스톡|페이스톡|라이브톡)( ?해요| ?취소| ?부재중| ?통화 ?취소)?$/.test(c))return '(통화 시도)';
+  const u=String(t||'').replace(/([^\s가-힣]*:\/\/|www\.)[^\s가-힣]*/gi,' (링크) ').replace(/\s+/g,' ').trim();
+  if(u!==String(t||'').trim()){const r=u.replace(/\(링크\)/g,'').replace(/[^가-힣A-Za-z0-9ㄱ-ㅎㅏ-ㅣ]/g,'');return r?u:'(링크)'}
+  return t}
 async function readBest(worker,c,b,multi,W){const t=await read(worker,c,b,multi);if(!multi||b.h>W*0.16||b.w>=b.h*1.6)return t;
   const c1=read.conf,e1=read.emoji,t1=await read(worker,c,b,false);if(read.conf>c1)return t1;read.emoji=e1;return t}
 async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.height,c=document.createElement('canvas');c.width=W;c.height=H;
@@ -75,6 +84,7 @@ async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.h
   for(const b0 of bub){const b=b0.reply?{...b0,y:b0.reply.bottom+Math.round(W*0.006),h:b0.y+b0.h-b0.reply.bottom-Math.round(W*0.006)}:b0,multi=b.h>W*0.16||(b.h>W*0.075&&lines(c,b)>1) /* 12/23: 한 줄 말풍선(높이 약 0.095W)도 round(h/0.05W)=2라 여러 줄 모드(psm6·2배)로 읽혀 주말→수말·헐→얼 — 글자 줄 수를 세어 한 줄이면 한 줄 모드 */; // 답장 말풍선은 줄 아래 새 말만
     // 이모티콘·스티커는 글자를 읽지 않는다(그림을 읽으면 엉뚱한 글자가 나온다) — 대화 파일과 같은 '(이모티콘)' 자리 표시
     let t=b.kind==='emoticon'?'(이모티콘)':b.kind==='photo'?'(사진)':E.hide(fixShort(E.tidy(await readBest(worker,c,b,multi,W)),c,b));
+    t=media(t); // 12/24 09시 관점②: 삭제된 메시지·보이스톡·주소 말풍선을 대화 파일과 같은 자리 표시로
     if(/^[0oO]$/.test(t.trim())&&b.w<b.h*1.3)t='어'; // 12/23 관점②: 한 글자 말풍선 '어'가 1.5배 읽기에서 '0'(확신도 더 높음)으로 읽힘 — 한 글자짜리 카톡 말이 숫자 0만인 경우보다 '어'가 훨씬 흔함('ㅇ'은 그대로 'ㅇ'으로 읽힘)
     if(!t.replace(/[^가-힣A-Za-z0-9ㄱ-ㅎㅏ-ㅣ]/g,'')&&read.emoji)t='(이모티콘)'; // 이모지만 보낸 말풍선 — 대화 파일의 자리 표시와 같게
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
@@ -92,5 +102,5 @@ async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.h
   for(const b of bub)if(b.reply)x.fillRect(b.x,b.y,b.w,b.reply.top-b.y); // 답장 말풍선 위쪽('OO에게 답장'·원문) 가림
   for(const m of msgs)if(m.text.includes('[번호 가림]')||m.text.includes('[메일 가림]'))x.fillRect(m.box.x,m.box.y,m.box.w,m.box.h);
   return {msgs:msgs.map(({who,text,min,brk})=>brk?{who,text,min,brk}:{who,text,min}),result:S.interest(msgs),masked:c}}
-root.MaeumPipeline={analyze,prep,otsu,corners,emoji,glyphHoles,fixShort};
+root.MaeumPipeline={analyze,prep,otsu,corners,emoji,glyphHoles,fixShort,media};
 })(this);

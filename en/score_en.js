@@ -60,7 +60,10 @@ function turns(msgs,ts){const out=[];for(let i=0;i<msgs.length;i++){const m=msgs
 // 12/24 01h viewpoint 1: questions that drop 'are' ('u up', 'you free tmrw', 'u ok') weren't counted without a '?'
 const ASKDROP=/^\s*(you|u|ya)\s+(up|free|ok|okay|good|alright|home|there|around|awake|busy|coming)\b/i;
 const ASKQ=/^(what|where|when|who|why|how|did|do|does|are|r|is|was|were|have|can|will|would|wanna|want to)\b(?!.*\b(a day|cool|crazy|nice)\b).*\b(you|u|your|ur|ya)\b/i;
-function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=normTimes(msgs),T=turns(msgs,ts),them=T.filter(m=>m.who==='them'),me=T.filter(m=>m.who==='me');
+// 12/24 09h (perspective 1): placeholders such as '(photo)' were scored as words — 'photo' is in POS, so every photo the other person sent added
+// a positive-word hit (+14 on an 8-message chat). Like the Korean score (12/21), a whole-message placeholder is a wordless reaction.
+const PH=/^\((photo|media|emoji|deleted|call|location|link|email|number|video|sticker|gif|voice message|file)\)$/i,ph=t=>PH.test(String(t).trim())?'··':String(t);
+function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(ph(m.text))}));const ts=normTimes(msgs),T=turns(msgs,ts),them=T.filter(m=>m.who==='them'),me=T.filter(m=>m.who==='me');
  if(!them.length)return {score:5,parts:{'No replies':-45}};
  const p={};const ratio=them.length/Math.max(1,me.length);p['Reply ratio']=clamp(-15,12,(ratio-0.8)*20);
  const lt=mean(them.map(m=>wlen(m.text))),lm=me.length?mean(me.map(m=>wlen(m.text))):lt;
@@ -82,7 +85,7 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(m.text)}));const ts=n
 // 12/24 viewpoint 4: reply-speed note uses the measured median gap (same rule as the score, gaps over 6 h left out) — a number only.
 function lagMed(msgs){const ts=normTimes(msgs),T=turns(msgs,ts),a=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null&&T[i].t0-T[i-1].t1<=MAXLAG)a.push(Math.max(0,T[i].t0-T[i-1].t1));
  return a.length?median(a):null}
-function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>canon(String(m.text)));const pos=[];
+function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>canon(ph(String(m.text))));const pos=[];
  for(const t of them)for(const w of POS)if(hitCue(t,w)){const x=w.trim();if(!pos.includes(x))pos.push(x)}
  let short=0,put=0,no=0;for(const t of them){if(isShortEn(t))short++;else if(REJ.has(words(t).join(' '))||isDecline(t)||softNo(t))no++;else if(NEG.some(w=>askFree(t).includes(w)))put++}
  let lag=null;try{lag=lagMed(msgs)}catch(_){}

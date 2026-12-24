@@ -246,7 +246,7 @@ function netShow(msgs){const N=(window.__net||[]).filter(n=>n.t>=T0),txt=msgs.ma
   const leak=N.filter(n=>{const all=n.body+' '+decodeURIComponent(n.q||'');return txt.some(t=>all.includes(t))});
   $('netbox').hidden=false;$('netbox').classList.toggle('bad',leak.length>0);
   $('netBig').innerHTML=leak.length?'Requests containing chat text: <b>'+leak.length+'</b>':'Chat text sent this time: <b>0 bytes</b>';
-  $('netSub').textContent=leak.length?'This should never happen. Please close the page and email deloshopdelo@gmail.com.':(N.length?(N.length>2?'We checked all '+N.length+' requests':N.length===2?'We checked both requests':'We checked the one request')+' this page sent. None contain your chat.':'This page sent nothing while reading your chat.');
+  $('netSub').textContent=leak.length?'This should never happen. Please close the page and email deloshopdelo@gmail.com.':(N.length?(N.length>2?'We checked all '+N.length+' requests':N.length===2?'We checked both requests':'We checked the one request')+' this page sent. '+(N.length===1?'It doesn\'t':N.length===2?'Neither':'None')+' contain'+(N.length===1?'':N.length===2?'s':'')+' your chat.':'This page sent nothing while reading your chat.');
   const ol=$('netList');ol.textContent='';
   if(!N.length){const li=document.createElement('li');li.textContent='No requests sent';ol.appendChild(li)}
   for(const n of N){const li=document.createElement('li');let ev='';try{ev=JSON.parse(n.body).ev||''}catch(_){}

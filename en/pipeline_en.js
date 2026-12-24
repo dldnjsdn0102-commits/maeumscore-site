@@ -52,10 +52,19 @@ async function read(worker,src,r,multi){const base=multi?2.0:64/Math.max(1,r.h);
 function lines(src,r){const cv=prep(src,r,128/Math.max(1,r.h)),W=cv.width,H=cv.height,d=cv.getContext('2d').getImageData(0,0,W,H).data,run=[];let s=-1;
   for(let y=0;y<=H;y++){let on=false;if(y<H)for(let x=0;x<W;x++)if(d[4*(y*W+x)]<128){on=true;break}if(on&&s<0)s=y;if(!on&&s>=0){run.push(y-s);s=-1}}
   const mx=Math.max(0,...run);return run.filter(h=>h>mx/4).length}
+// 12/24 09h (perspective 2): a screenshot's 'This message was deleted' / 'Missed voice call' / 'Voice call 2:31' / bare link stayed as words,
+// so a deleted message counted as a 5-word reply and the reply ideas followed it. Same placeholders as chatfile_en.js, only when the whole bubble is that shape.
+function media(t){const c=String(t||'').replace(/^(?:[A-Za-z]?[^A-Za-z\s]{1,4}\s+|[^A-Za-z]{0,5})/,'').trim(); // icon read as '@ ', '© ', 't, '
+  if(/^(this message was deleted|you deleted this message)\.?$/i.test(c))return '(deleted)';
+  if(/^(missed )?(voice|video) call( ?[,·.] ?)?( ?\d{1,2}[:.]\d{2}([:.]\d{2})?| ?\d+ ?(sec|min|hr|s|m|h)\w*| ?no answer| ?tap to call back)?$/i.test(c))return '(call)';
+  const u=String(t||'').replace(/([^\s]*:\/\/|www\.)\S*/gi,' (link) ').replace(/\s+/g,' ').trim();
+  if(u!==String(t||'').trim()){const r=u.replace(/\(link\)/g,'').replace(/[^A-Za-z0-9]/g,'');return r?u:'(link)'}
+  return t}
 async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.height,c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');x.drawImage(bitmap,0,0);const img=x.getImageData(0,0,W,H),bub=E.bubbles(img),msgs=[];
   for(const b of bub){const multi=b.h>W*0.16||(b.h>W*0.075&&lines(c,b)>1) /* 12/23: 한 줄 말풍선(높이 약 0.095W)도 round(h/0.05W)=2라 여러 줄 모드(psm6·2배)로 읽혀 주말→수말·헐→얼 — 글자 줄 수를 세어 한 줄이면 한 줄 모드 */;
-    let t=b.kind==='photo'?'(photo)':b.kind?'(media)':E.hide(E.tidy(await read(worker,c,b,multi)));if(!t.replace(/[^A-Za-z0-9]/g,'')&&read.emoji)t='(emoji)'; // emoji-only bubble
+    let t=b.kind==='photo'?'(photo)':b.kind?'(media)':E.hide(E.tidy(await read(worker,c,b,multi)));t=media(t); // 12/24 09h: deleted / call / link bubbles -> same placeholders as the chat file
+    if(!t.replace(/[^A-Za-z0-9]/g,'')&&read.emoji)t='(emoji)'; // emoji-only bubble
     const tr=b.who==='me'?{x:Math.max(0,b.x-Math.trunc(W*0.2)),y:b.y+(b.h>>1),w:Math.min(b.x,Math.trunc(W*0.2)),h:b.h-(b.h>>1)}
                           :{x:b.x+b.w,y:b.y+(b.h>>1),w:Math.min(W-b.x-b.w,Math.trunc(W*0.2)),h:b.h-(b.h>>1)};
     // 12/24 관점②: photos/stickers are tall, so the time strip beside them (lower half) was too tall to read the tiny time → read only the bottom 7%-of-width strip
@@ -68,5 +77,5 @@ async function analyze(worker,timeWorker,bitmap){const W=bitmap.width,H=bitmap.h
   x.fillStyle='#282828';for(const r of E.maskRects(img,bub))x.fillRect(r[0],r[1],r[2]-r[0],r[3]-r[1]);for(const b of bub)if(b.kind==='photo')x.fillRect(b.x,b.y,b.w,b.h); // photos can show faces/places
   for(const m of msgs)if(m.text.includes('[number hidden]')||m.text.includes('[email hidden]'))x.fillRect(m.box.x,m.box.y,m.box.w,m.box.h);
   return {msgs:msgs.map(({who,text,min,brk})=>brk?{who,text,min,brk}:{who,text,min}),result:S.interest(msgs),masked:c}}
-root.MaeumPipelineEN={analyze,prep,otsu,corners,emoji};
+root.MaeumPipelineEN={analyze,prep,otsu,corners,emoji,media};
 })(this);
