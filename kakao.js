@@ -28,12 +28,15 @@ function csvSplit(line){const out=[];let cur='',q=false;for(let i=0;i<line.lengt
   if(q){if(c==='"'){if(line[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
   else if(c==='"')q=true;else if(c===','){out.push(cur);cur=''}else cur+=c}out.push(cur);return {fields:out,open:q}}
 // 12/23 관점③: 여러 장 보낸 사진('사진 3장')·통화 기록('페이스톡 12:34'=통화, '보이스톡 해요'·취소·부재중=통화 시도)·파일('파일: 이름.pdf')이 글로 세지던 것 → 자리 표시
-const PLACE_RE=[[/^사진 \d+장$/,'(사진)'],[/^동영상 \d+개$/,'(동영상)'],[/^(보이스톡|페이스톡) ?\d{1,2}:\d{2}(:\d{2})?$/,'(통화)'],[/^(보이스톡|페이스톡)( 해요| 취소| 부재중| 통화 ?취소)?$/,'(통화 시도)'],[/^(Voice Call|Face Talk|Video Call) \d{1,2}:\d{2}(:\d{2})?$/i,'(통화)'],[/^(Voice Call|Face Talk|Video Call)( Canceled| Missed)?$/i,'(통화 시도)'],[/^파일: ?.+\.\w{2,5}$/,'(파일)'],[/^\d+ (Photos|Videos)$/,'(사진)'],
+const PLACE_RE=[[/^사진 \d+장$/,'(사진)'],[/^동영상 \d+개$/,'(동영상)'],[/^(보이스톡|페이스톡) ?\d{1,2}:\d{2}(:\d{2})?$/,'(통화)'],[/^(보이스톡|페이스톡)( 해요| 취소| 부재중| 통화 ?취소)?$/,'(통화 시도)'],[/^(Voice Call|Face Talk|Video Call) \d{1,2}:\d{2}(:\d{2})?$/i,'(통화)'],[/^(Voice Call|Face Talk|Video Call)( Canceled| Missed)?$/i,'(통화 시도)'],[/^파일: ?.+\.\w{2,5}$/,'(파일)'],[/^\d+ (Photos|Videos)$/i,'(사진)'],[/^\((Emoticon|Sticker)s?\)$/i,'(이모티콘)'],[/^(Emoticons?|Stickers?)$/i,'(이모티콘)'],
   [/^연락처: ?.+$/,'(연락처)'],[/^지도: ?.+$/,'(지도)'],[/^샵검색: ?.+$/,'(샵검색)'],[/^라이브톡 ?\d{1,2}:\d{2}(:\d{2})?$/,'(통화)'],[/^라이브톡( 해요| 취소| 부재중)?$/,'(통화 시도)']];
 // 12/23 21시 관점③·⑧: 공유한 연락처('연락처: 김철수' — 남의 이름)·지도('지도: 주소')·샵검색이 글 그대로 읽혀 이름·주소가 '읽은 내용'에 나오고 긴 말로 세지던 것 → 자리 표시(점수에선 낱말 없는 반응). 라이브톡도 통화와 같게
 // 12/23 22시 관점③·⑧: 주소(링크)가 글 그대로 남아 '읽은 내용'에 나오고 긴 말로 세지던 것 → '(링크)'(영어판 '(link)'와 같음), 송금 금액 줄은 '(송금)'.
 const URLK=/\b(?:https?:\/\/|www\.)[^\s]+/gi;
-function clean(t){t=(t||'').replace(URLK,'(링크)').replace(/^(카카오페이 )?송금 ?[\d,]+원.*$/,'(송금)').replace(PHONE,'(번호)').replace(EMAIL,'(메일)').replace(/\s+/g,' ').trim();if(PLACE[t])return PLACE[t];for(const [re,p] of PLACE_RE)if(re.test(t))return p;return t}
+// 12/24 11시 관점③·⑧: '정산 요청 25,000원'·'10,000원 송금 받기 완료'·영어 설정 'Sent ₩10,000'처럼 말풍선 전체가 송금·정산 알림인데 금액이 '읽은 대화'에 남고 긴 말로 세지던 것 → '(송금)'.
+// 말풍선 전체가 그 모양일 때만('송금했어 확인해봐'·'정산 요청할게 25,000원이야'는 그대로). '샵검색 : 강남 맛집'처럼 쌍점 앞 띄어쓰기, 영어 '2 photos'·'(Emoticon)'도 자리 표시.
+const PAY=/^(?:(?:카카오페이|토스) ?)?(?:송금|정산|송금봉투|이체)(?: ?(?:요청|받기|완료|도착|취소|했습니다|되었습니다))*:? ?₩? ?[\d,]+ ?원?(?: ?(?:요청|받기|완료|도착|취소|했습니다|되었습니다))*\.?$|^₩? ?[\d,]+ ?원? ?(?:송금|정산|이체)(?: ?(?:요청|받기|완료|도착|취소|했습니다|되었습니다))*\.?$|^(?:Sent|Received|Transferred|Money (?:sent|received)|Payment (?:sent|received|request(?:ed)?)|Request(?:ed)? money)[: ]+(?:₩|KRW ?)?[\d,]+(?: ?won)?\.?$/i;
+function clean(t){t=(t||'').replace(URLK,'(링크)').replace(/^(카카오페이 )?송금 ?[\d,]+원.*$/,'(송금)').replace(PHONE,'(번호)').replace(EMAIL,'(메일)').replace(/\s+/g,' ').trim();if(PLACE[t])return PLACE[t];if(PAY.test(t))return '(송금)';t=t.replace(/^(연락처|지도|샵검색|파일)\s+:/,'$1:');for(const [re,p] of PLACE_RE)if(re.test(t))return p;return t}
 function parse(text){
   text=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const lines=text.split('\n'),msgs=[];let day='',last=null,csvBuf=null;
   for(let raw of lines){
