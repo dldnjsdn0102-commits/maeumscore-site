@@ -72,7 +72,8 @@ function lines(src,r){const cv=prep(src,r,128/Math.max(1,r.h)),W=cv.width,H=cv.h
 // 10글자 긴 답장·엉뚱한 낱말로 세지고 답장 예시가 그 말을 따라가던 것 → 대화 파일(kakao.js)과 같은 자리 표시. 말풍선 전체가 그 모양일 때만(보통 말 '보이스톡 할래?'는 그대로).
 function media(t){const c=String(t||'').replace(/^[^가-힣A-Za-z]{0,5}/,'').trim();
   if(/^삭제된 ?메시지(입니다)?\.?$/.test(c))return '(삭제된 메시지)';
-  if(/^(보이스톡|페이스톡|라이브톡) ?\d{1,2} ?[:.;] ?\d{2}([:.;]\d{2})?$/.test(c))return '(통화)';
+  if(/^(보이스톡|페이스톡|라이브톡|통화 ?(시간)?) ?\d{1,2} ?[:.;] ?\d{2}([:.;]\d{2})?$/.test(c))return '(통화)';
+  if(/^(카카오페이 ?)?송금( ?받기)?( ?완료)? ?[\d,.]+ ?원$/.test(c))return '(송금)'; // 송금 말풍선(금액은 점수와 상관없고 개인 정보)
   if(/^(부재중 ?)?(보이스톡|페이스톡|라이브톡)( ?해요| ?취소| ?부재중| ?통화 ?취소)?$/.test(c))return '(통화 시도)';
   const u=String(t||'').replace(/([^\s가-힣]*:\/\/|www\.)[^\s가-힣]*/gi,' (링크) ').replace(/\s+/g,' ').trim();
   if(u!==String(t||'').trim()){const r=u.replace(/\(링크\)/g,'').replace(/[^가-힣A-Za-z0-9ㄱ-ㅎㅏ-ㅣ]/g,'');return r?u:'(링크)'}
