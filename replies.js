@@ -172,6 +172,8 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&[...t].length<=40)out.push(t)};
  const last0=msgs[msgs.length-1],last=last0&&Object.assign({},last0,{text:nz(last0.text)});
  if(last&&last.who==='them'&&(/[?？]/.test(last.text)||(/(어때|어땠어|뭐해|했어|봤어|먹었어)\s*$/.test(last.text.trim())&&!/미안|고마|시험|면접|발표|도착|고생|수고|연락|잘했|축하|^(나|난|나는|나도|저|저는|저도)\s/.test(last.text.trim())))){const q=last.text.trim(),hit=P.answer[q]||(P.qa.find(([re])=>re.test(q))||[])[1];if(hit)add(pick(hit))}
+ // 12/24 09시 관점④: 상대의 마지막이 '(통화 시도)'(보이스톡 취소·부재중)·'(링크)'면 일반 답장만 나오던 것 → 그 차례에 맞는 첫 답장(캡처도 12/24부터 같은 자리 표시)
+ if(last&&last.who==='them'){const lt=String(last0.text).trim();if(lt==='(통화 시도)')add('아까 전화했었네! 무슨 일 있어?');else if(lt==='(링크)')add('보내 준 거 지금 볼게 ㅎㅎ')}
  // 12/23 관점④: 내가 '잘 자'로 대화를 끝냈으면 지금 더 보낼 말이 아니라 다음 날 먼저 말 걸 때 쓸 예시를 준다(밤에 연달아 보내기 방지).
  if(last&&last.who==='me'){const r0=react(last.text);if(r0&&r0[0]==='bye'){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}}
  // 12/24 관점④: '메리 크리스마스! 오늘 뭐 해?'처럼 인사 뒤 질문이면 질문 답만 나와 인사를 못 본 척하던 것 → 답 다음에 인사 받기

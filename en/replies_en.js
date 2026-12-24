@@ -150,6 +150,8 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&t.length<=60)out.push(t)};
  const last0=msgs[msgs.length-1],last=last0&&Object.assign({},last0,{text:nz(last0.text)});
  if(last&&last.who==='them'&&/\?|how was|wbu|hbu|what about you|^(so |and )?what are you (up to|doing)\b/i.test(last.text) /* 12/24 09h: 'what are you up to' with no '?' (and 'wyd rn') got 'Want to pick a day…' */){const hit=(QA.find(([re])=>re.test(last.text))||[])[1];if(hit)add(pick(hit))}
+ // 12/24 09h perspective 4: their last bubble is a bare link -> got only generic ideas
+ if(last&&last.who==='them'&&String(last0.text).trim()==='(link)')add('Ooh, checking it out now!');
  if(last&&last.who==='me'){const r0=react(last.text);if(r0&&r0[0]==='bye'){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}}
  // 12/24 viewpoint 4: 'merry christmas! what are you up to?' answered only the question → greet back after the answer
  if(out.length&&last.who==='them'){const g=REACT.find(r=>['xmas','newyear','morning','gotcong','bday'].includes(r[0])&&r[1].test(String(last.text)));if(g)add(g[2][0])}
