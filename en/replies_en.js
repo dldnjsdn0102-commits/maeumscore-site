@@ -39,6 +39,7 @@ const QA=[[/^\s*(are )?you (ok|okay|alright|good)\s*\?/i,['Yeah I\'m okay :) tha
  // 'can i call you?', 'did you sleep well?', 'your type', siblings/school/sign, 'where are you' (ask back without 'where are you?', which reads like checking up)
  [/why (didn'?t|didnt|did ?n'?t|haven'?t|havent) (you|u) (text|reply|answer|call)|why (are|r) (you|u) (so )?(late|slow) (to|replying)/i,['Sorry! It got a bit hectic. How was your day?','Sorry :( things finally calmed down']],
  [/what (are|r) (you|u) (making|having|eating|getting) for (dinner|lunch|breakfast)/i,['Haven\'t decided yet! Any ideas?','Still thinking haha what about you?']],
+ [/^(talk|text|chat) (tomorrow|tmrw|later)\s*\?/i,['Yes! Talk tomorrow :)','Of course haha, good night!']],
  [/did (you|u) (see|watch|catch) the (game|match|fight|race)\b/i,['Not yet! Who won?','Only the highlights haha, was it good?']], // 12/24 09h perspective 4
  [/what do (you|u) think of me|how do (you|u) see me/i,['You\'re really fun to talk to :)','You seem great haha why do you ask?']],
  [/(think|thought|thinking) (about|of) me/i,['Haha yes :) did you?','Of course haha did you?']],
@@ -127,6 +128,16 @@ const REACT=[
  ['sorry',/\b(sorry|my bad)\b/i,['No worries at all!','All good, don\'t worry about it :)']],
  ['hungry',/\b(hungry|starving)\b/i,['What are you craving?','Go eat something good!']],
  // 12/24 09h perspective 4 (30 last messages): these got only generic ideas, and 'my mom is visiting this weekend' got 'Any plans for the weekend?' (they just said)
+ ['guess',/^(guess what|you(?:'ll| will) never guess)\b/i,['What?? Tell me!','Omg what happened?']],
+ ['parcel',/\b(my )?(package|parcel|order) (came|arrived|is here)\b/i,['Ooh what did you get?','Yay! What did you order?']],
+ ['traffic',/\b(stuck in traffic|traffic is (so )?(bad|crazy|awful))\b/i,['Ugh that\'s the worst, hang in there!','Noo, hope it clears up soon']],
+ ['outfriends',/\b(heading|going) out with (friends|the girls|the guys|my friends)\b/i,['Have fun tonight!','Enjoy! Tell me about it later haha']],
+ ['battery',/\b(phone|battery) (is )?(about to die|dying|almost dead|at \d+%)/i,['Go charge it haha, talk later!','Haha okay, text me when it\'s charged']],
+ ['song',/\b(listen to this( song)?|this song is|you have to hear this)\b/i,['Ooh I\'ll give it a listen!','Playing it now haha']],
+ ['failtest',/\b(i )?(failed|bombed|flunked) (my|the) (test|exam|quiz)\b/i,['Aw I\'m sorry :( you\'ll get it next time','That sucks :( want to talk about it?']],
+ ['watching',/\b(i'?m|im|just) watching (a |the )?(movie|show|film|series|netflix)\b/i,['Ooh what are you watching?','Nice, is it good?']],
+ ['boss',/\b(my )?(boss|manager|coworker) is (so )?(annoying|the worst|driving me crazy)\b/i,['Ugh sounds rough, what happened?','That sounds so annoying :( hang in there']],
+ ['tgif',/\b(finally friday|tgif|happy friday)\b/i,['Finally! Any plans for the weekend?','Yesss we made it haha']],
  ['mondays',/\b(ugh|happy|hate) mondays?\b|\bmondays? (suck|again|are the worst)\b|case of the mondays/i,['Mondays are the worst haha hang in there!','Ugh same, almost through it lol']],
  ['sweet',/\b(you'?re|ur|you are|youre) (so |really |too )?(sweet|cute|kind|nice|funny)\b/i,['Haha you are too :)','Stop it, you\'re making me smile lol']],
  ['tease',/\b(you'?re|ur|you are|youre) (so |such a |a )?(weird|silly|dork|goof|crazy|ridiculous)\b/i,['Haha you love it though','Takes one to know one lol']],
