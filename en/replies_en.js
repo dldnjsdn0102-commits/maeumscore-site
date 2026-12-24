@@ -3,7 +3,7 @@
 (function(root){
 // 12/23 관점④: 한국어판과 같게 — not/don't/never·hate 붙은 말은 주제로 안 씀(추위 제외), work는 묻는 말·쉬었다는 말이면 안 씀, weather와 cold 나눔
 const NEGT=/\b(not|don'?t|doesn'?t|didn'?t|never|no longer|hate|isn'?t|aren'?t|not really)\b|n't\b/;
-function topicOk(t,m){if(t==='photo'&&/send me|send (a|one)|can (you|u) send|thanks for (sending|the)|show me|\?\s*$/.test(m))return false;if(t==='cold')return !/(caught|have|got|had) a cold/.test(m);if(NEGT.test(m))return false;if(t==='work'&&/work(ing)? ?out/.test(m))return false;if(t==='work'&&(/\?\s*$/.test(m)||/day off|off today|vacation|holiday/.test(m)))return false;return true}
+function topicOk(t,m){if(t==='photo'&&/send me|send (a|one)|can (you|u) send|thanks for (sending|the)|show me|\?\s*$/.test(m))return false;if(t==='cold')return !/(caught|have|got|had) a cold/.test(m);if(t==='weekend'&&(/\?\s*$/.test(m)||/\b(visiting|coming over|in town|going|gonna|want|wanna|have to|i have|i'?ve got|plans?|working|busy|free|was|were|had|did|went|last)\b/.test(m)))return false; /* 12/24 perspective 4: 'Any plans for the weekend?' only when they haven't already said a plan, asked about it, or talked about a past weekend */if(NEGT.test(m))return false;if(t==='work'&&/work(ing)? ?out/.test(m))return false;if(t==='work'&&(/\?\s*$/.test(m)||/day off|off today|vacation|holiday/.test(m)))return false;return true}
 // 12/23 22시 관점④(보드 770): 'coffee'만 나와도 'That cafe looks cozy'(카페 사진을 본 듯한 말)가 나오던 것 → coffee·cafe 나눔, 사진 없이도 맞는 말로.
 // 낱말 앞부분만 맞춰 'pick a day'·'picnic'이 사진, 'workout'이 일로 잡히던 것 → 낱말 끝까지 맞춤(복수·-ing·-ed만 허용).
 const TOPIC=[['coffee','coffee'],['cafe','cafe'],['movie','movie'],['film','movie'],['restaurant','food'],['ramen','food'],['dinner','food'],['lunch','food'],['pic','photo'],['photo','photo'],['weekend','weekend'],['weather','weather'],['cold','cold'],['freezing','cold'],['work','work'],['busy','work'],['project','work'],['hike','outdoors'],['hiking','outdoors']];
@@ -38,6 +38,8 @@ const QA=[[/^\s*(are )?you (ok|okay|alright|good)\s*\?/i,['Yeah I\'m okay :) tha
  // 12/24 viewpoint 4, 2nd pass (18 more lines, all off): 'why didn't you text me?', 'what do you think of me?', 'what are you doing tomorrow?' (got 'Just finished my stuff!'),
  // 'can i call you?', 'did you sleep well?', 'your type', siblings/school/sign, 'where are you' (ask back without 'where are you?', which reads like checking up)
  [/why (didn'?t|didnt|did ?n'?t|haven'?t|havent) (you|u) (text|reply|answer|call)|why (are|r) (you|u) (so )?(late|slow) (to|replying)/i,['Sorry! It got a bit hectic. How was your day?','Sorry :( things finally calmed down']],
+ [/what (are|r) (you|u) (making|having|eating|getting) for (dinner|lunch|breakfast)/i,['Haven\'t decided yet! Any ideas?','Still thinking haha what about you?']],
+ [/did (you|u) (see|watch|catch) the (game|match|fight|race)\b/i,['Not yet! Who won?','Only the highlights haha, was it good?']], // 12/24 09h perspective 4
  [/what do (you|u) think of me|how do (you|u) see me/i,['You\'re really fun to talk to :)','You seem great haha why do you ask?']],
  [/(think|thought|thinking) (about|of) me/i,['Haha yes :) did you?','Of course haha did you?']],
  [/(doing|up to|plans).{0,6}(tomorrow|tmrw|tmr)/i,['Probably just relaxing at home haha you?','No plans yet! What about you?']],
@@ -91,7 +93,7 @@ const REACT=[
  ['brb',/\bbrb\b|\bbe right back\b|\b(gonna|going to|need to|taking a) shower\b|\bgive me a (sec|min)\b|\bone sec\b/i,['Sure, take your time!','Okay haha see you in a bit']],
  ['insomnia',/\b(can'?t|cant|couldn'?t) sleep\b|\bnot sleepy\b/i,['Try some warm tea and lying down :)','Same haha what\'s on your mind?']],
  ['full',/\b(so|too|super) full\b|\bate too much\b|\bstuffed\b/i,['Haha what did you have?','Sounds like a good meal lol what was it?']],
- ['bye',/good ?night|\bgn\b|going to (bed|sleep)|gonna (sleep|crash)|heading to bed|sweet dreams/i,['Good night! Sweet dreams :)','That was fun, sleep well!','Night! Talk tomorrow :)']],
+ ['bye',/good ?night|\bgn\b|night ?night|nighty? ?night|\bnite\b|going to (bed|sleep)|gonna (sleep|crash)|heading to bed|sweet dreams/i,['Good night! Sweet dreams :)','That was fun, sleep well!','Night! Talk tomorrow :)']],
  // 12/23 22h viewpoint 4 (40 sample last messages, 18 off): offers to meet → pick a day (no topic/plan lines), trips, rain/snow, workouts, waking up, sleepy, pets, hair, payday, plans to go somewhere
  ['offer',/\b(let'?s|we should)\s+(get|grab|go|hang|meet|do|see)\b|\b(wanna|want to)\s+(get|grab|hang|meet)\b.*\b(sometime|together|with me)\b/i,['Yes! When works for you?','I\'d love that, let\'s pick a day!']],
  ['sick',/\b(sick|caught a cold|have a cold|got a cold|fever|flu|headache)\b/i,['Oh no, are you okay? Did you take something?','Feel better soon! Get some rest tonight','That sounds rough :( take it easy']],
@@ -123,7 +125,14 @@ const REACT=[
  ['funny',/so funny|hilarious|cracked me up/i,['Haha what happened? Tell me!']],
  ['thanks',/\b(thanks|thank you|thx|ty)\b/i,['Anytime :)','Of course! Happy to help haha']],
  ['sorry',/\b(sorry|my bad)\b/i,['No worries at all!','All good, don\'t worry about it :)']],
- ['hungry',/\b(hungry|starving)\b/i,['What are you craving?','Go eat something good!']]];
+ ['hungry',/\b(hungry|starving)\b/i,['What are you craving?','Go eat something good!']],
+ // 12/24 09h perspective 4 (30 last messages): these got only generic ideas, and 'my mom is visiting this weekend' got 'Any plans for the weekend?' (they just said)
+ ['mondays',/\b(ugh|happy|hate) mondays?\b|\bmondays? (suck|again|are the worst)\b|case of the mondays/i,['Mondays are the worst haha hang in there!','Ugh same, almost through it lol']],
+ ['sweet',/\b(you'?re|ur|you are|youre) (so |really |too )?(sweet|cute|kind|nice|funny)\b/i,['Haha you are too :)','Stop it, you\'re making me smile lol']],
+ ['tease',/\b(you'?re|ur|you are|youre) (so |such a |a )?(weird|silly|dork|goof|crazy|ridiculous)\b/i,['Haha you love it though','Takes one to know one lol']],
+ ['airport',/\b(at|to) the airport\b|\b(about to board|boarding now|my flight)\b/i,['Ooh where are you headed?','Safe flight! Text me when you land :)']],
+ ['cooking',/\b(i'?m|im|just) (cooking|making|baking)\b/i,['That sounds so good, save me some haha','Chef mode! Send a pic when it\'s done']],
+ ['visit',/\b(mom|dad|parents|family|sister|brother|grandma|grandpa|cousins?)\b.{0,20}\b(is |are )?(visiting|coming over|in town|coming to visit)\b/i,['Oh nice! Have fun with them :)','Aw that\'s nice, enjoy the time together!']]];
 const NOTCARE=/\b(not|no longer|isn'?t|wasn'?t|never)\s+(that\s+|so\s+|too\s+)?(tired|sick|sad|stressed)\b|feel(ing)? better/i;
 function react(t){t=String(t);if(/\?\s*$/.test(t))return null;for(const r of REACT)if(r[1].test(t)&&!(r[0]==='care'&&NOTCARE.test(t))&&!(r[0]==='funday'&&/\b(friends?|family|mom|dad|sister|brother|coworkers?|the movie|the show|the concert|the game)\b/i.test(t))&&!(r[0]==='miss'&&/\b(don'?t|do not|never|won'?t) miss\b/i.test(t))&&!(r[0]==='callme'&&/\bi'?ll\b/i.test(t))&&!(r[0]==='photoask'&&/thanks|sent|saw/i.test(t))&&!(r[0]==='luck'&&/\b(went|was|did|done|over|finished|passed|failed|bombed)\b/i.test(t)))return r;return null}
 // 'are you busy?' asked to me is not 'they are busy'
@@ -140,7 +149,7 @@ function nz(t){t=String(t);for(const [a,b] of NZ)t=t.replace(a,b);return t}
 function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&t.length<=60)out.push(t)};
  const last0=msgs[msgs.length-1],last=last0&&Object.assign({},last0,{text:nz(last0.text)});
- if(last&&last.who==='them'&&/\?|how was|wbu|hbu|what about you/i.test(last.text)){const hit=(QA.find(([re])=>re.test(last.text))||[])[1];if(hit)add(pick(hit))}
+ if(last&&last.who==='them'&&/\?|how was|wbu|hbu|what about you|^(so |and )?what are you (up to|doing)\b/i.test(last.text) /* 12/24 09h: 'what are you up to' with no '?' (and 'wyd rn') got 'Want to pick a day…' */){const hit=(QA.find(([re])=>re.test(last.text))||[])[1];if(hit)add(pick(hit))}
  if(last&&last.who==='me'){const r0=react(last.text);if(r0&&r0[0]==='bye'){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}}
  // 12/24 viewpoint 4: 'merry christmas! what are you up to?' answered only the question → greet back after the answer
  if(out.length&&last.who==='them'){const g=REACT.find(r=>['xmas','newyear','morning','gotcong','bday'].includes(r[0])&&r[1].test(String(last.text)));if(g)add(g[2][0])}
