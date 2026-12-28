@@ -107,6 +107,8 @@ const REACT=[
  // 여행 간다·비/눈·운동·일어났어·졸려·뭐 먹지·내일 쉬어·고양이(산책 아님)·가고 싶은 곳에 맞는 반응.
  // 12/24 관점④: 오늘 날짜(12/24)에 맞춰 명절 인사·'보고 싶다'·'오늘 재밌었어'·'도착했어'·'고생했어'·'연락해'·'씻고 올게'·'잠이 안 와'·'배불러'에
  // 반응 없이 '그럼 날 한번 잡아 볼까?'·'나는 괜찮았어 ㅎㅎ 너는 요즘 어때?'가 나오던 것 → 그 말에 먼저 반응.
+ // 12/28 20시 관점④: '이따 전화할게!'·'10분 뒤에 전화할게'·'내일 통화해요'(이미 정한 통화)에 '다음 주에 시간 맞으면 한번 보자!'·'쉬는 날 뭐 해?'가 나오던 것 → 받아 주고 기다리는 답, 약속·새 질문 빼기('나중에 전화할게'·묻는 말은 그대로)
+ ['willcall',/^(?!.*[?？]\s*$)(?!.*나중에).*(?:(?:이따|조금 ?이따|좀 ?이따|있다가|이따가|\d+\s?분\s?(?:뒤|후)에?|저녁에|밤에|내일|퇴근하고|끝나고|집 ?가서)\s?(?:내가\s?)?(?:전화|통화|영통|페톡|페이스톡|보이스톡)\s?(?:할게|할께|하자|해요|할게요|드릴게요|드릴게|해야지|ㄱㄱ)|통화\s?(?:기대|하고 ?싶))/,['응 좋아 ㅎㅎ 기다릴게!','알겠어 ㅎㅎ 그때 얘기하자!']],
  ['cya',/^(잘 ?가|들어가|담에 ?톡|나중에 ?톡|이따 ?봐)[\s~!.ㅎㅋ]*$/,['응 잘 가 ㅎㅎ 또 얘기하자','그래 ㅎㅎ 나중에 또 톡해!']], // 01시: 'ㅂㅂ'·'빠이' 낮 인사엔 '잘 자'가 아니라 짧게 받기
  ['hi',/^(안녕|안뇽|하이|ㅎㅇ|안녕하세요|하이루|헬로)[\s~!.ㅎㅋ]*$/,['안녕 ㅎㅎ 오늘 하루 어땠어?','하이 ㅎㅎ 뭐 하고 있었어?']],
  ['yearend',/연말\s?(잘|즐겁게|따뜻하게|행복하게)\s?(보내|보내세요|보내요)|좋은\s?연말/,['너도 연말 잘 보내 ㅎㅎ','고마워 ㅎㅎ 너도 따뜻한 연말 보내!']],
@@ -217,8 +219,8 @@ function suggest0(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=re
  // 12/24 관점④: '메리 크리스마스! 오늘 뭐 해?'처럼 인사 뒤 질문이면 질문 답만 나와 인사를 못 본 척하던 것 → 답 다음에 인사 받기
  if(out.length&&last.who==='them'){const g=REACT.find(r=>['xmas','newyear','morning','gotcong','bday'].includes(r[0])&&r[1].test(String(last.text)));if(g)add(g[2][0])}
  const re=last&&last.who==='them'&&!out.length?react(last.text):null,mode=re?re[0]:'';if(re)add(pick(re[2]));
- const quiet=mode==='bye'||mode==='care'||mode==='sick'||mode==='later'||mode==='brb'||mode==='cold'||mode==='decline'||mode==='cya'; // 끝인사·힘든 일: 약속 잡기·새 질문·'얘기 재밌다' 예시 빼고 같은 흐름의 말로 채움
- if(quiet){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else if(mode==='decline')add(P.plan[0]);else add(P.light[0]);if(out.length<3)add(P.warm[1]);return out.slice(0,3)}
+ const quiet=mode==='bye'||mode==='care'||mode==='sick'||mode==='later'||mode==='brb'||mode==='cold'||mode==='decline'||mode==='cya'||mode==='willcall'; // 끝인사·힘든 일: 약속 잡기·새 질문·'얘기 재밌다' 예시 빼고 같은 흐름의 말로 채움
+ if(quiet){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else if(mode==='willcall')add(P.warm[0]);else if(mode==='decline')add(P.plan[0]);else add(P.light[0]);if(out.length<3)add(P.warm[1]);return out.slice(0,3)}
  // 12/24 06시 관점④: 상대가 앞서 '회사 일이 많았어'라고 해 내가 이미 '고생했네ㅠ'로 받았는데도, 뒤에 무슨 말이 오든('보고 싶다'·'ㅋㅋㅋ'·'MBTI 뭐야?')
  // '요즘 일 많구나, 무리하지 마!'가 계속 나오던 것(가상 30문장 중 22개) → 일·퇴근 주제는 그 말 뒤에 내가 이미 위로했으면 다시 쓰지 않는다.
  const cared=m=>{const i=msgs.indexOf(m);return i>=0&&msgs.slice(i+1).some(x=>x.who==='me'&&/고생|수고|무리|힘들|ㅠ|괜찮아\s*[?？]/.test(String(x.text)))};
