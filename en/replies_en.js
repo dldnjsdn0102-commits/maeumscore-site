@@ -3,7 +3,7 @@
 (function(root){
 // 12/23 관점④: 한국어판과 같게 — not/don't/never·hate 붙은 말은 주제로 안 씀(추위 제외), work는 묻는 말·쉬었다는 말이면 안 씀, weather와 cold 나눔
 const NEGT=/\b(not|don'?t|doesn'?t|didn'?t|never|no longer|hate|isn'?t|aren'?t|not really)\b|n't\b/;
-function topicOk(t,m){if(t==='work'&&ALTE.test(m))return false; /* 12/28: 'next week works'·'saturday works' is a time offer, not a job topic */if(t==='photo'&&/send me|send (a|one)|can (you|u) send|thanks for (sending|the)|show me|\?\s*$/.test(m))return false;if(t==='cold')return !/(caught|have|got|had) a cold/.test(m);if(t==='weekend'&&(/\?\s*$/.test(m)||/\b(visiting|coming over|in town|going|gonna|want|wanna|have to|i have|i'?ve got|plans?|working|busy|free|was|were|had|did|went|last)\b/.test(m)))return false; /* 12/24 perspective 4: 'Any plans for the weekend?' only when they haven't already said a plan, asked about it, or talked about a past weekend */if(NEGT.test(m))return false;if(t==='work'&&/work(ing)? ?out/.test(m))return false;if(t==='work'&&(/\?\s*$/.test(m)||/day off|off today|vacation|holiday/.test(m)))return false;return true}
+function topicOk(t,m){if(t==='work'&&ALTE.test(m))return false; /* 12/28: 'next week works'·'saturday works' is a time offer, not a job topic */if(t==='photo'&&/send me|send (a|one)|can (you|u) send|thanks for (sending|the)|show me|\?\s*$/.test(m))return false;if(t==='cold')return !/(caught|have|got|had|getting|get) a cold|coming down/.test(m);if(t==='weekend'&&(/\?\s*$/.test(m)||/\b(heading|off to|visiting|coming over|in town|going|gonna|want|wanna|have to|i have|i'?ve got|plans?|working|busy|free|was|were|had|did|went|last)\b/.test(m)))return false; /* 12/24 perspective 4: 'Any plans for the weekend?' only when they haven't already said a plan, asked about it, or talked about a past weekend */if(NEGT.test(m))return false;if(t==='work'&&/work(ing)? ?out/.test(m))return false;if(t==='work'&&(/\?\s*$/.test(m)||/day off|off today|vacation|holiday/.test(m)))return false;return true}
 // 12/23 22시 관점④(보드 770): 'coffee'만 나와도 'That cafe looks cozy'(카페 사진을 본 듯한 말)가 나오던 것 → coffee·cafe 나눔, 사진 없이도 맞는 말로.
 // 낱말 앞부분만 맞춰 'pick a day'·'picnic'이 사진, 'workout'이 일로 잡히던 것 → 낱말 끝까지 맞춤(복수·-ing·-ed만 허용).
 const TOPIC=[['coffee','coffee'],['cafe','cafe'],['movie','movie'],['film','movie'],['restaurant','food'],['ramen','food'],['dinner','food'],['lunch','food'],['pic','photo'],['photo','photo'],['weekend','weekend'],['weather','weather'],['cold','cold'],['freezing','cold'],['work','work'],['busy','work'],['project','work'],['hike','outdoors'],['hiking','outdoors']];
@@ -45,6 +45,11 @@ const QA=[[/^\s*(are )?you (ok|okay|alright|good)\s*\?/i,['Yeah I\'m okay :) tha
  [/why (didn'?t|didnt|did ?n'?t|haven'?t|havent) (you|u) (text|reply|answer|call)|why (are|r) (you|u) (so )?(late|slow) (to|replying)/i,['Sorry! It got a bit hectic. How was your day?','Sorry :( things finally calmed down']],
  [/what (are|r) (you|u) (making|having|eating|getting) for (dinner|lunch|breakfast)/i,['Haven\'t decided yet! Any ideas?','Still thinking haha what about you?']],
  [/^(talk|text|chat) (tomorrow|tmrw|later)\s*\?/i,['Yes! Talk tomorrow :)','Of course haha, good night!']],
+ [/(want to|wanna) see (a |my |the )?(pic|photo|video|selfie)|should i send (you )?(a |the )?(pic|photo|video)/i,['Yes please! haha','Omg yes, send it!']], // 12/28 19h: 'want to see a pic of my cat?' got 'Sounds great haha when should we go?'
+ [/\b(are|r) (you|u) (ok|okay|alright|all right|hurt)\b|\b(you|u) (ok|okay|good)\s*\?/i,['Yeah I\'m okay now, thanks for asking :)','A little shaken but I\'m fine! Thanks haha']], // 12/28 19h: 'that's crazy, are you okay?' (concern) had no answer
+ [/^\s*((oh|ooh|wow)[,! ]+)?(nice|cool|sure|ok(ay)?|sounds good|yes|yess+)?[!,. ]*when\s*\?+\s*$/i,['How about Saturday afternoon?','I\'m free this weekend! What works for you?']],
+ [/\bmbti\b/i,['Guess lol what\'s yours?','You first haha what are you?']],
+ [/(have|did) (you|u) (seen|see|watch|watched) (this|that|the) (movie|show|film|series)/i,['Not yet! Is it good?','Heard of it haha is it good?']],
  [/did (you|u) (see|watch|catch) the (game|match|fight|race)\b/i,['Not yet! Who won?','Only the highlights haha, was it good?']], // 12/24 09h perspective 4
  [/what do (you|u) think of me|how do (you|u) see me/i,['You\'re really fun to talk to :)','You seem great haha why do you ask?']],
  [/(think|thought|thinking) (about|of) me/i,['Haha yes :) did you?','Of course haha did you?']],
@@ -69,7 +74,7 @@ const QA=[[/^\s*(are )?you (ok|okay|alright|good)\s*\?/i,['Yeah I\'m okay :) tha
  [/(song|music).{0,12}(recs?|recommend|listen)|listening to|what (kind of )?music/i,['A bit of everything lately haha what do you listen to?','Got any song recs? I\'m curious']],
  [/\brecs?\b|recommend/i,['Ooh what are you into? haha','I\'ll send you something if I think of one!']],
  [/still (up|awake)|not asleep|why are you (up|awake)/i,['Yeah still up haha you too?','About to sleep! You?']],
- [/^(really|for real|seriously|fr)[!. ]*\?/i,['Yep for real lol','Really haha crazy right?']],
+ [/^((wait|omg|oh|wow)[,!. ]+)?(really|for real|seriously|fr)[!. ]*\?/i,['Yep for real lol','Really haha crazy right?']],
  [/(doing|up to|plans).{0,20}(christmas|xmas|new year'?s?|\bnye\b|the holidays|holiday|thanksgiving|winter break)/i,['No plans yet! What about you?','Probably just a cozy day at home haha you?']],
  [/(doing|up to|plans).{0,20}(weekend|saturday|sunday)/i,['Just planning to relax haha you?','No plans yet! What about you?']],
  [/did you eat|have you eaten|had (lunch|dinner)/i,['Yep! What did you have?','Not yet :( did you?']],
@@ -102,8 +107,8 @@ const REACT=[
  ['bye',/good ?night|\bgn\b|night ?night|nighty? ?night|\bnite\b|going to (bed|sleep)|gonna (sleep|crash)|heading to bed|sweet dreams/i,['Good night! Sweet dreams :)','That was fun, sleep well!','Night! Talk tomorrow :)']],
  // 12/23 22h viewpoint 4 (40 sample last messages, 18 off): offers to meet → pick a day (no topic/plan lines), trips, rain/snow, workouts, waking up, sleepy, pets, hair, payday, plans to go somewhere
  ['offer',/\b(let'?s|we should)\s+(get|grab|go|hang|meet|do|see)\b|\b(wanna|want to)\s+(get|grab|hang|meet)\b.*\b(sometime|together|with me)\b/i,['Yes! When works for you?','I\'d love that, let\'s pick a day!']],
- ['sick',/\b(sick|caught a cold|have a cold|got a cold|fever|flu|headache)\b/i,['Oh no, are you okay? Did you take something?','Feel better soon! Get some rest tonight','That sounds rough :( take it easy']],
- ['care',/\b(something on my mind|been thinking a lot|broke up|got dumped|break ?up|tired|exhausted|sick|caught a cold|have a cold|got a cold|fever|flu|sad|stressed|rough day|bad day|(today|day|work|week|it) was (so |really )?(rough|hard)|long day|depressed|got yelled|worn out|headache)\b/i,['Oh no, are you okay? Get some rest tonight','That sounds rough :( take it easy','Want to talk about it? I\'m here']],
+ ['sick',/\b(sick|caught a cold|have a cold|got a cold|getting a cold|coming down with|under the weather|sore throat|not feeling (well|good|great)|fever|flu|headache)\b/i,['Oh no, are you okay? Did you take something?','Feel better soon! Get some rest tonight','That sounds rough :( take it easy']],
+ ['care',/\b(something on my mind|been thinking a lot|broke up|got dumped|break ?up|tired|exhausted|sick|caught a cold|have a cold|got a cold|fever|flu|sad|stressed|rough day|bad day|(today|day|work|week|it) was (so |really )?(rough|hard)|long day|depressed|got yelled|yelled at me|got scolded|chewed me out|feel(ing)? (so |really |kinda |a bit |pretty )?(down|low|blue|awful|terrible|bad|lonely|anxious)|upset|crying|cried|worn out|headache)\b/i,['Oh no, are you okay? Get some rest tonight','That sounds rough :( take it easy','Want to talk about it? I\'m here']],
  ['morning',/good ?morning|\bgm\b|just (woke|got) up/i,['Good morning! Have a great day :)','Morning! Did you sleep well?']],
  ['sleepy',/\b(sleepy|so tired today)\b/i,['Late night? Try to sleep early tonight haha','Coffee time! Hang in there :(']],
  ['drinks',/team dinner|work dinner|drinks (tonight|later)|happy hour|company party|office party/i,['Have fun! Get home safe :)','Enjoy, don\'t stay out too late haha']],
@@ -119,6 +124,8 @@ const REACT=[
  ['dog',/\b(dogs?|puppy|pup)\b/i,['Aww what\'s their name?','Love that, send a pic!']],
  ['wantgo',/\b(wanna|want to|dying to) go to\b/i,['That sounds so fun! Do you go often?','Ooh fun, I haven\'t been in ages!']],
  ['eatwhat',/what should i (eat|get|order)/i,['Something warm sounds good! Soup?','You can never go wrong with pizza haha']],
+ // 12/28 19h perspective 4: 'thanks for the birthday wishes!' (thanking me) got 'Happy birthday!!' as if I hadn't said it yet
+ ['congthx',/thanks?( you)?( so much)? for (the |your )?(birthday |bday )?(wishes|message|text|congrats)/i,['Of course! Hope you have the best day :)','Anytime! Hope it\'s a great one']],
  ['gotcong',/congrat|happy (birth|b-?)day|\bhbd\b|happy belated/i,['Thank you!! That made my day :)','Aww thanks, that means a lot!']], // 12/23: partner congratulating me → thank, not congratulate back
  ['bday',/birthday|bday/i,['Happy birthday!! Any plans today?','Happy birthday! Hope it\'s a great one']],
  ['yay',/\b(exams? (are|is) over|finals are over|done with (my )?(exams?|finals)|passed|got the job|got promoted|finished my exams?|nailed it|i did it|went (really )?(well|great))\b/i,['Congrats!! You totally earned it','That\'s amazing! Go celebrate :)']],
@@ -148,9 +155,16 @@ const REACT=[
  ['tease',/\b(you'?re|ur|you are|youre) (so |such a |a )?(weird|silly|dork|goof|crazy|ridiculous)\b/i,['Haha you love it though','Takes one to know one lol']],
  ['airport',/\b(at|to) the airport\b|\b(about to board|boarding now|my flight)\b/i,['Ooh where are you headed?','Safe flight! Text me when you land :)']],
  ['cooking',/\b(i'?m|im|just) (cooking|making|baking)\b/i,['That sounds so good, save me some haha','Chef mode! Send a pic when it\'s done']],
- ['visit',/\b(mom|dad|parents|family|sister|brother|grandma|grandpa|cousins?)\b.{0,20}\b(is |are )?(visiting|coming over|in town|coming to visit)\b/i,['Oh nice! Have fun with them :)','Aw that\'s nice, enjoy the time together!']]];
+ ['visit',/\b(mom|dad|parents|family|sister|brother|grandma|grandpa|cousins?)\b.{0,20}\b(is |are )?(visiting|coming over|in town|coming to visit)\b/i,['Oh nice! Have fun with them :)','Aw that\'s nice, enjoy the time together!']],
+ // 12/28 19h perspective 4 (40 sample last lines, 17 off): 'i wanna go home already'·'i'm on a diet'·'i just moved'·'going to busan this weekend'·'omg'·'lmaooo that's insane'·'oh nice' got a hang-out line or a generic question first
+ ['wantoff',/\b(want to|wanna) go home\b|\bcan'?t wait to (go home|leave work|get off work)\b|\bwork is (so )?(boring|dragging)\b/i,['Almost there, hang in there!','Ugh, treat yourself to something good when you get home']],
+ ['diet',/\b(on a diet|dieting|cutting (carbs|sugar)|eating clean)\b/i,['Ooh good for you! Don\'t push too hard though','Respect haha how\'s it going so far?']],
+ ['moved',/\b(just moved|finally moved|moved (in|into|to)|finished moving|done moving)\b/i,['Congrats on the new place! How do you like it?','Moving is so much work, hope you can rest now!']],
+ ['goplace',/\b(going|heading|off) to [a-z]+\b.{0,15}\b(this weekend|tomorrow|next week|on (mon|tues|wednes|thurs|fri|satur|sun)day)\b|\b(this weekend|tomorrow|next week)\b.{0,10}\b(going|heading) to [a-z]+/i,['Ooh fun! What\'s the plan there?','Have a great trip! Stay safe :)']],
+ ['wow',/^\s*(omg+|wow+|whoa+|no way|wtf|dang|lmf?a+o+)\b[^?]{0,30}$|\bthat'?s (so )?(insane|crazy|wild)\b/i,['Right?? lol','Haha I know right!']],
+ ['good',/^\s*(oh |ooh |aw )?(nice|cool|awesome|that'?s (nice|cool|awesome|great))[\s!.~]*$/i,['Right? haha','Haha I knew you\'d like it']]];
 const NOTCARE=/\b(not|no longer|isn'?t|wasn'?t|never)\s+(that\s+|so\s+|too\s+)?(tired|sick|sad|stressed)\b|feel(ing)? better/i;
-function react(t){t=String(t);if(/\?\s*$/.test(t))return null;for(const r of REACT)if(r[1].test(t)&&!(r[0]==='care'&&NOTCARE.test(t))&&!(r[0]==='funday'&&/\b(friends?|family|mom|dad|sister|brother|coworkers?|the movie|the show|the concert|the game)\b/i.test(t))&&!(r[0]==='miss'&&/\b(don'?t|do not|never|won'?t) miss\b/i.test(t))&&!(r[0]==='callme'&&/\bi'?ll\b/i.test(t))&&!(r[0]==='photoask'&&/thanks|sent|saw/i.test(t))&&!(r[0]==='luck'&&/\b(went|was|did|done|over|finished|passed|failed|bombed)\b/i.test(t)))return r;return null}
+function react(t){t=String(t);if(/\?\s*$/.test(t))return null;for(const r of REACT)if(r[1].test(t)&&!(r[0]==='care'&&NOTCARE.test(t))&&!(r[0]==='funday'&&/\b(friends?|family|mom|dad|sister|brother|coworkers?|the movie|the show|the concert|the game)\b/i.test(t))&&!(r[0]==='miss'&&/\b(don'?t|do not|never|won'?t) miss\b/i.test(t))&&!(r[0]==='callme'&&/\bi'?ll\b/i.test(t))&&!(r[0]==='photoask'&&/thanks|sent|saw/i.test(t))&&!(r[0]==='goplace'&&/\b(going|heading) to (be|work|school|class|the office|the doctor|the hospital|the gym|bed|sleep|have|do|get|try|call|text|eat|study|stay|need|go|see|make|take|work|visit my)\b/i.test(t))&&!(r[0]==='luck'&&/\b(went|was|did|done|over|finished|passed|failed|bombed)\b/i.test(t)))return r;return null}
 // 'are you busy?' asked to me is not 'they are busy'
 const askFree=t=>String(t).replace(/\b(?:are\s+)?(?:you|u)\s+busy\b/gi,' ');
 const PDAY=/^(?!.*\b(was|did|went|had|how was)\b)(?=.*\b((mon|tues|wednes|thurs|fri|satur|sun)day|weekend|tomorrow|tonight)\b).*\b(want|wanna|let'?s|how about|works?|free|grab|meet|see you|should we|shall we|down)\b/i,PAGREE=/^(sounds (good|great|perfect)|deal|perfect|works for me|see you)\b|\b(it'?s a date|see you then|works for me)\b/i;
@@ -181,7 +195,7 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  if(mode==='bye'||mode==='care'||mode==='sick'||mode==='later'||mode==='brb'||mode==='cold'||mode==='decline'||mode==='cya'){for(let k=1;out.length<3&&k<6;k++)add(pick(re[2],k));if(mode==='bye')add(P.warm[1]);else if(mode==='decline')add(P.plan[0]);else add(P.light[0]);if(out.length<3)add(P.warm[1]);return out.slice(0,3)}
  const tp=[];if(mode!=='offer'&&mode!=='drinks')for(const m of [...them].reverse()){const lt=m.text.toLowerCase();for(const [w,t] of TOPIC)if(new RegExp('\\b'+w+'(s|es|d|ing|ed)?\\b').test(lt)&&!tp.includes(t)&&topicOk(t,lt))tp.push(t)}
  // 12/24 01h viewpoint 4: after answering their invite ('want to go together this weekend?' → 'Sounds great…'), 'Any plans for the weekend?' and 'My treat next time' still came (sample chat) → 'Can't wait :)' instead.
- const invited=out.length&&last.who==='them'&&(PROP.test(last.text)||/\b(want to|down to|would you like to|do you want to)\b.{0,30}\b(go|grab|get|see|watch|hang|come|meet|try)\b|\bwanna\b.{0,30}\b(go|grab|get|see|watch|hang|come|meet|try)\b/i.test(last.text));
+ const invited=out.length&&last.who==='them'&&!/\b(see|send)\b.{0,8}\b(pics?|photos?|videos?|selfies?)\b|\bgo home\b/i.test(last.text)&&(PROP.test(last.text)||/\b(want to|down to|would you like to|do you want to)\b.{0,30}\b(go|grab|get|see|watch|hang|come|meet|try)\b|\bwanna\b.{0,30}\b(go|grab|get|see|watch|hang|come|meet|try)\b/i.test(last.text));
  if(tp.length&&!(invited&&['weekend','movie','food'].includes(tp[0])))add(pick(P.topic[tp[0]]));
  if(invited)add('Can\'t wait :)');
  // 12/23 22h viewpoint 4: once a day is set and agreed ('saturday works' → 'sounds great!'), don't suggest 'Want to pick a day…' again
