@@ -1,7 +1,9 @@
 // 대화 캡처 → 말풍선 찾기·가림·글자 읽기 (브라우저 안에서만 처리, extract.py 이식)
 // img: {data:Uint8ClampedArray RGBA, width, height}
 (function(root){
-const PHONE=/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, EMAIL=/[\w.+-]+@[\w-]+\.[\w.]+/g;
+// 12/28 21시 관점⑧: 방침은 '전화번호·메일은 가림'인데 +82 10 …·82-10-… 국제 표기, 02-123-4567 같은 집 전화, 주민등록번호·계좌번호(하이픈으로 묶인 숫자 9자리 이상)가 글 그대로 남던 것 → 함께 가림. 날짜(2026-12-25, 8자리)·금액(원)·시각은 그대로.
+const PHONE=/(?:(?:\+\s?82|\b82(?=[-\s.]))[-\s.]?\(?0?\)?\s?|0)1[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, EMAIL=/[\w.+-]+@[\w-]+\.[\w.]+/g;
+const LONGNUM=/(?<![\d,.])\d{2,6}(?:-\d{1,7}){1,4}(?![\d,.]|\s?원|\s?만)/g, longNum=(t,rep)=>t.replace(LONGNUM,x=>x.replace(/\D/g,'').length>=9?rep:x);
 function rgb2hsv(r,g,b){ // OpenCV 8bit 규칙: H 0~180, S·V 0~255
   const mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx,s=mx?255*(mx-mn)/mx:0;let h=0;
   if(mx!==mn){if(mx===r)h=60*(g-b)/(mx-mn);else if(mx===g)h=120+60*(b-r)/(mx-mn);else h=240+60*(r-g)/(mx-mn)}
@@ -102,7 +104,7 @@ function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/^\S{1,12}에게 ?답장
   if(/^[ㅇo0O○◦]{2,}$/.test(c))return 'ㅇㅇ';if(/^[ㅋㅌ=]{2,}$/.test(c))return 'ㅋ'.repeat(c.length);return t}
 // 12/23 23시 관점②: 24시간제 폰 캡처('22:01')는 13~23시를 12로 나눠 10:01로 읽어, 아침 09:00 말에 저녁 21:05 답장이 '5분 답장'으로 세지던 것 → 13~23시는 그대로, 13시 이상·'08:30'처럼 0으로 시작하는 시각은 오전·오후처럼 '하루 안 정확한 시각'으로 표시(hasAP)
 function parseTime(s){const m=s.match(/(오전|오후)?\s*(\d{1,2})[:.;](\d{2})/);if(!m)return null;const h=parseInt(m[2]);if(!m[1]&&h>=13&&h<=23)return h*60+parseInt(m[3]);return (h%12+(m[1]==='오후'?12:0))*60+parseInt(m[3])}
-const hide=t=>t.replace(PHONE,'[번호 가림]').replace(EMAIL,'[메일 가림]');
+const hide=t=>longNum(t.replace(EMAIL,'[메일 가림]').replace(PHONE,'[번호 가림]'),'[번호 가림]');
 // 12/23 관점①: 오전·오후가 실제로 읽혔는지(읽혔으면 12시간 차이를 구별할 수 있음)
 const hasAP=s=>/(오전|오후)\s*\d{1,2}[:.;]\d{2}/.test(String(s||''))||/(^|[^\d])(1[3-9]|2[0-3]|0\d)[:.;]\d{2}/.test(String(s||''));
 const api={isDark,isWhiteBg,datePills,classify,replyLine,bubbles,maskRects,tidy,parseTime,hasAP,hide,PHONE};

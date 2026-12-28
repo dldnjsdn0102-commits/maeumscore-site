@@ -3,7 +3,7 @@
 // 2- or 4-digit years, ISO '2026-12-01'. Multi-line messages are joined to the message above. System lines (encryption notice, 'joined',
 // 'changed the subject') have no 'Name: ' and are dropped. Media/deleted/call lines become neutral placeholders with no score words.
 (function(root){
-const PHONE=/\+?\d[\d\s().-]{7,}\d/g, EMAIL=/[\w.+-]+@[\w-]+\.[\w.]+/g, URL=/\bhttps?:\/\/\S+/gi;
+const PHONE=/\+?\(?\d[\d\s().-]{7,}\d/g /* 12/28 21h: '(415) 555-0132' left a stray '(' → '((number)'; the opening bracket is part of the number now */, EMAIL=/[\w.+-]+@[\w-]+\.[\w.]+/g, URL=/\bhttps?:\/\/\S+/gi;
 const INV=/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
 // date part: a/b/c with / . or - ; or ISO yyyy-mm-dd
 const D='(\\d{1,4})[./-](\\d{1,2})[./-](\\d{1,4})';

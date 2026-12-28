@@ -67,7 +67,9 @@ function maskRects(img,bub){const W=img.width,r=[[0,0,W,Math.round(W*0.30)]];let
 function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/(^| )\|(?=[ ']|$)/g,'$1I') /* 12/23: 대문자 I를 '|'로 읽던 것 */.replace(/^[.,_·\-'`~"“”]+|[.,_·\-'`~"“”]+$/g,'').trim();const c=t.replace(/ /g,'');
   if(/^(ha){2,}h?$/i.test(c))return 'haha';return t}
 function parseTime(s){const m=s.match(/(\d{1,2})[:.;](\d{2})\s*(AM|PM|am|pm)?/);if(!m)return null;const pm=/pm/i.test(m[3]||'');if(!m[3]){const h=parseInt(m[1]);if(h>=13&&h<=23)return h*60+parseInt(m[2])}/* 12/23: 24-hour '22:01' kept as 22:01 */return (parseInt(m[1])%12+(pm?12:0))*60+parseInt(m[2])}
-const hide=t=>t.replace(PHONE,'[number hidden]').replace(EMAIL,'[email hidden]');
+// 12/28 21h privacy: only US-style numbers were hidden in screenshots — +44 7700 900123, +82 10 2222 3333, +61 412 345 678 stayed. Same rule as the chat file now: any run of 9+ digits with spaces/dashes/brackets.
+const INTL=/\+?\(?\d[\d\s().-]{7,}\d/g;
+const hide=t=>t.replace(EMAIL,'[email hidden]').replace(PHONE,'[number hidden]').replace(INTL,x=>x.replace(/\D/g,'').length>=9?'[number hidden]':x);
 // 12/23: whether AM/PM was actually read (then a 12-hour gap can be told apart)
 const hasAP=s=>/\d{1,2}[:.;]\d{2}\s*(AM|PM|am|pm)/.test(String(s||''))||/(^|[^\d])(1[3-9]|2[0-3]|0\d)[:.;]\d{2}/.test(String(s||''));
 const api={isDark,datePills,bubbles,maskRects,tidy,parseTime,hasAP,hide,PHONE};

@@ -1,7 +1,9 @@
 // 카카오톡 '대화 내용 내보내기' 파일(.txt/.csv) → 메시지 목록. 브라우저 안에서만 읽고 서버로 보내지 않는다.
 // 지원: 안드로이드·아이폰 txt, PC(윈도) txt, 맥 csv. 줄바꿈된 긴 메시지는 앞 메시지에 붙인다.
 (function(root){
-const PHONE=/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, EMAIL=/[\w.+-]+@[\w-]+\.[\w.]+/g;
+// 12/28 21시 관점⑧: 방침은 '전화번호·메일은 가림'인데 +82 10 …·82-10-… 국제 표기, 02-123-4567 같은 집 전화, 주민등록번호·계좌번호(하이픈으로 묶인 숫자 9자리 이상)가 글 그대로 남던 것 → 함께 가림. 날짜(2026-12-25, 8자리)·금액(원)·시각은 그대로.
+const PHONE=/(?:(?:\+\s?82|\b82(?=[-\s.]))[-\s.]?\(?0?\)?\s?|0)1[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, EMAIL=/[\w.+-]+@[\w-]+\.[\w.]+/g;
+const LONGNUM=/(?<![\d,.])\d{2,6}(?:-\d{1,7}){1,4}(?![\d,.]|\s?원|\s?만)/g, longNum=(t,rep)=>t.replace(LONGNUM,x=>x.replace(/\D/g,'').length>=9?rep:x);
 const RE_MOBILE=/^(\d{4})[년.]\s*(\d{1,2})[월.]\s*(\d{1,2})[일.]?\s*(?:[가-힣]+요일\s*)?(오전|오후)?\s*(\d{1,2}):(\d{2})(?:\s*(AM|PM))?,\s*(.+?)\s:\s?(.*)$/;
 const RE_PC=/^\[(.+?)\]\s*\[(오전|오후)\s*(\d{1,2}):(\d{2})\]\s?(.*)$/;
 // 12/21 관점③: 영어 설정 내보내기 — 안드로이드 'June 28, 2020, 1:01 AM, 이름 : 메시지'(공개 파서 kakaotalk-msg-preprocessor 형식 '%B %d, %Y, %I:%M %p'),
@@ -38,7 +40,7 @@ const URLK=/\b(?:https?:\/\/|www\.)[^\s]+/gi;
 // 12/24 11시 관점③·⑧: '정산 요청 25,000원'·'10,000원 송금 받기 완료'·영어 설정 'Sent ₩10,000'처럼 말풍선 전체가 송금·정산 알림인데 금액이 '읽은 대화'에 남고 긴 말로 세지던 것 → '(송금)'.
 // 말풍선 전체가 그 모양일 때만('송금했어 확인해봐'·'정산 요청할게 25,000원이야'는 그대로). '샵검색 : 강남 맛집'처럼 쌍점 앞 띄어쓰기, 영어 '2 photos'·'(Emoticon)'도 자리 표시.
 const PAY=/^(?:(?:카카오페이|토스) ?)?(?:송금|정산|송금봉투|이체)(?: ?(?:요청|받기|완료|도착|취소|했습니다|되었습니다))*:? ?₩? ?[\d,]+ ?원?(?: ?(?:요청|받기|완료|도착|취소|했습니다|되었습니다))*\.?$|^₩? ?[\d,]+ ?원? ?(?:송금|정산|이체)(?: ?(?:요청|받기|완료|도착|취소|했습니다|되었습니다))*\.?$|^(?:Sent|Received|Transferred|Money (?:sent|received)|Payment (?:sent|received|request(?:ed)?)|Request(?:ed)? money)[: ]+(?:₩|KRW ?)?[\d,]+(?: ?won)?\.?$/i;
-function clean(t){t=(t||'').replace(URLK,'(링크)').replace(/^(카카오페이 )?송금 ?[\d,]+원.*$/,'(송금)').replace(PHONE,'(번호)').replace(EMAIL,'(메일)').replace(/\s+/g,' ').trim();if(PLACE[t])return PLACE[t];if(PAY.test(t))return '(송금)';t=t.replace(/^(연락처|지도|샵검색|파일)\s+:/,'$1:');for(const [re,p] of PLACE_RE)if(re.test(t))return p;return t}
+function clean(t){t=(t||'').replace(URLK,'(링크)').replace(/^(카카오페이 )?송금 ?[\d,]+원.*$/,'(송금)').replace(EMAIL,'(메일)').replace(PHONE,'(번호)').replace(LONGNUM,x=>x.replace(/\D/g,'').length>=9?'(번호)':x).replace(/\s+/g,' ').trim();if(PLACE[t])return PLACE[t];if(PAY.test(t))return '(송금)';t=t.replace(/^(연락처|지도|샵검색|파일)\s+:/,'$1:');for(const [re,p] of PLACE_RE)if(re.test(t))return p;return t}
 function parse(text){
   text=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const lines=text.split('\n'),msgs=[];let day='',last=null,csvBuf=null;
   for(let raw of lines){
