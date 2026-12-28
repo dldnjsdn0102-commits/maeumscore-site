@@ -8,6 +8,8 @@ const RE_PC=/^\[(.+?)\]\s*\[(오전|오후)\s*(\d{1,2}):(\d{2})\]\s?(.*)$/;
 // PC '[이름] [1:01 AM] 메시지' + '--------------- Sunday, June 28, 2020 ---------------'
 const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
 const RE_EN=/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),\s*(\d{4}),?\s*(?:at\s+)?(\d{1,2}):(\d{2})\s*([AaPp][Mm])?\s*,\s*(.+?)\s:\s?(.*)$/; // 24시간제(AM/PM 없음)도 읽음(12/23)
+const RE_ENDMY=/^(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4}),?\s*(?:at\s+)?(\d{1,2}):(\d{2})\s*([AaPp][Mm])?\s*,\s*(.+?)\s:\s?(.*)$/; // 12/28 관점③: 영어 설정 + 일-월-연 지역(영국·호주 등) '1 Dec 2026 at 15:04, 이름 : 말' — 달 이름이 있어 헷갈리지 않음. 숫자만 있는 '12/1/26'은 달·일 순서를 알 수 없어 읽지 않음
+const RE_PCDATEDMY=/^-{3,}\s*(?:[A-Za-z]+,\s*)?(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})/; // PC 영어 일-월-연 날짜 줄(12/28)
 const RE_PCEN=/^\[(.+?)\]\s*\[(\d{1,2}):(\d{2})\s*([AaPp][Mm])?\]\s?(.*)$/; // PC 24시간제 '[이름] [20:01]'(한·영)도 읽음(12/23)
 const RE_PCDATEEN=/^-{3,}\s*(?:[A-Za-z]+,\s*)?([A-Za-z]{3,9})\.?\s+(\d{1,2}),\s*(\d{4})/;
 const mon=w=>MON[String(w).slice(0,3).toLowerCase()]||0;
@@ -17,7 +19,7 @@ const SKIP=/(님이 들어왔습니다|님이 나갔습니다|님을 초대했�
 // 12/23 관점③(17시): 단체방·송금·선물 같은 '시각만 있고 말한 사람 : 없는' 시스템 줄('2026년 12월 1일 오후 8:03, 김지수님이 메시지를 가렸습니다.'·
 // 'Dec 1, 2026, 8:08 PM, Kim joined')이 앞 메시지 글 뒤에 붙어 답장이 길어지고(답장 길이 점수) 읽은 대화에 날짜·시스템 문장이 섞이던 것 →
 // 날짜·시각으로 시작하는데 메시지 모양이 아닌 줄은 버린다(앞 메시지에 안 붙임). PC판 시스템 문장도 몇 가지 더 거른다.
-const STAMP=/^(\d{4}[년.]\s*\d{1,2}[월.]\s*\d{1,2}[일.]?\s*(?:[가-힣]+요일\s*)?(?:오전|오후)?\s*\d{1,2}:\d{2}|[A-Za-z]{3,9}\.?\s+\d{1,2},\s*\d{4},?\s*(?:at\s+)?\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}\s\d{2}:\d{2})(?::\d{2})?(?:\s*[AaPp][Mm])?\s*,/;
+const STAMP=/^(\d{4}[년.]\s*\d{1,2}[월.]\s*\d{1,2}[일.]?\s*(?:[가-힣]+요일\s*)?(?:오전|오후)?\s*\d{1,2}:\d{2}|[A-Za-z]{3,9}\.?\s+\d{1,2},\s*\d{4},?\s*(?:at\s+)?\d{1,2}:\d{2}|\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4},?\s*(?:at\s+)?\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}\s\d{2}:\d{2})(?::\d{2})?(?:\s*[AaPp][Mm])?\s*,/;
 // 12/24 06시 관점③: 위 시스템 줄은 늘 '시각,'으로 이어진다. 쉼표 없이 시각 뒤에 바로 글이 오는 줄('2026. 12. 25. 오후 7:00 강남역')은 손님이 여러 줄 메시지에 적은 일정이라
 // 버리면 그 줄과 뒤 줄('브런치'·'어때?')까지 사라졌다 → 쉼표가 바로 따라올 때만 시스템 줄로 본다(앞 메시지에 이어 붙임).
 const SKIP2=/님이 (메시지를 가렸습니다|송금했습니다|선물을 보냈습니다|.+님을 내보냈습니다|방장이 되었습니다)|님을 내보냈습니다|채팅방 (이름|사진|배경)을 (바꿨|변경)|^메시지가 가려졌습니다/;
@@ -49,9 +51,12 @@ function parse(text){
       last={name:m[8].trim(),text:m[9],min:to24(m[4],m[5],m[6],m[7]),day:m[1]+String(m[2]).padStart(2,'0')+String(m[3]).padStart(2,'0')};msgs.push(last);continue}
     if((m=line.match(RE_EN))&&mon(m[1])){if(SKIP.test(m[8]||''))continue;
       last={name:m[7].trim(),text:m[8],min:to24('',m[4],m[5],m[6]),day:m[3]+String(mon(m[1])).padStart(2,'0')+String(m[2]).padStart(2,'0')};msgs.push(last);continue}
+    if((m=line.match(RE_ENDMY))&&mon(m[2])){if(SKIP.test(m[8]||''))continue;
+      last={name:m[7].trim(),text:m[8],min:to24('',m[4],m[5],m[6]),day:m[3]+String(mon(m[2])).padStart(2,'0')+String(m[1]).padStart(2,'0')};msgs.push(last);continue}
     if((m=line.match(RE_PCDATEEN))&&mon(m[1])){day=m[3]+String(mon(m[1])).padStart(2,'0')+m[2].padStart(2,'0');last=null;continue}
+    if((m=line.match(RE_PCDATEDMY))&&mon(m[2])){day=m[3]+String(mon(m[2])).padStart(2,'0')+m[1].padStart(2,'0');last=null;continue}
     if((m=line.match(RE_PCEN))){last={name:m[1].trim(),text:m[5],min:to24('',m[2],m[3],m[4]),day};msgs.push(last);continue}
-    if(/^(?:[A-Za-z]+,\s*)?[A-Za-z]{3,9}\.?\s+\d{1,2},\s*\d{4}$/.test(line))continue; // 12/24 관점③: 날짜만 있는 줄은 건너뛰되 앞 메시지를 끊지 않음 — 진짜 날짜 머리줄 다음엔 늘 새 메시지 줄이 오고, 여러 줄 메시지 속 'December 25, 2026' 줄 뒤의 글이 사라지던 것을 막음
+    if(/^(?:[A-Za-z]+,\s*)?(?:[A-Za-z]{3,9}\.?\s+\d{1,2},|\d{1,2}\s+[A-Za-z]{3,9}\.?,?)\s*\d{4}$/.test(line))continue; // 12/24 관점③: 날짜만 있는 줄은 건너뛰되 앞 메시지를 끊지 않음 — 진짜 날짜 머리줄 다음엔 늘 새 메시지 줄이 오고, 여러 줄 메시지 속 'December 25, 2026' 줄 뒤의 글이 사라지던 것을 막음
     if((m=line.match(RE_PCDATE))){day=m[1]+m[2].padStart(2,'0')+m[3].padStart(2,'0');last=null;continue}
     if((m=line.match(RE_PC))){last={name:m[1].trim(),text:m[5],min:to24(m[2],m[3],m[4]),day};msgs.push(last);continue}
     if(/^\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*[가-힣]*요일$/.test(line)||/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?\s*(?:\(?[가-힣]{1,3}(?:요일)?\)?)?$/.test(line))continue // 12/24 관점③: 날짜 머리줄은 줄 전체가 날짜일 때만 — 여러 줄 메시지 속 '2026. 12. 25. 크리스마스!' 줄에서 나머지 글이 끊기던 것
