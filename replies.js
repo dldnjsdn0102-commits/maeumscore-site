@@ -181,7 +181,8 @@ const NZ=[[/ㄱㄴ/g,'가능'],[/(^|\s)(머|모|뭐)\s?(해|하노|하니|함|�
  [/^(굿밤|굿나잇|잘\s?자라|잘\s?주무세요|안녕히\s?주무세요|잘\s?자용|잘자용)[\s~!.ㅎㅋ]*$/,'잘 자'],[/^(ㅂㅂ|ㅃㅃ|ㅂㅇ|빠이|바이바이|빠빠이)[\s~!.ㅎㅋ]*$/,'잘 가'],
  [/^(ㄱㅅ|ㄳ|감사감사|땡큐)[\s~!.ㅎㅋ]*$/,'고마워'],[/^(ㅈㅅ|ㅈㅅㅈㅅ|쏘리|쏴리)[\s~!.ㅎㅋ]*$/,'미안'],[/즐거운\s?성탄(절)?|성탄절\s?잘|메리\s?성탄/g,'메리 크리스마스'],
  [/(다음에|나중에|또|조만간)\s?(봬요|봐요|보아요|뵈어요|뵐게요|봐|보자구|보쟈)(?=[\s~!.ㅎㅋ]|$)/g,'$1 보자'],[/(^|\s)다음에\s?(보자|만나)/g,'$1다음에 또 보자']];
-const ALTK=/(?:다음\s?(?:주|달|번|주말)|담주|끝나(?:면|고)|그\s?뒤에?|[월화수목금토일]요일|내일|모레).{0,12}(?:괜찮|돼|되|가능|보자|만나|볼래|시간\s?(?:나|돼|있|될)|좋아|비어)/; // score.js ALT와 같은 말(물음 '어때'는 질문 답에서 받음)
+// 12/28 18시 관점⑫: '내일은 안 돼'·'다음 주도 못 만나'·'내일 출근이라 일찍 자야 돼'처럼 그 때를 거절하거나 다른 일을 말한 문장까지 '다른 때 제안'으로 읽혀 점수가 오르고 '좋아 내일 보자!'가 나오던 것 → 때 말과 긍정 말 사이·뒤에 안·못·불·-야·않/지 않이 있으면 제안 아님 (score.js ALT와 같은 말, 물음 '어때'는 질문 답에서 받음)
+const ALTK=(()=>{const T=/다음\s?(?:주|달|번|주말)|담주|끝나(?:면|고)|그\s?뒤에?|[월화수목금토일]요일|내일|모레/g,P=/괜찮|돼|되|가능|보자|만나|볼래|시간\s?(?:나|돼|있|될)|좋아|비어/;return{test(t){t=String(t);T.lastIndex=0;let m;while((m=T.exec(t))){const r=t.slice(m.index+m[0].length),p=r.match(P);if(!p||p.index>12)continue;const mid=r.slice(0,p.index),aft=r.slice(p.index+p[0].length);if(/(?:안|못|불|야|않)\s*$/.test(mid)||/(?:^|\s)(?:안|못)\s/.test(mid)||/^(?:지|진|진\s?않)\s?않|^면/.test(aft))continue;return true}return false}}})();
 function nz(t){t=String(t);for(const [a,b] of NZ)t=t.replace(a,b);return t}
 function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&[...t].length<=40)out.push(t)};
@@ -190,6 +191,8 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  // 12/24 09시 관점④: 상대의 마지막이 '(통화 시도)'(보이스톡 취소·부재중)·'(링크)'면 일반 답장만 나오던 것 → 그 차례에 맞는 첫 답장(캡처도 12/24부터 같은 자리 표시)
  // 12/28 관점④: '이번 주는 힘들 것 같은데 다음 주는 돼!'처럼 다른 때를 내놓으면 '힘들'만 보고 '헐 괜찮아? 푹 쉬어'가 나오고, '토요일은 안 되고 일요일 괜찮아'엔 날을 받는 답이 없던 것 → 그 날을 받는 첫 답장(점수도 같은 차례에 미루기로 안 셈)
  if(last&&last.who==='them'&&!out.length&&ALTK.test(last.text)){const d=(last.text.match(/(?:다음\s?주\s?)?[월화수목금토일]요일|내일|모레/g)||[]).pop();add(d?`좋아 ${d}${/요일$/.test(d)?'에':''} 보자! 몇 시가 편해?`:'좋아 ㅎㅎ 그럼 그때 보자! 언제가 제일 편해?')}
+ // 12/28 18시 관점⑫: 그 때를 딱 잘라 거절('내일은 안 돼'·'주말엔 못 만나')하면 '좋아 내일 보자!'(고치기 전) 또는 상관없는 질문이 첫 답장이던 것 → 조르지 않고 공을 넘기는 한 줄
+ if(last&&last.who==='them'&&!out.length&&!/[?？]/.test(last.text)&&/(?:당분간|내일|모레|주말|이번\s?주|다음\s?주|[월화수목금토일]요일|그날|오늘|저녁|점심)(?:은|는|도|엔|에는|에도)\s?(?:좀\s?|아마\s?|진짜\s?|정말\s?)*(?:안\s?(?:돼|될|되)|못\s?(?:만나|봐|볼|가|갈|나가)|불가능|힘들어|어려워)/.test(last.text))add('괜찮아 ㅎㅎ 편할 때 말해 줘!')
  if(last&&last.who==='them'){const lt=String(last0.text).trim();if(lt==='(통화 시도)')add('아까 전화했었네! 무슨 일 있어?');else if(lt==='(링크)')add('보내 준 거 지금 볼게 ㅎㅎ')}
  // 12/23 관점④: 내가 '잘 자'로 대화를 끝냈으면 지금 더 보낼 말이 아니라 다음 날 먼저 말 걸 때 쓸 예시를 준다(밤에 연달아 보내기 방지).
  if(endedByMe(msgs)){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}

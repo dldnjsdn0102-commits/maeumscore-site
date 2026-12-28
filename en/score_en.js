@@ -6,7 +6,8 @@ const NEG=['busy','later','not sure','idk','dunno','maybe another','gotta go','g
 const SHORT=new Set(['k','ok','okay','sure','yeah','yep','ya','fine','cool','mhm','np','alright','yes','yup','yea','mk','okk','okie','ight','aight']);
 // 12/23: 'are you busy?'·'you busy tonight?' asked TO me is interest, not a brush-off — don't count 'busy' there (same as Korean '바빠?').
 // 12/28 관점①: 'busy this week, next week works!'·'can't make it Friday but free Saturday?' — a no that offers another time was counted as putting off (54, same as a flat no) → not a brush-off.
-const ALT=/\b(?:next (?:week|weekend|month|time)|after (?:that|this|it|work|exams?|finals)|another (?:day|time)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|tmrw)\b.{0,24}\b(?:works?|free|good|fine|okay|ok|could|can|how about|sound|down)\b|\b(?:free|good|down)\b.{0,12}\b(?:next (?:week|weekend|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\b/i;
+// 12/28 18h perspective 12: 'Next week won't work either'·'tomorrow I have to work early' were read as offering another time → a negation or 'have to' inside the match (or 'not' right before it) means no offer
+const ALT=(()=>{const R=/\b(?:next (?:week|weekend|month|time)|after (?:that|this|it|work|exams?|finals)|another (?:day|time)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|tmrw)\b.{0,24}?\b(?:works?|free|good|fine|okay|ok|could|can|how about|sound|down)\b|\b(?:free|good|down)\b.{0,12}?\b(?:next (?:week|weekend|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\b/gi,N=/\b(?:won[’']?t|can[’']?t|cannot|don[’']?t|doesn[’']?t|isn[’']?t|aren[’']?t|not|no|never|have to|has to|gotta|got to|need to|must)\b/i,B=/\b(?:not|never|isn[’']?t|aren[’']?t|no)\s+$/i,A=/^(?:[’']t|n[’']?t|not)\b/i;return{test(t){t=String(t);R.lastIndex=0;let m;while((m=R.exec(t))){if(N.test(m[0])||B.test(t.slice(Math.max(0,m.index-12),m.index))||A.test(t.slice(m.index+m[0].length)))continue;return true}return false}}})();
 const askFree=t=>String(t).toLowerCase().replace(/\b(?:are\s+)?(?:you|u)\s+busy\b/g,' ').replace(/\b(?:busy|idk)\s*\?/g,' ');
 // 12/23: an emoji-only text (😂😂) had zero words, so 'every word is a short reply' was vacuously true and it counted as a brush-off (−20).
 // Now it needs at least one word; a lone 👍/👌 still counts as a short 'ok'. One-line rejections ('not interested', 'leave me alone') count as putting off.
@@ -49,8 +50,9 @@ function hitCue(t,w){const s=' '+t+' ';if(t.includes('?'))return s.includes(w);l
 const isDecline=t=>!t.includes('?')&&POS.some(w=>(' '+t+' ').includes(w)&&!hitCue(t,w));
 // 12/24 04h viewpoint 1 (same as Korean '힘들 것 같아'): soft no's ('I don't think I can', 'won't work', 'can't make it', 'rain check') read as neutral,
 // so a polite turn-down scored 64 → count as putting off when there's no '?' ('can't do Friday, how about Sat?' is a counter-offer and stays neutral).
-const SOFTNO=/\b(?:can'?t make it|cannot make it|can'?t do (?:it|that|this|today|tonight|tomorrow)|won'?t work|wont work|not gonna work|don'?t think i can|dont think i can|rain ?check|not (?:really )?free)\b/;
-const softNo=t=>!t.includes('?')&&SOFTNO.test(t);
+const SOFTNO=/\b(?:can'?t make it|cannot make it|can'?t do (?:it|that|this|today|tonight|tomorrow)|won'?t work|wont work|not gonna work|don'?t think i can|dont think i can|rain ?check|not (?:really )?free|doesn'?t work|does not work|is ?n'?t (?:good|great|ideal) for me|is no good|(?:tomorrow|tonight|today|next week|this weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day),? i (?:can'?t|cannot)(?! wait))\b/;
+// 12/28 18h perspective 12: 'tomorrow I can't, sorry'·'next week isn't good for me'·'Saturday doesn’t work' (curly quote, capitals) weren't counted as a no → added, text lowercased and ’ read as '
+const softNo=t=>{const u=String(t).toLowerCase().replace(/[’‘]/g,"'");return !u.includes('?')&&SOFTNO.test(u)};
 // 12/22 (perspective 1, board 592): people who split one message into 2-3 bubbles lost 3-11 points (length, question, laugh and warm rates per bubble).
 // Bubbles the same person sends in a row (within 2 minutes, or with no visible time as in screenshots) now count as one turn.
 const GAP=2;
