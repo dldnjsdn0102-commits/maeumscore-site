@@ -5,6 +5,8 @@ const NEG=['busy','later','not sure','idk','dunno','maybe another','gotta go','g
 // 12/24 01h viewpoint 1: 'yup'·'yea'·'aight' read as neutral while 'yep'·'k'·'ya' were short replies (score 58 vs 37) → same short 'ok' family
 const SHORT=new Set(['k','ok','okay','sure','yeah','yep','ya','fine','cool','mhm','np','alright','yes','yup','yea','mk','okk','okie','ight','aight']);
 // 12/23: 'are you busy?'·'you busy tonight?' asked TO me is interest, not a brush-off — don't count 'busy' there (same as Korean '바빠?').
+// 12/28 관점①: 'busy this week, next week works!'·'can't make it Friday but free Saturday?' — a no that offers another time was counted as putting off (54, same as a flat no) → not a brush-off.
+const ALT=/\b(?:next (?:week|weekend|month|time)|after (?:that|this|it|work|exams?|finals)|another (?:day|time)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|tmrw)\b.{0,24}\b(?:works?|free|good|fine|okay|ok|could|can|how about|sound|down)\b|\b(?:free|works?|good|down)\b.{0,12}\b(?:next (?:week|weekend|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\b/i;
 const askFree=t=>String(t).toLowerCase().replace(/\b(?:are\s+)?(?:you|u)\s+busy\b/g,' ').replace(/\b(?:busy|idk)\s*\?/g,' ');
 // 12/23: an emoji-only text (😂😂) had zero words, so 'every word is a short reply' was vacuously true and it counted as a brush-off (−20).
 // Now it needs at least one word; a lone 👍/👌 still counts as a short 'ok'. One-line rejections ('not interested', 'leave me alone') count as putting off.
@@ -73,7 +75,7 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(ph(m.text))}));const 
  // 01h: stretched 'lmaooo' wasn't counted as laughter while 'lmao' was
  const lol=them.reduce((s,m)=>s+(m.text.match(/\ba?(ha){2,}h?\b|\bhe(he)+\b|\blo[lo]*l\b|\blma+o+\b|\brofl\b|😂|🤣|😆|😹|💀|ㅋ{2,}|ㅎ{2,}/g)||[]).length,0)/them.length;p['Laughter']=Math.min(8,lol*10);
  const pos=them.filter(m=>POS.some(w=>hitCue(m.text,w))).length/them.length;
- const neg=them.filter(m=>NEG.some(w=>askFree(m.text).includes(w))||isShortEn(m.text)||REJ.has(words(m.text).join(' '))||isDecline(m.text)||softNo(m.text)).length/them.length;
+ const neg=them.filter(m=>!isShortEn(m.text)&&ALT.test(String(m.text))?false:NEG.some(w=>askFree(m.text).includes(w))||isShortEn(m.text)||REJ.has(words(m.text).join(' '))||isDecline(m.text)||softNo(m.text)).length/them.length;
  p['Warm words']=Math.min(14,pos*24);p['Short / putting off']=-Math.min(20,neg*30);
  const lags=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null&&T[i].t0-T[i-1].t1<=MAXLAG)lags.push(Math.max(0,T[i].t0-T[i-1].t1));
  if(lags.length){const md=median(lags);p['Reply speed']=md<=5?10:md<=20?4:md<=60?-4:-12}
@@ -87,7 +89,7 @@ function lagMed(msgs){const ts=normTimes(msgs),T=turns(msgs,ts),a=[];for(let i=1
  return a.length?median(a):null}
 function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>canon(ph(String(m.text))));const pos=[];
  for(const t of them)for(const w of POS)if(hitCue(t,w)){const x=w.trim();if(!pos.includes(x))pos.push(x)}
- let short=0,put=0,no=0;for(const t of them){if(isShortEn(t))short++;else if(REJ.has(words(t).join(' '))||isDecline(t)||softNo(t))no++;else if(NEG.some(w=>askFree(t).includes(w)))put++}
+ let short=0,put=0,no=0;for(const t of them){if(!isShortEn(t)&&ALT.test(t))continue;if(isShortEn(t))short++;else if(REJ.has(words(t).join(' '))||isDecline(t)||softNo(t))no++;else if(NEG.some(w=>askFree(t).includes(w)))put++}
  let lag=null;try{lag=lagMed(msgs)}catch(_){}
  const laugh=[];for(const [re,w] of [[/\ba?(ha){2,}h?\b/i,'haha'],[/\blo[lo]*l\b/i,'lol'],[/\blma+o+\b|\brofl\b/i,'lmao'],[/😂|🤣|😆|😹|💀/,'😂'],[/ㅋ{2,}|ㅎ{2,}/,'ㅋㅋ']])if(them.some(t=>re.test(t)))laugh.push(w);
  return {pos,short,put,no,lag,laugh}}
