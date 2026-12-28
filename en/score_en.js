@@ -6,7 +6,7 @@ const NEG=['busy','later','not sure','idk','dunno','maybe another','gotta go','g
 const SHORT=new Set(['k','ok','okay','sure','yeah','yep','ya','fine','cool','mhm','np','alright','yes','yup','yea','mk','okk','okie','ight','aight']);
 // 12/23: 'are you busy?'·'you busy tonight?' asked TO me is interest, not a brush-off — don't count 'busy' there (same as Korean '바빠?').
 // 12/28 관점①: 'busy this week, next week works!'·'can't make it Friday but free Saturday?' — a no that offers another time was counted as putting off (54, same as a flat no) → not a brush-off.
-const ALT=/\b(?:next (?:week|weekend|month|time)|after (?:that|this|it|work|exams?|finals)|another (?:day|time)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|tmrw)\b.{0,24}\b(?:works?|free|good|fine|okay|ok|could|can|how about|sound|down)\b|\b(?:free|works?|good|down)\b.{0,12}\b(?:next (?:week|weekend|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\b/i;
+const ALT=/\b(?:next (?:week|weekend|month|time)|after (?:that|this|it|work|exams?|finals)|another (?:day|time)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|tmrw)\b.{0,24}\b(?:works?|free|good|fine|okay|ok|could|can|how about|sound|down)\b|\b(?:free|good|down)\b.{0,12}\b(?:next (?:week|weekend|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\b/i;
 const askFree=t=>String(t).toLowerCase().replace(/\b(?:are\s+)?(?:you|u)\s+busy\b/g,' ').replace(/\b(?:busy|idk)\s*\?/g,' ');
 // 12/23: an emoji-only text (😂😂) had zero words, so 'every word is a short reply' was vacuously true and it counted as a brush-off (−20).
 // Now it needs at least one word; a lone 👍/👌 still counts as a short 'ok'. One-line rejections ('not interested', 'leave me alone') count as putting off.
