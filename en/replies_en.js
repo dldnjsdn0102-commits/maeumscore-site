@@ -163,7 +163,7 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  if(last&&last.who==='them'&&/\?|how was|wbu|hbu|what about you|^(so |and )?what are you (up to|doing)\b/i.test(last.text) /* 12/24 09h: 'what are you up to' with no '?' (and 'wyd rn') got 'Want to pick a day…' */){const hit=(QA.find(([re])=>re.test(last.text))||[])[1];if(hit)add(pick(hit))}
  // 12/24 09h perspective 4: their last bubble is a bare link -> got only generic ideas
  if(last&&last.who==='them'&&String(last0.text).trim()==='(link)')add('Ooh, checking it out now!');
- if(last&&last.who==='me'){const r0=react(last.text);if(r0&&r0[0]==='bye'){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}}
+ if(endedByMe(msgs)){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}
  // 12/24 viewpoint 4: 'merry christmas! what are you up to?' answered only the question → greet back after the answer
  if(out.length&&last.who==='them'){const g=REACT.find(r=>['xmas','newyear','morning','gotcong','bday'].includes(r[0])&&r[1].test(String(last.text)));if(g)add(g[2][0])}
  const re=last&&last.who==='them'&&!out.length?react(last.text):null,mode=re?re[0]:'';if(re)add(pick(re[2]));
@@ -183,5 +183,8 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  if(s>=55)add(pick([P.warm[0],P.warm[2]],4));
  for(let k=0;out.length<3;k++)add(pick(s>=55||!busy&&k%2?P.ask:LIGHT,k+5));
  return out.slice(0,3)}
-const api={suggest,BAN,P};if(typeof module!=='undefined')module.exports=api;else root.MaeumRepliesEN=api;
+// 12/28 관점④ (same as KO): one rule for "you ended the chat" so the reply ideas (tomorrow's opener) and the note above them agree.
+function endedByMe(msgs){const l=msgs&&msgs[msgs.length-1];if(!l||l.who!=='me')return false;const t=String(l.text).trim(),r=react(t);
+  return !!(r&&r[0]==='bye')||/^(ok(ay)?\s|alright\s|cool\s)?(talk to|talk with|text|see|chat with|chat to)\s(you|ya|u)\s(tomorrow|tmrw|tmr|later)[\s!.:)]*$|^(ttyl|ttyt|cya tomorrow|see you tomorrow|sleep well|night night)[\s!.:)]*$/i.test(t)}
+const api={suggest,BAN,P,endedByMe};if(typeof module!=='undefined')module.exports=api;else root.MaeumRepliesEN=api;
 })(this);

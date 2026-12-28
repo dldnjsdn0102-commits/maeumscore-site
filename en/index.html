@@ -287,8 +287,8 @@ function render(r,msgs,masked,demo,trend){$('maskedS').textContent=demo?'See the
   $('sig').innerHTML=parts.filter(([k,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,v])=>`<li><b>${v>0?'＋':'－'} ${k}</b><br><span class="note">${exEN(k,v,msgs)}</span>${GLE[k]?`<br><a class="gl" href="/en/guide/${GLE[k]}/" target="_blank" rel="noopener">Read the guide ↗</a>`:''}</li>`).join('');
   {/* 12/23 관점④: same as KO — if your message is last, suggest waiting for their reply; if you said good night, the ideas are for tomorrow */
    let n=0;try{const T=MaeumScoreEN.turns(msgs,MaeumScoreEN.normTimes(msgs));for(let i=T.length-1;i>=0&&T[i].who==='me';i--)n++}catch(_){}
-   const bye=n>0&&/good ?night|\bgn\b|sweet dreams|sleep well|night night/i.test(String(msgs[msgs.length-1].text)),ml=$('mineLast');ml.hidden=!n;
-   ml.textContent=bye?'You ended the chat with a good night. These are ideas for starting the chat tomorrow.':n>=2?'You sent the last '+n+' messages in a row. These ideas work best after they reply; more messages before then can feel like pressure.':'The last message is yours. These ideas work best after they reply.'}
+   const bye=n>0&&(window.MaeumRepliesEN&&MaeumRepliesEN.endedByMe?MaeumRepliesEN.endedByMe(msgs):/good ?night|\bgn\b|sweet dreams|sleep well|night night/i.test(String(msgs[msgs.length-1].text))),ml=$('mineLast');ml.hidden=!n;
+   ml.textContent=bye?'You wrapped up the chat for now. These are ideas for starting the chat tomorrow.':n>=2?'You sent the last '+n+' messages in a row. These ideas work best after they reply; more messages before then can feel like pressure.':'The last message is yours. These ideas work best after they reply.'}
   const rp=MaeumRepliesEN.suggest(msgs,r);const rl=$('reply');rl.textContent='';for(const t of rp){const b=document.createElement('button');b.type='button';b.textContent=t;rl.appendChild(b)}
   applyLock();if(masked)$('masked').src=masked.toDataURL('image/jpeg',.8);
   const ol=$('readList');ol.textContent='';for(const m of msgs){const li=document.createElement('li');li.textContent=(m.who==='me'?'You: ':'Them: ')+m.text;ol.appendChild(li)}

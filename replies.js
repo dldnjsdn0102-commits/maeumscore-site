@@ -189,7 +189,7 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  // 12/24 09시 관점④: 상대의 마지막이 '(통화 시도)'(보이스톡 취소·부재중)·'(링크)'면 일반 답장만 나오던 것 → 그 차례에 맞는 첫 답장(캡처도 12/24부터 같은 자리 표시)
  if(last&&last.who==='them'){const lt=String(last0.text).trim();if(lt==='(통화 시도)')add('아까 전화했었네! 무슨 일 있어?');else if(lt==='(링크)')add('보내 준 거 지금 볼게 ㅎㅎ')}
  // 12/23 관점④: 내가 '잘 자'로 대화를 끝냈으면 지금 더 보낼 말이 아니라 다음 날 먼저 말 걸 때 쓸 예시를 준다(밤에 연달아 보내기 방지).
- if(last&&last.who==='me'){const r0=react(last.text);if(r0&&r0[0]==='bye'){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}}
+ if(endedByMe(msgs)){for(let k=0;out.length<3&&k<6;k++)add(pick(P.next,k));return out.slice(0,3)}
  // 12/24 관점④: '메리 크리스마스! 오늘 뭐 해?'처럼 인사 뒤 질문이면 질문 답만 나와 인사를 못 본 척하던 것 → 답 다음에 인사 받기
  if(out.length&&last.who==='them'){const g=REACT.find(r=>['xmas','newyear','morning','gotcong','bday'].includes(r[0])&&r[1].test(String(last.text)));if(g)add(g[2][0])}
  const re=last&&last.who==='them'&&!out.length?react(last.text):null,mode=re?re[0]:'';if(re)add(pick(re[2]));
@@ -214,5 +214,10 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  if(s>=55)add(pick([P.warm[0],P.warm[2]],4)); // 12/24 보드 897(영어와 같게): '오늘 얘기 재밌었어'는 끝인사 때만
  for(let k=0;out.length<3;k++)add(pick(s>=55||!busy&&k%2?P.ask:LIGHT,k+5));
  return out.slice(0,3)}
-const api={suggest,BAN};if(typeof module!=='undefined')module.exports=api;else root.MaeumReplies=api;
+// 12/28 관점④: 내가 끝인사로 마쳤는지 — 답장 예시(다음 날 첫 말)와 화면 안내('다음 날 먼저 말 걸 때')가 같은 기준을 쓰게 한 곳에 둔다.
+// 전에는 화면은 '잘 자·잘게·굿나잇·좋은 꿈'만, 답장은 '자러 갈게·자야겠다'도 봐서 '자러 갈게'로 끝나면 '좋은 아침!' 예시 위에 '상대 답이 온 뒤에 쓰라'는 안내가 붙었고,
+// '내일 봐!'·'내일 얘기하자'로 끝내도 새 질문('최근에 제일 재밌었던 일 뭐야?')이 나왔다.
+function endedByMe(msgs){const l=msgs&&msgs[msgs.length-1];if(!l||l.who!=='me')return false;const t=nz(String(l.text)).trim(),r=react(t);
+  return !!(r&&r[0]==='bye')||/^(그럼\s?|그래\s?|응\s?|ㅇㅇ\s?)?(내일|낼|담주에|다음 주에)\s?(또\s?)?(봐|보자|만나|만나자|연락할게|얘기하자|이야기하자|톡할게|톡하자)[\s~!.ㅎㅋ^]*$/.test(t)}
+const api={suggest,BAN,endedByMe};if(typeof module!=='undefined')module.exports=api;else root.MaeumReplies=api;
 })(this);
