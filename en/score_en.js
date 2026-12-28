@@ -38,6 +38,9 @@ function normTimes(msgs){
  if(t!==null)pend=null;out.push(t===null?null:t+off); if(t!==null){if(fresh){pap=!!m.ap;SH=0}else if(m.ap&&!pap){pap=true;SH=(((t-raw)%1440)+1440)%1440}prev=t}} return out}
 // OCR fix-ups: common misreads of cue words (whole word only)
 const FIX={'0k':'ok','okey':'ok','lmfao':'lmao','hahah':'haha','w0w':'wow','bussy':'busy','1dk':'idk','idc':'idk'};
+// 12/28 20h viewpoint 1 (texting shorthand vs the same words spelled out, 30 pairs): 'miss u'·'wyd this wknd?'·'ya def' got 0 warm words while 'I miss you'·'this weekend'·'definitely' got +14,
+// and 'yh sure'·'gn'·'ttyl' weren't short/putting off like 'yeah sure'·'good night'·'talk later' → read the shorthand as the full word (same score either way)
+Object.assign(FIX,{'u':'you','wknd':'weekend','wkend':'weekend','def':'definitely','deff':'definitely','defo':'definitely','yh':'yeah','yeh':'yeah','gn':'good night','gnight':'good night','ttyl':'talk later','sry':'sorry','srry':'sorry','nxt':'next','cant':"can't"});
 function canon(t){return t.toLowerCase().replace(/[’`]/g,"'").split(' ').map(w=>{const m=w.match(/^([a-z0-9']+)([^a-z0-9']*)$/);return m&&FIX[m[1]]?FIX[m[1]]+m[2]:w}).join(' ')}
 // word count is the English "length" (characters over-reward long words)
 const wlen=s=>s.split(/\s+/).filter(Boolean).length;
