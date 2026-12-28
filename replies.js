@@ -200,7 +200,7 @@ const NZ=[[/ㄱㄴ/g,'가능'],[/(^|\s)(머|모|뭐)\s?(해|하노|하니|함|�
 // 12/28 18시 관점⑫: '내일은 안 돼'·'다음 주도 못 만나'·'내일 출근이라 일찍 자야 돼'처럼 그 때를 거절하거나 다른 일을 말한 문장까지 '다른 때 제안'으로 읽혀 점수가 오르고 '좋아 내일 보자!'가 나오던 것 → 때 말과 긍정 말 사이·뒤에 안·못·불·-야·않/지 않이 있으면 제안 아님 (score.js ALT와 같은 말, 물음 '어때'는 질문 답에서 받음)
 const ALTK=(()=>{const T=/다음\s?(?:주|달|번|주말)|담주|끝나(?:면|고)|그\s?뒤에?|[월화수목금토일]요일|내일|모레/g,P=/괜찮|돼|되|가능|보자|만나|볼래|시간\s?(?:나|돼|있|될)|좋아|비어/;return{test(t){t=String(t);T.lastIndex=0;let m;while((m=T.exec(t))){const r=t.slice(m.index+m[0].length),p=r.match(P);if(!p||p.index>12)continue;const mid=r.slice(0,p.index),aft=r.slice(p.index+p[0].length);if(/(?:안|못|불|야|않)\s*$/.test(mid)||/(?:^|\s)(?:안|못)\s/.test(mid)||/^(?:지|진|진\s?않)\s?않|^면/.test(aft))continue;return true}return false}}})();
 function nz(t){t=String(t);for(const [a,b] of NZ)t=t.replace(a,b);return t}
-function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
+function suggest0(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&[...t].length<=40)out.push(t)};
  const last0=msgs[msgs.length-1],last=last0&&Object.assign({},last0,{text:nz(last0.text)});
  // 12/28 19시 관점④: 내가 힘든 일('넘어졌어 ㅠ'·'감기 걸렸어')을 말한 뒤 상대의 '괜찮아?'는 걱정 — 약속 답('응 좋아 언제로 할까?') 대신 고마움
@@ -238,10 +238,32 @@ function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res
  if(s>=55)add(pick([P.warm[0],P.warm[2]],4)); // 12/24 보드 897(영어와 같게): '오늘 얘기 재밌었어'는 끝인사 때만
  for(let k=0;out.length<3;k++)add(pick(s>=55||!busy&&k%2?P.ask:LIGHT,k+5));
  return out.slice(0,3)}
+// 12/28 19시 관점④: 내가 존댓말('어떠셨어요?'·'다행이네요')로 이야기하는 대화(소개팅 초반 등)에도 답장 예시가 모두 반말('헐 괜찮아?'·'너는?')이던 것(가상 존댓말 25문장 25개 모두) →
+// 내 말 대부분이 -요/-니다로 끝나면 예시를 존댓말로 바꾼다. 바꾼 뒤에도 반말 끝이 남은 예시는 빼고 존댓말 예시로 채운다(어색한 반쪽 존댓말을 내보내지 않기).
+function politeMode(msgs){const mine=msgs.filter(m=>m.who==='me').slice(-8).map(m=>String(m.text).replace(/[\sㅎㅋㅠㅜ~!?.^;,…\u{1F000}-\u{1FFFF}\u2600-\u27BF]+$/u,'')).filter(t=>[...t].length>=2);
+  if(mine.length<2)return false;const pol=mine.filter(t=>/(요|니다|니까|세요|죠|에요|예요)$/.test(t)).length;return pol/mine.length>=0.6}
+const PZ=[[/(^|\s)너랑\s?얘기하면/g,'$1얘기하다 보면'],[/(이런\s?얘기\s?)?너랑\s?하니까/g,'이런 얘기 나누니까'],[/^응(?=\s)/,'네'],[/아니야/g,'아니에요'],[/좋은 아침(?!이)/g,'좋은 아침이에요'],[/내 말이/g,'제 말이요'],[/([가-힣]+[어아])(?=\s(화이팅|파이팅))/g,'$1요'],[/보내(?=[\s!~.ㅎ]|$)/g,'보내세요'],[/별거 아니야/g,'별거 아니에요'],[/당연하지/g,'당연하죠'],[/(^|\s)너는\s*\?$/,'$1그쪽은요?'],[/(^|\s)(무슨 일|뭐) 해\?/g,'$1$2 하세요?'],[/(^|\s)너(는|도)\s?(?=\S)/g,'$1'],[/(^|\s)나는(?=\s)/g,'$1저는'],[/(^|\s)나도(?=\s|$)/g,'$1저도'],[/(^|\s)내가(?=\s)/g,'$1제가'],[/(^|\s)나랑(?=\s)/g,'$1저랑'],[/(^|\s)나(?=\s)/g,'$1저'],
+ [/잘 자(?=[\s!~.ㅎ]|$)/g,'잘 자요'],[/푹 자(?=[\s!~.ㅎ]|$)/g,'푹 주무세요'],[/좋은 꿈 꿔/g,'좋은 꿈 꾸세요'],[/잘 잤어\?/g,'잘 주무셨어요?'],[/약은 먹었어\?/g,'약은 드셨어요?'],
+ [/뭐 해\?/g,'뭐 하세요?'],[/해 줘(?=[\s!~.ㅎ]|$)/g,'해 주세요'],[/(보여|보내|알려|말해|답해|연락) ?줘(?=[\s!~.ㅎ]|$)/g,'$1 주세요'],[/연락 줘/g,'연락 주세요'],[/줄게(?=[\s!~.ㅎ]|$)/g,'드릴게요'],[/할게(?=[\s!~.ㅎ]|$)/g,'할게요'],[/볼게(?=[\s!~.ㅎ]|$)/g,'볼게요'],
+ [/쉬어(?=[\s!~.ㅎ]|$)/g,'쉬세요'],[/힘내(?=[\s!~.ㅎ]|$)/g,'힘내세요'],[/다녀와(?=[\s!~.ㅎ]|$)/g,'다녀오세요'],[/조심히 가(?=[\s!~.ㅎ]|$)/g,'조심히 가세요'],[/들어가(?=[\s!~.ㅎ]|$)/g,'들어가세요'],[/먹어!/g,'드세요!'],[/버텨/g,'버티세요'],[/무리하지 마/g,'무리하지 마세요'],[/신경 쓰지 마/g,'신경 쓰지 마세요'],[/하고 와(?=[\s!~.ㅎ]|$)/g,'하고 오세요'],[/챙겼어\?/g,'챙기셨어요?'],
+ [/(보|하|잡|가)자(?=[\s!~.ㅎ?]|$)/g,(m,a)=>({보:'봐요',하:'해요',잡:'잡아요',가:'가요'})[a]],[/먹자(?=[\s!~.ㅎ]|$)/g,'먹어요'],
+ [/(겠|았|었|였)다(?=[\s!~.ㅎ]|$)/g,'$1어요'],[/다행이다/g,'다행이에요'],[/좋다(?=[\s!~.ㅎ]|$)/g,'좋네요'],[/대단하다/g,'대단하세요'],[/멋있다/g,'멋있어요'],[/부럽다/g,'부러워요'],[/설렌다/g,'설레요'],[/당긴다/g,'당기네요'],[/궁금하다/g,'궁금해요'],[/고생이다/g,'고생이 많으세요'],
+ [/고생 많았어(?=[\s!~.ㅎ]|$)/g,'고생 많으셨어요'],[/수고했어/g,'수고하셨어요'],[/수고 많았어/g,'수고 많으셨어요'],[/고생했어/g,'고생하셨어요'],
+ [/뭐야\?/g,'뭐예요?'],[/거야\?/g,'거예요?'],[/(이야|야)(?=[\s!~.ㅎ?]|$)/g,(m,a)=>a==='이야'?'이에요':'예요'],[/(까|래|니)\?/g,(m,a)=>a==='니'?'나요?':a+'요?'],[/(그치|그렇지)\?/g,'그쵸?'],[/지\?/g,'죠?'],[/언제든지!/g,'언제든지요!'],[/ 마!/g,' 마세요!'],[/어때\?/g,'어떠세요?']];
+function pEnd(w){if(/(요|죠|다|세요|니다)$/.test(w))return w;if(/줘$/.test(w))return w.slice(0,-1)+'주세요';if(/뭐야$/.test(w))return w.slice(0,-1)+'예요';if(/이야$/.test(w))return w.slice(0,-1)+'에요';
+  if(/지$/.test(w)&&[...w].length>=2)return w.slice(0,-1)+'죠';if(/(어|아|해|워|와|봐|돼|써|래|게|까|거든|는데|대|개|서|긴|려고)$/.test(w)||/.네$/.test(w))return w+'요';return w}
+function toPolite(t){let x=String(t);for(const [a,b] of PZ)x=x.replace(a,b);x=x.replace(/[가-힣]+(?=\s*(?:[!?~.,]|\s[ㅎㅋㅠㅜ]|[ㅎㅋㅠㅜ]|$))/g,pEnd);x=x.replace(/요요/g,'요').replace(/\s{2,}/g,' ').trim();
+  const ok=x.replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/gu,' ').split(/[!?~.]+|\s[ㅎㅋ]+|ㅠ+|ㅜ+/).map(c=>c.trim().replace(/[ㅎㅋ\s]+$/,'')).filter(Boolean).every(c=>/(요|죠|니다|세요|화이팅|파이팅)$/.test(c)||/^(헐|와|오|우와|대박|진짜|정말|네|아|앗|저도|ㅋ+|ㅎ+)$/.test(c));
+  return ok&&!/(^|\s)(너|너랑|너는|너도|너를|널|너한테|니가|네가)(\s|$)/.test(x)?x:null}
+const PFALL=['요즘 재밌게 보신 거 있으세요? ㅎㅎ','쉬는 날엔 주로 뭐 하세요?','요즘 빠져 있는 거 있으세요?','얘기 나누니까 즐겁네요 ㅎㅎ','편하실 때 답 주세요 ㅎㅎ'];
+function suggest(msgs,res){const out=suggest0(msgs,res);if(!politeMode(msgs))return out;const r=[];const l=msgs[msgs.length-1];
+  if(l&&l.who==='them'&&out.length){const rr=react(nz(l.text));if(rr&&rr[2].includes(out[0])&&!toPolite(out[0])){const alt=rr[2].map(toPolite).find(Boolean);if(alt)r.push(alt)}} // 고른 반응 예시가 존댓말로 안 바뀌면 같은 반응의 다른 예시로
+  for(const t of out){const y=toPolite(t);if(y&&!r.includes(y)&&!BAN.test(y))r.push(y)}
+  const hv=h(msgs.map(m=>m.who[0]+m.text).join('|'));for(let k=0;r.length<3&&k<PFALL.length;k++){const y=PFALL[(hv+k)%PFALL.length];if(!r.some(z=>z.slice(0,4)===y.slice(0,4)))r.push(y)}return r.slice(0,3)}
 // 12/28 관점④: 내가 끝인사로 마쳤는지 — 답장 예시(다음 날 첫 말)와 화면 안내('다음 날 먼저 말 걸 때')가 같은 기준을 쓰게 한 곳에 둔다.
 // 전에는 화면은 '잘 자·잘게·굿나잇·좋은 꿈'만, 답장은 '자러 갈게·자야겠다'도 봐서 '자러 갈게'로 끝나면 '좋은 아침!' 예시 위에 '상대 답이 온 뒤에 쓰라'는 안내가 붙었고,
 // '내일 봐!'·'내일 얘기하자'로 끝내도 새 질문('최근에 제일 재밌었던 일 뭐야?')이 나왔다.
 function endedByMe(msgs){const l=msgs&&msgs[msgs.length-1];if(!l||l.who!=='me')return false;const t=nz(String(l.text)).trim(),r=react(t);
   return !!(r&&r[0]==='bye')||/^(그럼\s?|그래\s?|응\s?|ㅇㅇ\s?)?(내일|낼|담주에|다음 주에)\s?(또\s?)?(봐|보자|만나|만나자|연락할게|얘기하자|이야기하자|톡할게|톡하자)[\s~!.ㅎㅋ^]*$/.test(t)}
-const api={suggest,BAN,endedByMe};if(typeof module!=='undefined')module.exports=api;else root.MaeumReplies=api;
+const api={suggest,BAN,endedByMe,politeMode,toPolite};if(typeof module!=='undefined')module.exports=api;else root.MaeumReplies=api;
 })(this);
