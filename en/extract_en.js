@@ -51,6 +51,9 @@ function datePills(img,bub){const {data,width:W,height:H}=img,px=i=>[data[4*i],d
   return out}
 function bubbles(img,app){const W=img.width,H=img.height,{y,w}=masks(img,app),minA=(W/750)**2*1500;
   const b=[...comps(close(y,W,H),W,H,minA).map(r=>({...r,who:'me'})),...comps(close(w,W,H),W,H,minA).filter(r=>r.x>W*0.02&&r.x<W*0.2).map(r=>({...r,who:'them'}))];
+  // 12/28 16시 관점②: iMessage tapbacks (♥ 👍 ‼️ badge sitting on the top corner of the other person's bubble) were read as an extra '(emoji)' message
+  // from the other side → a small badge whose bottom overlaps the top edge of an opposite-side bubble, near its corner, is a reaction: not read, not scored.
+  for(let i=b.length-1;i>=0;i--){const r=b[i];if(r.h<W*0.075&&r.w<W*0.16&&b.some(q=>q!==r&&q.who!==r.who&&q.h>r.h*1.2&&r.y<q.y&&r.y+r.h>q.y-W*0.01&&r.x<q.x+q.w+W*0.03&&r.x+r.w>q.x-W*0.03&&(Math.abs(r.x+r.w/2-q.x)<W*0.06||Math.abs(r.x+r.w/2-(q.x+q.w))<W*0.06)))b.splice(i,1)}
   // 12/24 05시 관점②(한국어판과 같음): white/blue/green parts inside a photo were picked up as extra bubbles (empty or garbage text) → drop bubbles 80%+ inside a photo/sticker box.
   if(b.length){const ph=photos(img,b),ov=(r,q)=>Math.max(0,Math.min(r.x+r.w,q.x+q.w)-Math.max(r.x,q.x))*Math.max(0,Math.min(r.y+r.h,q.y+q.h)-Math.max(r.y,q.y));
     for(let i=b.length-1;i>=0;i--)if(ph.some(q=>ov(b[i],q)>=0.8*b[i].w*b[i].h))b.splice(i,1);for(const q of ph)b.push(q)}
