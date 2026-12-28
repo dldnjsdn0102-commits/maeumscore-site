@@ -69,7 +69,9 @@ function tidy(t){t=t.replace(/\s+/g,' ').trim().replace(/(^| )\|(?=[ ']|$)/g,'$1
 function parseTime(s){const m=s.match(/(\d{1,2})[:.;](\d{2})\s*(AM|PM|am|pm)?/);if(!m)return null;const pm=/pm/i.test(m[3]||'');if(!m[3]){const h=parseInt(m[1]);if(h>=13&&h<=23)return h*60+parseInt(m[2])}/* 12/23: 24-hour '22:01' kept as 22:01 */return (parseInt(m[1])%12+(pm?12:0))*60+parseInt(m[2])}
 // 12/28 21h privacy: only US-style numbers were hidden in screenshots — +44 7700 900123, +82 10 2222 3333, +61 412 345 678 stayed. Same rule as the chat file now: any run of 9+ digits with spaces/dashes/brackets.
 const INTL=/\+?\(?\d[\d\s().-]{7,}\d/g;
-const hide=t=>t.replace(EMAIL,'[email hidden]').replace(PHONE,'[number hidden]').replace(INTL,x=>x.replace(/\D/g,'').length>=9?'[number hidden]':x);
+// 12/28 21시 관점⑧·②: 글자 읽기가 메일 주소를 틀리게 읽으면('jisu.kim@gmail.com'→']|54.110ㅁ(@80311.600') 메일 규칙에 안 걸려 글도 말풍선도 안 가려지던 것 → @ 앞뒤로 글자가 붙고 뒤에 점이 있는 덩어리는 메일로 보고 가림(@이름 같은 부르기는 그대로)
+const LOOSEMAIL=/[^\s@]{2,}@[^\s@]*[.,][^\s@]{2,}/g;
+const hide=t=>t.replace(EMAIL,'[email hidden]').replace(LOOSEMAIL,'[email hidden]').replace(PHONE,'[number hidden]').replace(INTL,x=>x.replace(/\D/g,'').length>=9?'[number hidden]':x);
 // 12/23: whether AM/PM was actually read (then a 12-hour gap can be told apart)
 const hasAP=s=>/\d{1,2}[:.;]\d{2}\s*(AM|PM|am|pm)/.test(String(s||''))||/(^|[^\d])(1[3-9]|2[0-3]|0\d)[:.;]\d{2}/.test(String(s||''));
 const api={isDark,datePills,bubbles,maskRects,tidy,parseTime,hasAP,hide,PHONE};
