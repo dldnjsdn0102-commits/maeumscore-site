@@ -49,7 +49,21 @@ function nameRes(names){const out=[];for(const n0 of names){const n=String(n0||'
   out.push(new RegExp('(^|[^\\p{L}])'+esc(n)+'(?![\\p{L}])','giu'));const f=n.split(/\s+/)[0];if([...f].length>=3&&f!==n)out.push(new RegExp('(^|[^\\p{L}])'+esc(f)+'(?![\\p{L}])','giu'));
   // 12/24 viewpoint 8: saved names with emoji/notes ('❤️Mike❤️', 'Sarah 🌸 Lee', 'Jessica (work)') left 'mike'/'lee' in the read chat → strip notes/emoji, hide the first word and capitalized words (3+ letters)
   const w=n.replace(/\(.*?\)|\[.*?\]/g,' ').replace(/[^\p{L}\s'-]/gu,' ').split(/\s+/).filter(Boolean);w.forEach((x,i)=>{if([...x].length>=3&&x!==n&&x!==f&&(i===0||/^\p{Lu}/u.test(x)))out.push(new RegExp('(^|[^\\p{L}])'+esc(x)+'(?![\\p{L}])','giu'))})}return out}
-function hideNames(t,res){t=String(t||'');for(const re of res)t=t.replace(re,'$1…');return t.replace(/@\S+/g,'@…')}
+// 12/28 board 1202: a saved name that is also an everyday word ('Will', 'Hope', 'May', 'Grace', 'Mark', 'Me') was hidden everywhere, so 'I will be there' → 'I … be there' and the score/replies lost the word.
+// For those names only, hide a word that reads as the name: Capitalized mid-sentence, said to them ('thanks will', 'Hope,' 'Will!'), alone, or before 'is/was/said/'s'. Lowercase 'i will'/'hope you're ok' and sentence-start 'Will you…?' stay. Other names: unchanged.
+const AMB=new Set(('will may hope grace mark me bill rose june april august faith joy summer autumn winter dawn eve iris lily ruby amber pearl jade angel sky rich frank chase sunny honey baby art ray pat sue rob dean drew gene guy hunter king miles page penny river rock sage star storm violet wade woody holly ivy heather daisy poppy cherry ginger candy crystal destiny harmony honor journey justice liberty melody mercy patience precious serenity trinity unity max jack nick don bob buddy babe love dear cookie bear boo mom dad mum bro sis wife hubby hun cutie sweetie sugar peach bean bunny kitty prince princess queen major sterling cash price young brown white black green gray grey hill wood field stone bell').split(' '));
+const ADDR=/(?:^|[^\p{L}])(?:hi|hey|heyy+|hello|hiya|yo|thanks|thank you|thx|ty|bye|night|morning|evening|love you|miss you|sorry|dear|congrats|happy birthday)[\s,!]*$/iu;
+function ambOk(m,pre,word,post,whole,off){const lw=word.toLowerCase();if(!AMB.has(lw))return true;
+  if(lw==='me')return false; // a contact saved as 'Me' — the word 'me' is far likelier than the name
+  if(!whole.replace(/[^\p{L}]+/gu,' ').trim().toLowerCase().split(' ').some(x=>x!==lw))return true; // the message is just the name
+  if(ADDR.test(whole.slice(0,off+pre.length)))return true;
+  const before=whole.slice(0,off+pre.length).replace(/[\s"'“‘(]+$/,''),start=!before||/[.!?\n…,]$/.test(before);
+  if((word!==lw||start)&&/^\s*(?:[,!?:]|$|'s\b|’s\b|\s+(?:is|was|said|says|told|texted|called)\b)/i.test(post))return true;
+  if(word===lw)return false;
+  const caps=word===word.toUpperCase()&&word.length>1;if(caps&&/[A-Z]{2,}[^a-z]*[A-Z]{2,}/.test(whole.replace(new RegExp(esc(word),'g'),'')))return false; // ALL-CAPS message
+  if(!before||/[.!?\n…]$/.test(before))return false; // sentence start: 'Will you…', 'Hope you…'
+  return true}
+function hideNames(t,res){t=String(t||'');for(const re of res){t=t.replace(re,(m,pre,...a)=>{const off=a[a.length-2],whole=a[a.length-1],word=m.slice(pre.length);return ambOk(m,pre,word,whole.slice(off+m.length),whole,off)?pre+'…':m})}return t.replace(/@\S+/g,'@…')}
 function pick(parsed,me,them,max){max=max||60;const all=parsed.msgs.filter(x=>x.name===me||x.name===them);
   const res=nameRes([me,them,...(parsed.speakers||[]).map(x=>x.name)]);
   return all.slice(-max).map(x=>({who:x.name===me?'me':'them',text:hideNames(x.text,res),min:x.min,day:x.day}))}
