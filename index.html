@@ -182,7 +182,7 @@ img.masked{width:100%;max-height:340px;object-fit:cover;object-position:top;bord
 
   <section id="fail" class="card err" hidden>
     <h2 id="failT">말풍선을 찾지 못했어요</h2>
-    <p class="note" id="failD">카카오톡 대화 화면을 그대로 캡처해 주세요(밝은·다크 모드 모두 돼요). 채팅방 배경을 사진으로 바꿨다면 기본 배경으로 바꾼 뒤 다시 찍어 주세요.</p>
+    <p class="note" id="failD">카카오톡 대화 화면을 그대로 캡처해 주세요(밝은·다크 모드 모두 돼요). 채팅방 배경을 사진으로 바꿨다면 기본 배경으로 바꾼 뒤 다시 찍어 주세요. 인스타그램 DM·문자 캡처는 아직 읽지 못해요.</p>
     <div class="row"><button class="btn" id="again1">다른 캡처 올리기</button><button class="btn ghost" id="failK" type="button">카톡 대화 파일로 하기</button><button class="btn ghost" id="failDemo" type="button">예시 대화로 보기</button></div>
   </section>
 
@@ -428,7 +428,7 @@ async function go(file){
     else ifail('읽는 중 문제가 생겼어요','사진을 다시 골라 주세요. 계속되면 다른 브라우저로 열어 주세요.')}
   finally{if(stop)stop();$('file').value=''}}
 // 12/23 관점⑫: 실패 화면 글·첫 버튼을 사진/대화 파일에 맞춤. 대화 파일 실패 뒤 사진이 실패하면 '.txt 확인' 글이 남던 것, 대화 파일 실패에 '다른 캡처 올리기'가 나오던 것 고침.
-const FAIL0=['말풍선을 찾지 못했어요','카카오톡 대화 화면을 그대로 캡처해 주세요(밝은·다크 모드 모두 돼요). 채팅방 배경을 사진으로 바꿨다면 기본 배경으로 바꾼 뒤 다시 찍어 주세요.'];let FAILK=false;
+const FAIL0=['말풍선을 찾지 못했어요','카카오톡 대화 화면을 그대로 캡처해 주세요(밝은·다크 모드 모두 돼요). 채팅방 배경을 사진으로 바꿨다면 기본 배경으로 바꾼 뒤 다시 찍어 주세요. 인스타그램 DM·문자 캡처는 아직 읽지 못해요.'];let FAILK=false;
 function ifail(t,d){FAILK=false;$('failT').textContent=t||FAIL0[0];$('failD').textContent=d||FAIL0[1];$('again1').textContent='다른 캡처 올리기';$('failK').hidden=false;show('fail')}
 function card(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#5b3fa8');g.addColorStop(1,'#170f2b');x.fillStyle=g;x.fillRect(0,0,1080,1920);
