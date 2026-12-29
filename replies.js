@@ -261,7 +261,13 @@ function toPolite(t){let x=String(t);for(const [a,b] of PZ)x=x.replace(a,b);x=x.
   const ok=x.replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/gu,' ').split(/[!?~.]+|\s[ㅎㅋ]+|ㅠ+|ㅜ+/).map(c=>c.trim().replace(/[ㅎㅋ\s]+$/,'')).filter(Boolean).every(c=>/(요|죠|니다|세요|화이팅|파이팅)$/.test(c)||/^(헐|와|오|우와|대박|진짜|정말|네|아|앗|저도|ㅋ+|ㅎ+)$/.test(c));
   return ok&&!/(^|\s)(너|너랑|너는|너도|너를|널|너한테|니가|네가)(\s|$)/.test(x)?x:null}
 const PFALL=['요즘 재밌게 보신 거 있으세요? ㅎㅎ','쉬는 날엔 주로 뭐 하세요?','요즘 빠져 있는 거 있으세요?','얘기 나누니까 즐겁네요 ㅎㅎ','편하실 때 답 주세요 ㅎㅎ'];
-function suggest(msgs,res){const out=suggest0(msgs,res);if(!politeMode(msgs))return out;const r=[];const l=msgs[msgs.length-1];
+// 12/29 19시 관점①④: 상대가 '연락하지 마'·'이제 연락 그만했으면 좋겠어'·'관심 없어'라고 했는데 '조만간 내가 맛있는 데 데려갈게'·'요즘 빠져 있는 거 있어?'가 나오던 것 →
+// 최근 상대 말 3개 안에 연락 중단 요청이 있으면(뒤에 '장난이야'가 없을 때) 상대의 뜻을 받아들이는 짧은 말만 보여 줌. 더 이어 가거나 이유를 묻는 말은 내지 않음.
+const SCX=(typeof MaeumScore!=='undefined'&&MaeumScore.isStop)?MaeumScore:(typeof require!=='undefined'?(()=>{try{return require('./score.js')}catch(_){return null}})():null);
+const STOPR=['알겠어, 더 연락 안 할게','그동안 고마웠어. 잘 지내','알겠어. 불편하게 했다면 미안해'],STOPP=['알겠어요, 더 연락 안 할게요','그동안 고마웠어요. 잘 지내세요','알겠어요. 불편하게 했다면 죄송해요'];
+function askedStop(msgs){if(!SCX||!SCX.isStop)return false;const th=msgs.filter(m=>m.who==='them'),L=th.slice(-3);const i=L.map(m=>SCX.isStop(String(m.text))).lastIndexOf(true);
+ return i>=0&&!L.slice(i+1).some(m=>/장난|농담|아니야\s*ㅋ/.test(String(m.text)))}
+function suggest(msgs,res){if(askedStop(msgs)){const lt=msgs.filter(m=>m.who==='them').slice(-1)[0];return (politeMode(msgs)||/(요|니다|세요)\s*[.!~ㅠㅜ]*\s*$/.test(String(lt&&lt.text||''))?STOPP:STOPR).slice()}const out=suggest0(msgs,res);if(!politeMode(msgs))return out;const r=[];const l=msgs[msgs.length-1];
   if(l&&l.who==='them'&&out.length){const rr=react(nz(l.text));if(rr&&rr[2].includes(out[0])&&!toPolite(out[0])){const alt=rr[2].map(toPolite).find(Boolean);if(alt)r.push(alt)}} // 고른 반응 예시가 존댓말로 안 바뀌면 같은 반응의 다른 예시로
   for(const t of out){const y=toPolite(t);if(y&&!r.includes(y)&&!BAN.test(y))r.push(y)}
   const hv=h(msgs.map(m=>m.who[0]+m.text).join('|'));for(let k=0;r.length<3&&k<PFALL.length;k++){const y=PFALL[(hv+k)%PFALL.length];if(!r.some(z=>z.slice(0,4)===y.slice(0,4)))r.push(y)}return r.slice(0,3)}

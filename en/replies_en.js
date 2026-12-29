@@ -183,7 +183,14 @@ const NZ=[[/\bu\b/gi,'you'],[/\br\b/gi,'are'],[/\b(tmrw|tmr|tmrrw|2moro|2mrw)\b/
 // 12/28 18h perspective 12: 'Next week won't work either'·'tomorrow I have to work early' were read as offering another time → a negation or 'have to' inside the match (or 'not' right before it) means no offer
 const ALTE=(()=>{const R=/\b(?:next (?:week|weekend|month|time)|after (?:that|this|it|work|exams?|finals)|another (?:day|time)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|tmrw)\b.{0,24}?\b(?:works?|free|good|fine|okay|ok|could|can|sound|down)\b|\b(?:free|good|down)\b.{0,12}?\b(?:next (?:week|weekend|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\b/gi,N=/\b(?:won[’']?t|can[’']?t|cannot|don[’']?t|doesn[’']?t|isn[’']?t|aren[’']?t|not|no|never|have to|has to|gotta|got to|need to|must)\b/i,B=/\b(?:not|never|isn[’']?t|aren[’']?t|no)\s+$/i,A=/^(?:[’']t|n[’']?t|not)\b/i;return{test(t){t=String(t);R.lastIndex=0;let m;while((m=R.exec(t))){if(N.test(m[0])||B.test(t.slice(Math.max(0,m.index-12),m.index))||A.test(t.slice(m.index+m[0].length)))continue;return true}return false}}})();
 function nz(t){t=String(t);for(const [a,b] of NZ)t=t.replace(a,b);return t}
-function suggest(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
+// 12/29 19h viewpoint 1/4: after 'please stop texting me' / 'not interested, leave me alone' the ideas were 'talk whenever you feel like it' (inviting more contact) →
+// if one of their last 3 bubbles asks to stop contact (and no 'jk' after it), show only short replies that accept it.
+const SCX=(typeof MaeumScoreEN!=='undefined'&&MaeumScoreEN.isStop)?MaeumScoreEN:(typeof require!=='undefined'?(()=>{try{return require('./score_en.js')}catch(_){return null}})():null);
+const STOPR=["Okay, I won't text again.",'Understood. Take care.','Got it. Sorry if I made you uncomfortable.'];
+function askedStop(msgs){if(!SCX||!SCX.isStop)return false;const L=msgs.filter(m=>m.who==='them').slice(-3);const i=L.map(m=>SCX.isStop(String(m.text))).lastIndexOf(true);
+ return i>=0&&!L.slice(i+1).some(m=>/\bjk\b|kidding|joking/i.test(String(m.text)))}
+function suggest(msgs,res){if(askedStop(msgs))return STOPR.slice();return suggest1(msgs,res)}
+function suggest1(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&t.length<=60)out.push(t)};
  const last0=msgs[msgs.length-1],last=last0&&Object.assign({},last0,{text:nz(last0.text)});
  if(last&&last.who==='them'&&/\?|how was|wbu|hbu|what about you|^(so |and )?what are you (up to|doing)\b/i.test(last.text) /* 12/24 09h: 'what are you up to' with no '?' (and 'wyd rn') got 'Want to pick a day…' */){const hit=(QA.find(([re])=>re.test(last.text))||[])[1];if(hit)add(pick(hit))}

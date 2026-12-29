@@ -19,7 +19,7 @@ const NEG_BEFORE=/(?:^|[\s,.~!])(?:안|못|별로)\s?$/;
 const NEG_AFTER=/^[가-힣]{0,3}\s?[가-힣]{0,2}\s?(?:지\s?않|진\s?않|지는\s?않|지\s?마|지\s?말|기\s?싫|긴\s?싫|기는\s?싫|게\s?싫|기\s?(?:어렵|어려|힘들|힘드|곤란)|긴\s?(?:어렵|어려|힘들|힘드))/;
 function hitWord(t,w,strict){if(!strict&&(t.includes('?')||t.includes('？')))return t.includes(w);let i=t.indexOf(w);
  while(i>=0){if(!NEG_BEFORE.test(t.slice(Math.max(0,i-4),i))&&!NEG_AFTER.test(t.slice(i+w.length,i+w.length+9)))return true;i=t.indexOf(w,i+1)}return false}
-const isPos=t=>POS.some(w=>hitWord(t,w));
+const isPos=t=>!(typeof isStop==='function'&&isStop(t))&&POS.some(w=>hitWord(t,w));
 // 다가오는 말을 부정한 말('만나기 싫어'·'안 보고 싶어')은 거절에 가까워 '단답·미루기'로 센다. '안 바빠'는 바쁘다는 말이 아니라서 미루기로 세지 않는다.
 const isDecline=t=>!(t.includes('?')||t.includes('？'))&&POS.some(w=>t.includes(w)&&!hitWord(t,w));
 // 12/23 관점①: 상대가 나에게 묻는 '요즘 바빠?'·'그거 몰라?'는 미루는 말이 아니라 관심 질문인데 '단답·미루기'로 세져 점수가 깎이던 것 →
@@ -46,7 +46,13 @@ const ALT=(()=>{const T=/다음\s?(?:주|달|번|주말)|담주|끝나(?:면|고
 // 12/28 20시 관점①(존댓말 가상 대화 240개): '몰라'·'몰라요'만 미루는 말로 세고, 같은 뜻 단답 '모르겠어요'·'잘 모르겠어'는 0이라 존댓말 대화가 최대 +11점 높던 것 →
 // 말 전체가 '(잘) 모르겠어(요)'뿐일 때만 미루는 말로 셈('어떻게 할지 모르겠어 ㅠ 골라줘'처럼 이어지는 말, '아직 모르겠어'(아직 안 정함)는 그대로).
 const DKSHORT=/^\s*(?:음+[.~,]*\s*|글쎄요?[.~,]*\s*|저도\s*|나도\s*)?(?:잘\s*)?모르겠(?:어|어요|네요|다|습니다|는데요?)\s*[ㅎㅋㅠㅜ.~!…]*\s*$/;
-const isNeg=t=>{if(!isShort(t)&&ALT.test(t))return false;const u=t.replace(ASKNEG,' ').replace(CARE,' ');return NEG.some(w=>hitWord(u,w,true))||DKSHORT.test(t)||isShort(t)||isReject(t)||isDecline(t)||(!/[?？]/.test(t)&&SOFTNO.test(t))};
+// 12/29 19시 관점①: 상대가 '그냥 연락하지 마'·'이제 연락 그만했으면 좋겠어'·'관심 없어'처럼 연락을 그만해 달라고 해도 아무 신호도 아닌 말(웃음·되묻기는 그대로 셈)로 세져
+// 80점대가 나오고 답장 예시가 '조만간 내가 맛있는 데 데려갈게'이던 것 → 연락 중단 요청은 단답·미루기에 크게 감점(−45)하고, 그 말의 웃음·질문·다가오는 말은 세지 않음.
+// 답장 예시는 상대의 뜻을 받아들이는 말만(replies.js). '자고 있을 때는 연락하지 마'처럼 때를 정한 말, '장난·농담', 묻는 말('연락하지 말까?'), '카톡 그만하고 자자'는 빼요.
+const STOP_RE=/(?:연락|카톡|톡|문자|디엠|메시지)\s?(?:좀\s?|더\s?|다시\s?)?(?:하지\s?마|하지\s?말아|하지\s?말라|하지\s?말았으면|안\s?했으면|안\s?하면\s?좋겠|그만\s?(?:해|하|했으면|좀|하자|합시다|해\s?줘|해\s?주세요|하세요)?)|그만\s?(?:연락|보내|좀\s?보내|카톡|문자)|더\s?(?:이상|는)\s?(?:연락|보내지|만나고\s?싶지\s?않)|신경\s?(?:꺼|끄)|귀찮게\s?(?:하지|좀\s?하지)\s?마|차단\s?(?:할게|할거|할 거|한다|했|해\s?버|하기\s?전)|(?:너한테|너에게|너랑은|너랑|당신한테|그쪽한테)\s?(?:관심|마음)\s?(?:이\s?)?없|^\s*(?:미안(?:해|한데)?\s*[,.]?\s*)?(?:관심|마음)\s?(?:이\s?)?없(?:어|어요|습니다|다)/;
+const STOP_X=/장난|농담|ㅋㅋ\s*아니|자자|잘\s?자|자러|하고\s?(?:자|쉬)|(?:때|땐|때는|동안|중에|중엔|까지|전엔|전에는|오늘은|지금은|당분간은|회의\s?중)\s?(?:연락|카톡|톡|문자)|내가\s?(?:할게|먼저|연락할게)/;
+const isStop=t=>{t=String(t);if(STOP_X.test(t))return false;return t.split(/(?<=[?？!.])\s+/).some(c=>!/[?？]\s*[ㅋㅎㅠㅜ]*$/.test(c)&&STOP_RE.test(c))};
+const isNeg=t=>{if(isStop(t))return true;if(!isShort(t)&&ALT.test(t))return false;const u=t.replace(ASKNEG,' ').replace(CARE,' ');return NEG.some(w=>hitWord(u,w,true))||DKSHORT.test(t)||isShort(t)||isReject(t)||isDecline(t)||(!/[?？]/.test(t)&&SOFTNO.test(t))};
 // 12/23 22시 관점①: 카톡은 물음표 없이 묻는 일이 많아 '넌 뭐했어'·'너 오늘 뭐 했어'·'ㅇㅇ 너는'·'밥 먹었니'가 질문으로 안 세지던 것 →
 // 끝이 '너는/넌/너도'(되묻기), 의문사(뭐·언제·어디·누구·왜·어떻게·몇)+물음 끝맺음, '-니/-냐'(었니·했냐 등 동사 뒤)로 끝나면 질문.
 // 12/24 01시 관점①: 줄임말·사투리·존댓말로 물음표 없이 묻는 말('머해'·'뭐함'·'뭐하노'·'어디 사노'·'언제 시간 됨'·'뭐 먹음'·'어디세요'·'밥 묵었나')이 '나에게 질문'으로 안 세지던 것 →
@@ -111,12 +117,13 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim
  const lt=mean(them.map(m=>len(m.text))),lm=me.length?mean(me.map(m=>len(m.text))):lt;
  // 12/24 관점①: 내 메시지가 모두 빈 글(빈 줄만 보낸 대화 파일 등)이면 0÷0으로 점수가 NaN(화면 'NaN')이던 것 → 영어판과 같게 1글자 아래는 1로 나눔(보통 대화는 그대로)
  p['답장 길이']=clamp(-12,10,(lt/Math.max(1,lm)-0.7)*14);
- const q=them.filter(m=>isAsk(m.text)).length/them.length;p['나에게 질문']=Math.min(12,q*30);
+ const stops=them.filter(m=>isStop(m.text)).length;
+ const q=them.filter(m=>!isStop(m.text)&&isAsk(m.text)).length/them.length;p['나에게 질문']=Math.min(12,q*30);
  // 12/23 22시 관점①: '하하'·'히히'·'헤헤'·'크크'와 😂·🤣·😆(대화 파일)가 웃음으로 안 세져 같은 대화가 8점 낮던 것 → 웃음으로 셈('ㅋ'·'하' 하나는 안 셈)
- const lol=them.reduce((s,m)=>s+(m.text.match(LAUGH)||[]).length,0)/them.length;p['웃음']=Math.min(8,lol*10);
+ const lol=them.reduce((s,m)=>s+(isStop(m.text)?0:(m.text.match(LAUGH)||[]).length),0)/them.length;p['웃음']=Math.min(8,lol*10);
  const pos=them.filter(m=>isPos(m.text)).length/them.length;
  const neg=them.filter(m=>isNeg(m.text)).length/them.length;
- p['적극 표현']=Math.min(14,pos*24);p['단답·미루기']=-Math.min(20,neg*30);
+ p['적극 표현']=Math.min(14,pos*24);p['단답·미루기']=-Math.min(20,neg*30)-(stops?45:0);
  const lags=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null&&T[i].t0-T[i-1].t1<=MAXLAG)lags.push(Math.max(0,T[i].t0-T[i-1].t1));
  if(lags.length){const md=median(lags);p['답장 속도']=md<=5?10:md<=20?4:md<=60?-4:-12}
  p['먼저 말 걸기']=msgs[0].who==='them'?6:0;
@@ -131,13 +138,13 @@ function lagMed(msgs){const ts=normTimes(msgs),T=turns(msgs,ts),a=[];for(let i=1
 function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>PH.test(String(m.text).trim())?'··':canon(String(m.text)));
  const pos=[];for(const t of them)for(const w of POS)if(hitWord(t,w)&&!pos.includes(w.replace('보고싶','보고 싶')))pos.push(w.replace('보고싶','보고 싶'));
  // 12/24 04시 관점④: '당분간은 만나기 어려울 것 같아'가 '“싫어·됐어” 같은 거절하는 말'로 설명돼 실제 말보다 거칠게 읽히던 것 → 한 마디 거절(no)과 사양하는 말(off)을 나눔
- let short=0,put=0,no=0,off=0;for(const t of them){if(!isNeg(t))continue;if(isShort(t))short++;else if(isReject(t))no++;else if(isDecline(t)||(!/[?？]/.test(t)&&SOFTNO.test(t)))off++;else put++}
+ let short=0,put=0,no=0,off=0,stop=0;for(const t of them){if(!isNeg(t))continue;if(isStop(t))stop++;else if(isShort(t))short++;else if(isReject(t))no++;else if(isDecline(t)||(!/[?？]/.test(t)&&SOFTNO.test(t)))off++;else put++}
  let lag=null;try{lag=lagMed(msgs)}catch(_){}
  // 12/24 관점④: '같이 웃기' 설명이 늘 'ㅋㅋ·ㅎㅎ로'라 '하하'·😂만 쓰는 대화와 안 맞던 것 → 실제로 나온 웃음 모양(종류만)
  const laugh=[];for(const [re,w] of [[/ㅋ{2,}/,'ㅋㅋ'],[/ㅎ{2,}/,'ㅎㅎ'],[/(?:하){2,}|(?:히){2,}|(?:헤){2,}|(?:크){2,}/,'하하'],[/😂|🤣|😆|😹/,'😂']])if(them.some(t=>re.test(t)))laugh.push(w);
- return {pos,short,put,no,off,lag,laugh}}
+ return {pos,short,put,no,off,stop,lag,laugh}}
 // 12/24 관점⑪: 나·상대를 바꿔 같은 규칙으로 센 '내 쪽 지수'(결과 한 줄). 상대 지수 계산엔 영향 없음
 const mine=msgs=>(msgs.some(m=>m.who==='me')&&msgs.some(m=>m.who==='them'))?interest(msgs.map(m=>({...m,who:m.who==='me'?'them':'me'}))).score:null;
-const api={interest,mine,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg,found};
+const api={interest,mine,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg,isStop,found};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScore=api;
 })(this);

@@ -59,7 +59,9 @@ function evidence(sg,msgs){const T=turnsOf(msgs),them=T.filter(m=>m.who==='them'
   else if(sg.k==='먼저 말 걸기')fact=msgs.length?`이 대화의 첫 메시지: ${msgs[0].who==='them'?'상대':'나'}`:'';
   else{const hit=them.filter(sg.ex);fact=`상대 ${them.length}차례 중 ${hit.length}차례`;ex=[...new Set(hit.map(m=>m.text))].sort((a,b)=>len(a)-len(b)||(a<b?-1:1)).slice(0,2)}
   return {fact,ex:ex.map(t=>{t=mask(t);return len(t)>60?[...t].slice(0,60).join('')+'…':t})}}
-function plan(s,p){const A=[];const g=k=>p[k]||0;
+// 12/29 19시 관점①: 상대가 연락을 그만해 달라고 한 대화에도 '2주 뒤 다시 보기'·'가벼운 열린 질문'처럼 대화를 이어 가라는 제안이 나오던 것 → 그 뜻을 존중하는 제안만.
+function plan(s,p,stop){if(stop)return [['상대의 뜻 존중하기','상대가 연락을 그만해 달라고 했어요. 더 연락하지 않는 것이 상대를 존중하는 방법이에요. 답한다면 “알겠어” 정도로 짧게 마무리해 주세요.'],['내 마음 먼저 챙기기','마음이 쓰이는 게 당연해요. 대화를 다시 열어 보기보다, 믿을 만한 사람과 이야기하거나 잠시 다른 일에 마음을 두는 시간을 가져 보세요.']];
+const A=[];const g=k=>p[k]||0;
   if(s>=70)A.push(['구체적인 약속 하나 제안하기','대화를 이어 가려는 신호가 많아요. “언제 한번”보다 날짜·장소가 있는 제안 하나가 좋아요. 거절해도 괜찮다는 여지를 같이 남겨 주세요.']);
   if(g('나에게 질문')<4)A.push(['가벼운 열린 질문 하나','상대가 되묻는 말이 적어요. “예/아니오”로 끝나지 않는 가벼운 질문 하나로 상대가 말할 자리를 만들어 보세요. 한 번에 여러 개는 부담이 될 수 있어요.']);
   if(g('단답·미루기')<=-6)A.push(['재촉하지 않고 간격 두기','단답·미루는 말이 보여요. 답을 재촉하거나 이유를 묻기보다, 상대가 편할 때 이어 갈 수 있게 짧게 마무리해 주세요.']);
@@ -70,12 +72,12 @@ function plan(s,p){const A=[];const g=k=>p[k]||0;
   return A.slice(0,4)}
 // 12/24 관점④: 요약 문장 '‘답장 길이’이에요'·'‘단답·미루기’이에요'(받침 없는 말) 조사 → 받침 따라 이에요/예요. '조금 내린 건'이 −20 같은 큰 감점에도 나오던 것 → '가장 많이 내린 건'
 const jo=w=>{const c=String(w).slice(-1).charCodeAt(0)-0xAC00;return c>=0&&c<=11171&&c%28===0?'예요':'이에요'};
-function build(d){const r=d.r,msgs=d.msgs||[],s=r.score,p=r.parts||{},them=msgs.filter(m=>m.who==='them');
+function build(d){const r=d.r,msgs=d.msgs||[],s=r.score,p=r.parts||{},them=msgs.filter(m=>m.who==='them');const STOPPED=!!(SC&&SC.isStop&&them.slice(-3).some(m=>SC.isStop(String(m.text)))&&!them.slice(-3).some((m,i,a)=>i>a.map(x=>SC.isStop(String(x.text))).lastIndexOf(true)&&/장난|농담/.test(String(m.text))));
   const parts=SIG.filter(sg=>sg.k in p);
   const bar=v=>{const w=Math.min(50,Math.abs(v)/15*50);return `<span class="rt"><b class="${v>=0?'p':'n'}" style="${v>=0?'left':'right'}:50%;width:${w}%"></b></span>`};
   // 12/23 관점④: 결과 화면과 같게 — 단답·미루기는 이 대화에서 찾은 종류·횟수로(개수만, 대화 글 안 옮김)
   let F=null;try{F=SC&&SC.found?SC.found(msgs):null}catch(_){}
-  const wx=k=>{if(k==='단답·미루기'&&F){const a=[];if(F.short)a.push('“응·ㅇㅇ” 같은 단답 '+F.short+'번');if(F.put)a.push('“나중에·글쎄” 같은 미루는 말 '+F.put+'번');if(F.no)a.push('“싫어·됐어” 같은 거절하는 말 '+F.no+'번');if(F.off)a.push('“~기 어려울 것 같아” 같은 사양하는 말 '+F.off+'번');if(a.length)return a.join(', ')+'이 보여요'}return EXPL[k][1]};
+  const wx=k=>{if(k==='단답·미루기'&&F){const a=[];if(F.stop)a.push('연락을 그만해 달라는 말 '+F.stop+'번');if(F.short)a.push('“응·ㅇㅇ” 같은 단답 '+F.short+'번');if(F.put)a.push('“나중에·글쎄” 같은 미루는 말 '+F.put+'번');if(F.no)a.push('“싫어·됐어” 같은 거절하는 말 '+F.no+'번');if(F.off)a.push('“~기 어려울 것 같아” 같은 사양하는 말 '+F.off+'번');if(a.length)return a.join(', ')+'이 보여요'}return EXPL[k][1]};
   // 12/24 관점④: 신호 줄의 단답·미루기 설명도 아래 '주의해서 볼 신호'와 같게(예전엔 'ㅇㅇ' 단답만 있어도 '“나중에·글쎄” 같은 단답이 보여요')
   const sigHtml=parts.map(sg=>{const v=p[sg.k],e=evidence(sg,msgs),nm=sg.name||sg.k;
     return `<div class="rs"><div class="rsh"><b>${esc(nm)}</b>${sg.ref?'<i>연구 근거</i>':'<i class="g">대화 모양</i>'}<em>${v>0?'+':''}${Math.round(v)}</em></div>${bar(v)}
@@ -102,8 +104,8 @@ ${bal}<ul class="rmeta"><li>읽은 메시지 ${msgs.length}개(상대 ${them.len
 <section class="rp"><h3>8가지 신호와 내 대화 속 예시</h3><p class="rn">막대가 가운데보다 오른쪽이면 점수를 올린 신호, 왼쪽이면 내린 신호예요. ‘연구 근거’ 4가지는 원문을 확인한 심리학 연구가 있는 신호, ‘대화 모양’ 4가지는 연구 표시 없이 대화의 모양만 센 신호예요.</p>${sigHtml}</section>
 ${trendHtml}${hourHtml}
 <section class="rp"><h3>주의해서 볼 신호</h3><ul class="rl">${warn}</ul></section>
-<section class="rp"><h3>다음 2주, 이렇게 해 보세요</h3><ol class="rl">${plan(s,p).map(([h,b])=>`<li><b>${esc(h)}</b><br>${esc(b)}</li>`).join('')}</ol></section>
-<section class="rp"><h3>상황별 답장 예시</h3>${own?`<p class="rn">이 대화에 맞춘 답장${mineNote?' — '+esc(mineNote):''}</p><ul class="rl">${own}</ul>`:''}<p class="rn">자주 만나는 상황 10가지</p><ol class="rl rsit">${SIT.map(([a,b,c])=>`<li><b>${esc(a)}</b> — ${esc(b)}<br><span class="rr">“${esc(c)}”</span></li>`).join('')}</ol></section>
+<section class="rp"><h3>다음 2주, 이렇게 해 보세요</h3><ol class="rl">${plan(s,p,STOPPED).map(([h,b])=>`<li><b>${esc(h)}</b><br>${esc(b)}</li>`).join('')}</ol></section>
+<section class="rp"><h3>상황별 답장 예시</h3>${own?`<p class="rn">이 대화에 맞춘 답장${mineNote?' — '+esc(mineNote):''}</p><ul class="rl">${own}</ul>`:''}${STOPPED?'<p class="rn">상대가 연락을 그만해 달라고 한 대화라, 대화를 이어 가는 상황별 예시는 넣지 않았어요.</p>':`<p class="rn">자주 만나는 상황 10가지</p><ol class="rl rsit">${SIT.map(([a,b,c])=>`<li><b>${esc(a)}</b> — ${esc(b)}<br><span class="rr">“${esc(c)}”</span></li>`).join('')}</ol>`}</section>
 <section class="rp"><h3>계산 방법과 한계</h3><ul class="rl"><li>관심 지수는 위 8가지 신호를 정해진 규칙으로 더해 0~100으로 바꾼 값이에요. AI가 그때그때 판단하지 않아 같은 대화는 언제나 같은 점수예요.</li><li>점수는 확률이 아니에요. 대화의 모양을 센 지수라 상대의 마음을 단정하지 않아요. 재미·참고용으로 봐 주세요.</li><li>캡처는 화면에 보이는 대화만, 대화 파일은 최근 메시지 위주로 읽어요. 짧은 대화일수록 점수가 크게 흔들릴 수 있어요.</li><li>답장 속도 연구는 말로 하는 대화를 본 것이라 카톡 답장에 그대로 옮길 수는 없어요.</li></ul>
 <p class="rn">참고 문헌</p><ol class="rl rref"><li>Huang, Yeomans, Brooks, Minson, Gino (2017). It doesn't hurt to ask: Question-asking increases liking. Journal of Personality and Social Psychology, 113(3), 430–452.</li><li>Templeton, Chang, Reynolds, Cone LeBeaumont, Wheatley (2022). Fast response times signal social connection in conversation. PNAS, 119(4), e2116915119.</li><li>Kurtz, Algoe (2015). Putting laughter in context: Shared laughter as behavioral indicator of relationship well-being. Personal Relationships, 22(4), 573–590.</li><li>Collins, Miller (1994). Self-disclosure and liking: A meta-analytic review. Psychological Bulletin, 116(3), 457–475.</li></ol>
 <p class="rn">maeumscore.com · DELO(델로)</p></section></article>`}

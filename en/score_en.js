@@ -56,9 +56,18 @@ const isDecline=t=>!t.includes('?')&&POS.some(w=>(' '+t+' ').includes(w)&&!hitCu
 // so a polite turn-down scored 64 → count as putting off when there's no '?' ('can't do Friday, how about Sat?' is a counter-offer and stays neutral).
 const SOFTNO=/\b(?:can'?t make it|cannot make it|can'?t do (?:it|that|this|today|tonight|tomorrow)|won'?t work|wont work|not gonna work|don'?t think i can|dont think i can|rain ?check|not (?:really )?free|doesn'?t work|does not work|is ?n'?t (?:good|great|ideal) for me|is no good|(?:tomorrow|tonight|today|next week|this weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day),? i (?:can'?t|cannot)(?! wait))\b/;
 // 12/28 18h perspective 12: 'tomorrow I can't, sorry'·'next week isn't good for me'·'Saturday doesn’t work' (curly quote, capitals) weren't counted as a no → added, text lowercased and ’ read as '
-const softNo=t=>{const u=String(t).toLowerCase().replace(/[’‘]/g,"'");return !u.includes('?')&&SOFTNO.test(u)};
+// 12/29 19h viewpoint 1: 'sorry I have a family thing this weekend, maybe some other time' + 'next week is pretty packed too, I can't promise anything' scored 79 (KO same chat 64):
+// 'weekend' counted as a warm word and neither line counted as a soft no → add these soft-no phrases; a soft-no line's warm words don't count.
+const SOFTNO2=/\b(?:can'?t promise(?: anything)?|(?:is |are |'s |pretty |really |kinda |super |so )packed|maybe (?:some )?other time|some other time maybe|(?:i |i've )?(?:have|got) (?:a |another )?(?:family |work )?(?:thing|plans?|commitment)(?: (?:this|that|on|then|already))?\b.{0,30}\bsorry|sorry\b.{0,30}\b(?:i |i've )?(?:have|got) (?:a |another )?(?:family |work )?(?:thing|plans?|commitment))\b/;
+const softNo=t=>{const u=String(t).toLowerCase().replace(/[’‘]/g,"'");return !u.includes('?')&&(SOFTNO.test(u)||SOFTNO2.test(u))};
 // 12/22 (perspective 1, board 592): people who split one message into 2-3 bubbles lost 3-11 points (length, question, laugh and warm rates per bubble).
 // Bubbles the same person sends in a row (within 2 minutes, or with no visible time as in screenshots) now count as one turn.
+// 12/29 19h viewpoint 1: 'lol just stop texting me', 'please stop texting me', 'not interested, leave me alone' only counted when the whole bubble was exactly that phrase,
+// so the chat scored 70-80s and the reply ideas invited more contact → a clear ask to stop contact takes a big hit (−45) on 'Short / putting off', and its laughter/question/warm words don't count.
+// Excluded: questions, 'jk / kidding', and time-limited asks ('don't text me while I'm at work', 'don't call me before 9').
+const STOP_RE=/\b(?:stop (?:texting|messaging|calling|contacting|talking to|dming) me|(?:don'?t|do not|never|pls don'?t|please don'?t) (?:text|message|call|contact|dm) me(?: again| anymore| ever)?(?=\s*(?:[.!,]|$|\bok\b|\bplease\b|\bpls\b|\blol\b|\bthanks\b|again|anymore))|leave me alone|i'?m not interested(?: in you| in dating you)?(?=\s*(?:[.!,]|$|sorry|lol|tbh))|not interested(?: in you)?(?=\s*(?:[.!,]|$|sorry|tbh))|lose my number|delete my number|(?:i'?m |i am )?(?:gonna |going to )?block(?:ing)? you|blocked you|(?:stop|quit) (?:bothering|bugging|harassing) me)\b/;
+const STOP_X=/\bwhy would\b|\bwould i\b|\bi (?:won'?t|wouldn'?t|didn'?t|never|would never)\b|\bnot gonna\b|\bjk\b|kidding|\bjoking\b|while i'?m|when i'?m|\bbefore \d|\bafter \d|\buntil\b|\btill\b|at work|in class|right now|\btonight\b|\btoday\b/;
+const isStop=t=>{const u=String(t).toLowerCase().replace(/[’‘]/g,"'");if(STOP_X.test(u))return false;return u.split(/(?<=[?!.])\s+/).some(c=>!/\?\s*\S{0,3}$/.test(c)&&STOP_RE.test(c))};
 const GAP=2;
 function turns(msgs,ts){const out=[];for(let i=0;i<msgs.length;i++){const m=msgs[i],t=ts[i],L=out[out.length-1],known=m.min!=null;
  const join=L&&L.who===m.who&&(m.day&&L.day?m.day===L.day&&(!known||L.m1==null||m.min-L.m1<=GAP):!(known&&t===null)&&(t===null||L.t1===null||t-L.t1<=GAP));
@@ -76,13 +85,14 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:canon(ph(m.text))}));const 
  const p={};const ratio=them.length/Math.max(1,me.length);p['Reply ratio']=clamp(-15,12,(ratio-0.8)*20);
  const lt=mean(them.map(m=>wlen(m.text))),lm=me.length?mean(me.map(m=>wlen(m.text))):lt;
  p['Reply length']=clamp(-12,10,(lt/Math.max(1,lm)-0.7)*14);
- const q=them.filter(m=>m.text.includes('?')||/\b(how was|what about|tell me|wbu|hbu|wyd|and you|how about you)\b/.test(m.text)||ASKQ.test(m.text.trim())||ASKDROP.test(m.text)).length/them.length;p['Questions to you']=Math.min(12,q*30);
+ const stops=them.filter(m=>isStop(m.text)).length;
+ const q=them.filter(m=>!isStop(m.text)).filter(m=>m.text.includes('?')||/\b(how was|what about|tell me|wbu|hbu|wyd|and you|how about you)\b/.test(m.text)||ASKQ.test(m.text.trim())||ASKDROP.test(m.text)).length/them.length;p['Questions to you']=Math.min(12,q*30);
  // 12/23 22h viewpoint 1: 'lolol'·'ahaha'·'rofl'·😆·💀 (dying laughing) and ㅋㅋ/ㅎㅎ (KakaoTalk files in English settings are scored here too) counted as laughter
  // 01h: stretched 'lmaooo' wasn't counted as laughter while 'lmao' was
- const lol=them.reduce((s,m)=>s+(m.text.match(/\ba?(ha){2,}h?\b|\bhe(he)+\b|\blo[lo]*l\b|\blma+o+\b|\brofl\b|😂|🤣|😆|😹|💀|ㅋ{2,}|ㅎ{2,}/g)||[]).length,0)/them.length;p['Laughter']=Math.min(8,lol*10);
- const pos=them.filter(m=>POS.some(w=>hitCue(m.text,w))).length/them.length;
- const neg=them.filter(m=>!isShortEn(m.text)&&ALT.test(String(m.text))?false:NEG.some(w=>askFree(m.text).includes(w))||isShortEn(m.text)||REJ.has(words(m.text).join(' '))||isDecline(m.text)||softNo(m.text)).length/them.length;
- p['Warm words']=Math.min(14,pos*24);p['Short / putting off']=-Math.min(20,neg*30);
+ const lol=them.reduce((s,m)=>s+(isStop(m.text)?[]:m.text.match(/\ba?(ha){2,}h?\b|\bhe(he)+\b|\blo[lo]*l\b|\blma+o+\b|\brofl\b|😂|🤣|😆|😹|💀|ㅋ{2,}|ㅎ{2,}/g)||[]).length,0)/them.length;p['Laughter']=Math.min(8,lol*10);
+ const pos=them.filter(m=>!isStop(m.text)&&!softNo(m.text)&&POS.some(w=>hitCue(m.text,w))).length/them.length;
+ const neg=them.filter(m=>isStop(m.text)||(!isShortEn(m.text)&&ALT.test(String(m.text))?false:NEG.some(w=>askFree(m.text).includes(w))||isShortEn(m.text)||REJ.has(words(m.text).join(' '))||isDecline(m.text)||softNo(m.text))).length/them.length;
+ p['Warm words']=Math.min(14,pos*24);p['Short / putting off']=-Math.min(20,neg*30)-(stops?45:0);
  const lags=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null&&T[i].t0-T[i-1].t1<=MAXLAG)lags.push(Math.max(0,T[i].t0-T[i-1].t1));
  if(lags.length){const md=median(lags);p['Reply speed']=md<=5?10:md<=20?4:md<=60?-4:-12}
  p['Texts first']=msgs[0].who==='them'?6:0;
@@ -95,12 +105,12 @@ function lagMed(msgs){const ts=normTimes(msgs),T=turns(msgs,ts),a=[];for(let i=1
  return a.length?median(a):null}
 function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>canon(ph(String(m.text))));const pos=[];
  for(const t of them)for(const w of POS)if(hitCue(t,w)){const x=w.trim();if(!pos.includes(x))pos.push(x)}
- let short=0,put=0,no=0;for(const t of them){if(!isShortEn(t)&&ALT.test(t))continue;if(isShortEn(t))short++;else if(REJ.has(words(t).join(' '))||isDecline(t)||softNo(t))no++;else if(NEG.some(w=>askFree(t).includes(w)))put++}
+ let short=0,put=0,no=0,stop=0;for(const t of them){if(isStop(t)){stop++;continue}if(!isShortEn(t)&&ALT.test(t))continue;if(isShortEn(t))short++;else if(REJ.has(words(t).join(' '))||isDecline(t)||softNo(t))no++;else if(NEG.some(w=>askFree(t).includes(w)))put++}
  let lag=null;try{lag=lagMed(msgs)}catch(_){}
  const laugh=[];for(const [re,w] of [[/\ba?(ha){2,}h?\b/i,'haha'],[/\blo[lo]*l\b/i,'lol'],[/\blma+o+\b|\brofl\b/i,'lmao'],[/😂|🤣|😆|😹|💀/,'😂'],[/ㅋ{2,}|ㅎ{2,}/,'ㅋㅋ']])if(them.some(t=>re.test(t)))laugh.push(w);
- return {pos,short,put,no,lag,laugh}}
+ return {pos,short,put,no,stop,lag,laugh}}
 // 12/24 관점⑪: 나·상대를 바꿔 같은 규칙으로 센 '내 쪽 지수'(결과 한 줄). 상대 지수 계산엔 영향 없음
 const mine=msgs=>(msgs.some(m=>m.who==='me')&&msgs.some(m=>m.who==='them'))?interest(msgs.map(m=>({...m,who:m.who==='me'?'them':'me'}))).score:null;
-const api={interest,mine,turns,normTimes,canon,found};
+const api={interest,mine,turns,normTimes,canon,found,isStop};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScoreEN=api;
 })(this);
