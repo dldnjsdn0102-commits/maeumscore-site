@@ -189,7 +189,10 @@ const SCX=(typeof MaeumScoreEN!=='undefined'&&MaeumScoreEN.isStop)?MaeumScoreEN:
 const STOPR=["Okay, I won't text again.",'Understood. Take care.','Got it. Sorry if I made you uncomfortable.'];
 function askedStop(msgs){if(!SCX||!SCX.isStop)return false;const L=msgs.filter(m=>m.who==='them').slice(-3);const i=L.map(m=>SCX.isStop(String(m.text))).lastIndexOf(true);
  return i>=0&&!L.slice(i+1).some(m=>/\bjk\b|kidding|joking/i.test(String(m.text)))}
-function suggest(msgs,res){if(askedStop(msgs))return STOPR.slice();return suggest1(msgs,res)}
+const FRR=['Got it, thanks for being honest.','Sure, friends it is :)','No worries at all!'];
+function saidFriend(msgs){if(!SCX||!SCX.isFriend)return false;const L=msgs.filter(m=>m.who==='them').slice(-3);const i=L.map(m=>SCX.isFriend(String(m.text))).lastIndexOf(true);
+ return i>=0&&!L.slice(i+1).some(m=>/\bjk\b|kidding|joking/i.test(String(m.text)))}
+function suggest(msgs,res){if(askedStop(msgs))return STOPR.slice();if(saidFriend(msgs))return FRR.slice();return suggest1(msgs,res)}
 function suggest1(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&t.length<=60)out.push(t)};
  const last0=msgs[msgs.length-1],last=last0&&Object.assign({},last0,{text:nz(last0.text)});

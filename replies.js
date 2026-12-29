@@ -267,7 +267,10 @@ const SCX=(typeof MaeumScore!=='undefined'&&MaeumScore.isStop)?MaeumScore:(typeo
 const STOPR=['알겠어, 더 연락 안 할게','그동안 고마웠어. 잘 지내','알겠어. 불편하게 했다면 미안해'],STOPP=['알겠어요, 더 연락 안 할게요','그동안 고마웠어요. 잘 지내세요','알겠어요. 불편하게 했다면 죄송해요'];
 function askedStop(msgs){if(!SCX||!SCX.isStop)return false;const th=msgs.filter(m=>m.who==='them'),L=th.slice(-3);const i=L.map(m=>SCX.isStop(String(m.text))).lastIndexOf(true);
  return i>=0&&!L.slice(i+1).some(m=>/장난|농담|아니야\s*ㅋ/.test(String(m.text)))}
-function suggest(msgs,res){if(askedStop(msgs)){const lt=msgs.filter(m=>m.who==='them').slice(-1)[0];return (politeMode(msgs)||/(요|니다|세요)\s*[.!~ㅠㅜ]*\s*$/.test(String(lt&&lt.text||''))?STOPP:STOPR).slice()}const out=suggest0(msgs,res);if(!politeMode(msgs))return out;const r=[];const l=msgs[msgs.length-1];
+const FRR=['알겠어, 솔직하게 말해 줘서 고마워','응 편하게 지내자 ㅎㅎ','괜찮아, 신경 쓰지 마!'],FRP=['알겠어요, 솔직하게 말해 주셔서 고마워요','네 편하게 지내요 ㅎㅎ','괜찮아요, 신경 쓰지 마세요!'];
+function saidFriend(msgs){if(!SCX||!SCX.isFriend)return false;const L=msgs.filter(m=>m.who==='them').slice(-3);const i=L.map(m=>SCX.isFriend(String(m.text))).lastIndexOf(true);
+ return i>=0&&!L.slice(i+1).some(m=>/장난|농담|아니야\s*ㅋ/.test(String(m.text)))}
+function suggest(msgs,res){if(!askedStop(msgs)&&saidFriend(msgs)){const lt=msgs.filter(m=>m.who==='them').slice(-1)[0];return (politeMode(msgs)||/(요|니다|세요)\s*[.!~ㅠㅜ]*\s*$/.test(String(lt&&lt.text||''))?FRP:FRR).slice()}if(askedStop(msgs)){const lt=msgs.filter(m=>m.who==='them').slice(-1)[0];return (politeMode(msgs)||/(요|니다|세요)\s*[.!~ㅠㅜ]*\s*$/.test(String(lt&&lt.text||''))?STOPP:STOPR).slice()}const out=suggest0(msgs,res);if(!politeMode(msgs))return out;const r=[];const l=msgs[msgs.length-1];
   if(l&&l.who==='them'&&out.length){const rr=react(nz(l.text));if(rr&&rr[2].includes(out[0])&&!toPolite(out[0])){const alt=rr[2].map(toPolite).find(Boolean);if(alt)r.push(alt)}} // 고른 반응 예시가 존댓말로 안 바뀌면 같은 반응의 다른 예시로
   for(const t of out){const y=toPolite(t);if(y&&!r.includes(y)&&!BAN.test(y))r.push(y)}
   const hv=h(msgs.map(m=>m.who[0]+m.text).join('|'));for(let k=0;r.length<3&&k<PFALL.length;k++){const y=PFALL[(hv+k)%PFALL.length];if(!r.some(z=>z.slice(0,4)===y.slice(0,4)))r.push(y)}return r.slice(0,3)}

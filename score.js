@@ -19,7 +19,7 @@ const NEG_BEFORE=/(?:^|[\s,.~!])(?:안|못|별로)\s?$/;
 const NEG_AFTER=/^[가-힣]{0,3}\s?[가-힣]{0,2}\s?(?:지\s?않|진\s?않|지는\s?않|지\s?마|지\s?말|기\s?싫|긴\s?싫|기는\s?싫|게\s?싫|기\s?(?:어렵|어려|힘들|힘드|곤란)|긴\s?(?:어렵|어려|힘들|힘드))/;
 function hitWord(t,w,strict){if(!strict&&(t.includes('?')||t.includes('？')))return t.includes(w);let i=t.indexOf(w);
  while(i>=0){if(!NEG_BEFORE.test(t.slice(Math.max(0,i-4),i))&&!NEG_AFTER.test(t.slice(i+w.length,i+w.length+9)))return true;i=t.indexOf(w,i+1)}return false}
-const isPos=t=>!(typeof isStop==='function'&&isStop(t))&&POS.some(w=>hitWord(t,w));
+const isPos=t=>!isStop(t)&&!isFriend(t)&&POS.some(w=>hitWord(t,w));
 // 다가오는 말을 부정한 말('만나기 싫어'·'안 보고 싶어')은 거절에 가까워 '단답·미루기'로 센다. '안 바빠'는 바쁘다는 말이 아니라서 미루기로 세지 않는다.
 const isDecline=t=>!(t.includes('?')||t.includes('？'))&&POS.some(w=>t.includes(w)&&!hitWord(t,w));
 // 12/23 관점①: 상대가 나에게 묻는 '요즘 바빠?'·'그거 몰라?'는 미루는 말이 아니라 관심 질문인데 '단답·미루기'로 세져 점수가 깎이던 것 →
@@ -52,7 +52,11 @@ const DKSHORT=/^\s*(?:음+[.~,]*\s*|글쎄요?[.~,]*\s*|저도\s*|나도\s*)?(?:
 const STOP_RE=/(?:연락|카톡|톡|문자|디엠|메시지)\s?(?:좀\s?|더\s?|다시\s?)?(?:하지\s?마|하지\s?말아|하지\s?말라|하지\s?말았으면|안\s?했으면|안\s?하면\s?좋겠|그만\s?(?:해|하|했으면|좀|하자|합시다|해\s?줘|해\s?주세요|하세요)?)|그만\s?(?:연락|보내|좀\s?보내|카톡|문자)|더\s?(?:이상|는)\s?(?:연락|보내지|만나고\s?싶지\s?않)|신경\s?(?:꺼|끄)|귀찮게\s?(?:하지|좀\s?하지)\s?마|차단\s?(?:할게|할거|할 거|한다|했|해\s?버|하기\s?전)|(?:너한테|너에게|너랑은|너랑|당신한테|그쪽한테)\s?(?:관심|마음)\s?(?:이\s?)?없|^\s*(?:미안(?:해|한데)?\s*[,.]?\s*)?(?:관심|마음)\s?(?:이\s?)?없(?:어|어요|습니다|다)/;
 const STOP_X=/장난|농담|ㅋㅋ\s*아니|자자|잘\s?자|자러|하고\s?(?:자|쉬)|(?:때|땐|때는|동안|중에|중엔|까지|전엔|전에는|오늘은|지금은|당분간은|회의\s?중)\s?(?:연락|카톡|톡|문자)|내가\s?(?:할게|먼저|연락할게)/;
 const isStop=t=>{t=String(t);if(STOP_X.test(t))return false;return t.split(/(?<=[?？!.])\s+/).some(c=>!/[?？]\s*[ㅋㅎㅠㅜ]*$/.test(c)&&STOP_RE.test(c))};
-const isNeg=t=>{if(isStop(t))return true;if(!isShort(t)&&ALT.test(t))return false;const u=t.replace(ASKNEG,' ').replace(CARE,' ');return NEG.some(w=>hitWord(u,w,true))||DKSHORT.test(t)||isShort(t)||isReject(t)||isDecline(t)||(!/[?？]/.test(t)&&SOFTNO.test(t))};
+// 12/29 19시 관점①④: '나 남자친구 있어 미안'·'난 너를 친구로만 생각해'·'좋은 친구로 지내자'가 아무 신호도 아닌 말로 세져 79·73점, 답장 예시가 '다음 주에 시간 맞으면 한번 보자!'·'맛있는 데 데려갈게'이던 것 →
+// 선을 긋는 말은 사양하는 말로 세고(그 말의 다가오는 말은 안 셈) 답장 예시는 그 뜻을 받는 말만(replies.js). 묻는 말('남친 있어?')·'남친 없어'·'장난'은 그대로. 연락 중단처럼 크게 빼지는 않음(친구로는 대화를 이어 갈 수 있어서).
+const FRIEND_RE=/(?:남자\s?친구|남친|여자\s?친구|여친|애인|만나는\s?(?:사람|분)|사귀는\s?(?:사람|분))\s?(?:이\s?|가\s?)?(?:있(?:어|어요|거든|거든요|는데|는데요|습니다|음|다)|생겼)|친구로(?:만|서만)?\s?(?:생각|지내|남|보|봐)|좋은\s?친구(?:로|사이)|친구\s?사이로\s?(?:지내|남)|(?:사귈|연애할|만날)\s?(?:생각|마음)(?:은|이)?\s?없|그런\s?(?:감정|마음)(?:은|이)?\s?(?:없|아니|안\s?들)|이성으로\s?(?:안|못)\s?(?:보|느껴)/;
+const isFriend=t=>{t=String(t);if(/장난|농담/.test(t))return false;return t.split(/(?<=[?？!.])\s+/).some(c=>!/[?？]\s*[ㅋㅎㅠㅜ]*$/.test(c)&&FRIEND_RE.test(c))};
+const isNeg=t=>{if(isStop(t)||isFriend(t))return true;if(!isShort(t)&&ALT.test(t))return false;const u=t.replace(ASKNEG,' ').replace(CARE,' ');return NEG.some(w=>hitWord(u,w,true))||DKSHORT.test(t)||isShort(t)||isReject(t)||isDecline(t)||(!/[?？]/.test(t)&&SOFTNO.test(t))};
 // 12/23 22시 관점①: 카톡은 물음표 없이 묻는 일이 많아 '넌 뭐했어'·'너 오늘 뭐 했어'·'ㅇㅇ 너는'·'밥 먹었니'가 질문으로 안 세지던 것 →
 // 끝이 '너는/넌/너도'(되묻기), 의문사(뭐·언제·어디·누구·왜·어떻게·몇)+물음 끝맺음, '-니/-냐'(었니·했냐 등 동사 뒤)로 끝나면 질문.
 // 12/24 01시 관점①: 줄임말·사투리·존댓말로 물음표 없이 묻는 말('머해'·'뭐함'·'뭐하노'·'어디 사노'·'언제 시간 됨'·'뭐 먹음'·'어디세요'·'밥 묵었나')이 '나에게 질문'으로 안 세지던 것 →
@@ -136,15 +140,15 @@ function interest(msgs){msgs=msgs.map(m=>({...m,text:PH.test(String(m.text).trim
 function lagMed(msgs){const ts=normTimes(msgs),T=turns(msgs,ts),a=[];for(let i=1;i<T.length;i++)if(T[i].who==='them'&&T[i-1].who==='me'&&T[i].t0!==null&&T[i-1].t1!==null&&T[i].t0-T[i-1].t1<=MAXLAG)a.push(Math.max(0,T[i].t0-T[i-1].t1));
  return a.length?median(a):null}
 function found(msgs){const them=msgs.filter(m=>m.who==='them').map(m=>PH.test(String(m.text).trim())?'··':canon(String(m.text)));
- const pos=[];for(const t of them)for(const w of POS)if(hitWord(t,w)&&!pos.includes(w.replace('보고싶','보고 싶')))pos.push(w.replace('보고싶','보고 싶'));
+ const pos=[];for(const t of them)for(const w of POS)if(!isStop(t)&&!isFriend(t)&&hitWord(t,w)&&!pos.includes(w.replace('보고싶','보고 싶')))pos.push(w.replace('보고싶','보고 싶'));
  // 12/24 04시 관점④: '당분간은 만나기 어려울 것 같아'가 '“싫어·됐어” 같은 거절하는 말'로 설명돼 실제 말보다 거칠게 읽히던 것 → 한 마디 거절(no)과 사양하는 말(off)을 나눔
- let short=0,put=0,no=0,off=0,stop=0;for(const t of them){if(!isNeg(t))continue;if(isStop(t))stop++;else if(isShort(t))short++;else if(isReject(t))no++;else if(isDecline(t)||(!/[?？]/.test(t)&&SOFTNO.test(t)))off++;else put++}
+ let short=0,put=0,no=0,off=0,stop=0,friend=0;for(const t of them){if(!isNeg(t))continue;if(isStop(t))stop++;else if(isFriend(t))friend++;else if(isShort(t))short++;else if(isReject(t))no++;else if(isDecline(t)||(!/[?？]/.test(t)&&SOFTNO.test(t)))off++;else put++}
  let lag=null;try{lag=lagMed(msgs)}catch(_){}
  // 12/24 관점④: '같이 웃기' 설명이 늘 'ㅋㅋ·ㅎㅎ로'라 '하하'·😂만 쓰는 대화와 안 맞던 것 → 실제로 나온 웃음 모양(종류만)
  const laugh=[];for(const [re,w] of [[/ㅋ{2,}/,'ㅋㅋ'],[/ㅎ{2,}/,'ㅎㅎ'],[/(?:하){2,}|(?:히){2,}|(?:헤){2,}|(?:크){2,}/,'하하'],[/😂|🤣|😆|😹/,'😂']])if(them.some(t=>re.test(t)))laugh.push(w);
- return {pos,short,put,no,off,stop,lag,laugh}}
+ return {pos,short,put,no,off,stop,friend,lag,laugh}}
 // 12/24 관점⑪: 나·상대를 바꿔 같은 규칙으로 센 '내 쪽 지수'(결과 한 줄). 상대 지수 계산엔 영향 없음
 const mine=msgs=>(msgs.some(m=>m.who==='me')&&msgs.some(m=>m.who==='them'))?interest(msgs.map(m=>({...m,who:m.who==='me'?'them':'me'}))).score:null;
-const api={interest,mine,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg,isStop,found};
+const api={interest,mine,turns,normTimes,pyround,canon,isPos,isShort,isAsk,isNeg,isStop,isFriend,found};
 if(typeof module!=='undefined')module.exports=api;else root.MaeumScore=api;
 })(this);
