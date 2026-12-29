@@ -133,7 +133,7 @@ const REACT=[
  ['congthx',/thanks?( you)?( so much)? for (the |your )?(birthday |bday )?(wishes|message|text|congrats)/i,['Of course! Hope you have the best day :)','Anytime! Hope it\'s a great one']],
  ['gotcong',/congrat|happy (birth|b-?)day|\bhbd\b|happy belated/i,['Thank you!! That made my day :)','Aww thanks, that means a lot!']], // 12/23: partner congratulating me → thank, not congratulate back
  ['bday',/birthday|bday/i,['Happy birthday!! Any plans today?','Happy birthday! Hope it\'s a great one']],
- ['yay',/\b(exams? (are|is) over|finals are over|done with (my )?(exams?|finals)|passed|got the job|got promoted|finished my exams?|nailed it|i did it|went (really )?(well|great))\b/i,['Congrats!! You totally earned it','That\'s amazing! Go celebrate :)']],
+ ['yay',/\b(exams? (are|is) over|finals are over|done with (my )?(exams?|finals)|passed(?! away)|got the job|got promoted|finished my exams?|nailed it|i did it|went (really )?(well|great))\b/i,['Congrats!! You totally earned it','That\'s amazing! Go celebrate :)']],
  ['later',/\b(driving|in a meeting|in class|at the gym|eating now|ttyl|text you later|i'?ll text you|talk later|call you later)\b/i,['No rush, talk later :)','Sure! Text me when you\'re free']],
  ['decline',/can'?t make it|won'?t make it|can'?t come|not gonna make it|can'?t do (that day|saturday|sunday|tomorrow)/i,['No worries! Let\'s find another time :)','All good, don\'t worry about it!']],
  ['luck',/\b(interview|exam|presentation|audition|test)\b/i,['Good luck! You\'ve got this','You\'ll do great, rooting for you!']],
@@ -192,7 +192,12 @@ function askedStop(msgs){if(!SCX||!SCX.isStop)return false;const L=msgs.filter(m
 const FRR=['Got it, thanks for being honest.','Sure, friends it is :)','No worries at all!'];
 function saidFriend(msgs){if(!SCX||!SCX.isFriend)return false;const L=msgs.filter(m=>m.who==='them').slice(-3);const i=L.map(m=>SCX.isFriend(String(m.text))).lastIndexOf(true);
  return i>=0&&!L.slice(i+1).some(m=>/\bjk\b|kidding|joking/i.test(String(m.text)))}
-function suggest(msgs,res){if(askedStop(msgs))return STOPR.slice();if(saidFriend(msgs))return FRR.slice();return suggest1(msgs,res)}
+// 12/29 19h viewpoint 4: 'my grandma passed away yesterday' got "That's amazing! Go celebrate :)" ('passed' read as passing an exam) and 'i got fired today' got generic ideas →
+// if their last bubble is about a death/funeral or losing a job, show only comforting replies (no plans, no new topics).
+const GRIEF=/\bpassed away\b|\bfuneral\b|\b(?:mom|dad|mother|father|grandma|grandpa|grandmother|grandfather|nana|brother|sister|aunt|uncle|friend|cousin|dog|cat)\b.{0,15}\b(?:died|passed)\b|\blost my (?:mom|dad|mother|father|grandma|grandpa|grandmother|grandfather|nana|brother|sister|aunt|uncle|best friend|friend|cousin|dog|cat)\b/i,JOBLOSS=/\b(?:got fired|been fired|was fired|got laid off|was laid off|been laid off|lost my job|got let go|was let go|been let go)\b/i;
+const SENS={grief:["I'm so sorry. Take all the time you need.","That's really hard. I'm here if you need anything.",'Sending you a hug. Text me whenever you want.'],job:["Oh no, I'm sorry. Are you okay?","That's rough. Be kind to yourself tonight.","I'm here if you want to talk about it."]};
+function sensKind(msgs){const lt=msgs.filter(m=>m.who==='them').slice(-1)[0];if(!lt)return null;const t=String(lt.text);if(/\?\s*\S{0,3}$/.test(t)||/\b(?:jk|kidding|movie|show|episode|game|book|character)\b/i.test(t))return null;return GRIEF.test(t)?'grief':JOBLOSS.test(t)?'job':null}
+function suggest(msgs,res){if(askedStop(msgs))return STOPR.slice();const sk=sensKind(msgs);if(sk)return SENS[sk].slice();if(saidFriend(msgs))return FRR.slice();return suggest1(msgs,res)}
 function suggest1(msgs,res){const them=msgs.filter(m=>m.who==='them');const s=res.score,p=res.parts||{};
  const key=msgs.map(m=>m.who[0]+m.text).join('|'),hv=h(key),pick=(a,k=0)=>a[(hv+k)%a.length];const out=[],add=t=>{if(t&&!out.includes(t)&&!BAN.test(t)&&t.length<=60)out.push(t)};
  const last0=msgs[msgs.length-1],last=last0&&Object.assign({},last0,{text:nz(last0.text)});

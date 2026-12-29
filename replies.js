@@ -270,7 +270,14 @@ function askedStop(msgs){if(!SCX||!SCX.isStop)return false;const th=msgs.filter(
 const FRR=['알겠어, 솔직하게 말해 줘서 고마워','응 편하게 지내자 ㅎㅎ','괜찮아, 신경 쓰지 마!'],FRP=['알겠어요, 솔직하게 말해 주셔서 고마워요','네 편하게 지내요 ㅎㅎ','괜찮아요, 신경 쓰지 마세요!'];
 function saidFriend(msgs){if(!SCX||!SCX.isFriend)return false;const L=msgs.filter(m=>m.who==='them').slice(-3);const i=L.map(m=>SCX.isFriend(String(m.text))).lastIndexOf(true);
  return i>=0&&!L.slice(i+1).some(m=>/장난|농담|아니야\s*ㅋ/.test(String(m.text)))}
-function suggest(msgs,res){if(!askedStop(msgs)&&saidFriend(msgs)){const lt=msgs.filter(m=>m.who==='them').slice(-1)[0];return (politeMode(msgs)||/(요|니다|세요)\s*[.!~ㅠㅜ]*\s*$/.test(String(lt&&lt.text||''))?FRP:FRR).slice()}if(askedStop(msgs)){const lt=msgs.filter(m=>m.who==='them').slice(-1)[0];return (politeMode(msgs)||/(요|니다|세요)\s*[.!~ㅠㅜ]*\s*$/.test(String(lt&&lt.text||''))?STOPP:STOPR).slice()}const out=suggest0(msgs,res);if(!politeMode(msgs))return out;const r=[];const l=msgs[msgs.length-1];
+// 12/29 19시 관점④: '할머니가 어제 돌아가셨어'에 '그럼 날 한번 잡아 볼까?'·'최근에 제일 재밌었던 일 뭐야?', '회사에서 잘렸어'에 '요즘 일 많구나'·'다음 주에 한번 보자!'가 나오던 것 →
+// 상대의 마지막 말이 부고·장례, 해고 소식이면 위로하는 말만(약속·새 질문·농담 없음).
+const GRIEF=/돌아가셨|돌아가심|세상을?\s?떠나|세상을?\s?떴|하늘나라|장례|빈소|부고|상을?\s?당했|임종/,JOBLOSS=/잘렸|짤렸|해고\s?(?:당|됐|통보)|권고\s?사직|퇴사\s?당했|계약\s?해지\s?(?:됐|당)|일자리를?\s?잃/;
+const SENS={grief:[['마음이 많이 아프겠다… 지금은 너부터 챙겨','많이 힘들지. 도울 일 있으면 말해 줘','소식 듣고 마음이 무거워. 편할 때 연락해'],['마음이 많이 아프시겠어요… 지금은 본인부터 챙기세요','많이 힘드시죠. 도울 일 있으면 말씀해 주세요','소식 듣고 마음이 무거워요. 편하실 때 연락 주세요']],
+ job:[['헐… 많이 놀랐겠다. 괜찮아?','고생 많았어. 오늘은 맛있는 거 먹고 푹 쉬어','얘기하고 싶으면 언제든 들을게'],['많이 놀라셨겠어요. 괜찮으세요?','그동안 고생 많으셨어요. 오늘은 푹 쉬세요','얘기하고 싶으시면 언제든 들을게요']]};
+function sensKind(msgs){const lt=msgs.filter(m=>m.who==='them').slice(-1)[0];if(!lt)return null;const t=String(lt.text);if(/[?？]\s*[ㅋㅎㅠㅜ]*$/.test(t)||/장난|농담|드라마|영화|웹툰|게임|소설/.test(t))return null;return GRIEF.test(t)?'grief':JOBLOSS.test(t)?'job':null}
+function suggest(msgs,res){const sk=sensKind(msgs);if(sk&&!askedStop(msgs)){const lt=msgs.filter(m=>m.who==='them').slice(-1)[0];return SENS[sk][politeMode(msgs)||/(요|니다|세요)\s*[.!~ㅠㅜ]*\s*$/.test(String(lt.text))?1:0].slice()}
+ if(!askedStop(msgs)&&saidFriend(msgs)){const lt=msgs.filter(m=>m.who==='them').slice(-1)[0];return (politeMode(msgs)||/(요|니다|세요)\s*[.!~ㅠㅜ]*\s*$/.test(String(lt&&lt.text||''))?FRP:FRR).slice()}if(askedStop(msgs)){const lt=msgs.filter(m=>m.who==='them').slice(-1)[0];return (politeMode(msgs)||/(요|니다|세요)\s*[.!~ㅠㅜ]*\s*$/.test(String(lt&&lt.text||''))?STOPP:STOPR).slice()}const out=suggest0(msgs,res);if(!politeMode(msgs))return out;const r=[];const l=msgs[msgs.length-1];
   if(l&&l.who==='them'&&out.length){const rr=react(nz(l.text));if(rr&&rr[2].includes(out[0])&&!toPolite(out[0])){const alt=rr[2].map(toPolite).find(Boolean);if(alt)r.push(alt)}} // 고른 반응 예시가 존댓말로 안 바뀌면 같은 반응의 다른 예시로
   for(const t of out){const y=toPolite(t);if(y&&!r.includes(y)&&!BAN.test(y))r.push(y)}
   const hv=h(msgs.map(m=>m.who[0]+m.text).join('|'));for(let k=0;r.length<3&&k<PFALL.length;k++){const y=PFALL[(hv+k)%PFALL.length];if(!r.some(z=>z.slice(0,4)===y.slice(0,4)))r.push(y)}return r.slice(0,3)}
